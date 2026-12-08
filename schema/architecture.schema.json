@@ -35,6 +35,17 @@
         "$ref": "#/$defs/Feature"
       }
     },
+    "footprint": {
+      "description": "What the project costs this computer when it runs: RAM per process with how each\nnumber was worked out, and every place on disk or in the browser it keeps things.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Footprint"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "generator": {
       "$ref": "#/$defs/GeneratorInfo"
     },
@@ -1011,6 +1022,281 @@
         "kind",
         "line",
         "label"
+      ]
+    },
+    "FootKind": {
+      "oneOf": [
+        {
+          "description": "The interpreter, VM or engine itself.",
+          "type": "string",
+          "const": "runtime"
+        },
+        {
+          "description": "Memory a library takes once imported.",
+          "type": "string",
+          "const": "library"
+        },
+        {
+          "description": "Model weights.",
+          "type": "string",
+          "const": "model"
+        },
+        {
+          "description": "Working memory of a model (KV cache, activations).",
+          "type": "string",
+          "const": "modelWork"
+        },
+        {
+          "description": "An in-memory cache.",
+          "type": "string",
+          "const": "cache"
+        },
+        {
+          "description": "Data read fully into memory.",
+          "type": "string",
+          "const": "data"
+        },
+        {
+          "description": "Memory a service reserves for itself (buffer pool, heap).",
+          "type": "string",
+          "const": "service"
+        }
+      ]
+    },
+    "FootPart": {
+      "description": "One slice of a process's memory.",
+      "type": "object",
+      "properties": {
+        "basis": {
+          "description": "How the range was worked out, in one or two sentences.",
+          "type": "string"
+        },
+        "gpu": {
+          "description": "GPU memory instead of RAM.",
+          "type": "boolean"
+        },
+        "high": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/FootKind"
+        },
+        "low": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "proof": {
+          "description": "`path:line` for every fact used; empty for a plain runtime baseline.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "unbounded": {
+          "description": "Nothing in the code caps it, so it can keep growing while the program runs.",
+          "type": "boolean"
+        },
+        "what": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "what",
+        "kind",
+        "low",
+        "high",
+        "basis",
+        "proof"
+      ]
+    },
+    "FootProcess": {
+      "description": "One program that runs when the project runs (a server, a browser tab, a container).",
+      "type": "object",
+      "properties": {
+        "high": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "id": {
+          "description": "`proc:python`, `svc:redis`, `proc:webview` ...",
+          "type": "string"
+        },
+        "limit": {
+          "description": "Container memory limit, which caps the high estimate.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint64",
+          "minimum": 0
+        },
+        "low": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "matchNames": {
+          "description": "Words to find this process in a task manager (`python`, `node`, `msedgewebview2`).",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "name": {
+          "type": "string"
+        },
+        "parts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FootPart"
+          }
+        },
+        "runtime": {
+          "description": "What runs it: `Python 3`, `Node.js`, `WebView2`, `redis image` ...",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "runtime",
+        "parts",
+        "low",
+        "high",
+        "matchNames"
+      ]
+    },
+    "FootStore": {
+      "description": "Something the project keeps outside its own process memory.",
+      "type": "object",
+      "properties": {
+        "cleanup": {
+          "description": "Who deletes it and when.",
+          "type": "string"
+        },
+        "env": {
+          "description": "Environment variable that moves it, if any.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "explain": {
+          "type": "string"
+        },
+        "holder": {
+          "description": "Who writes it: a process id from `processes`, or `browser`.",
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/StoreKind"
+        },
+        "lifetime": {
+          "$ref": "#/$defs/MemoryLifetime"
+        },
+        "own": {
+          "description": "The folder belongs to this project alone, so measuring it says something about\nthis project (a shared temp folder does not).",
+          "type": "boolean"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StorePath"
+          }
+        },
+        "proof": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "size": {
+          "description": "How big it gets, when the code or the files say: `up to 10 MB x 5 files`, `90 MB`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unbounded": {
+          "type": "boolean"
+        },
+        "what": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "what",
+        "kind",
+        "holder",
+        "paths",
+        "lifetime",
+        "cleanup",
+        "proof",
+        "explain"
+      ]
+    },
+    "Footprint": {
+      "description": "Estimated running cost of the project: memory per process and what it stores where.\nStatic estimates are ranges; every part says how its range was derived and which\nlines it rests on.",
+      "type": "object",
+      "properties": {
+        "processes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FootProcess"
+          }
+        },
+        "ramHigh": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "ramLow": {
+          "description": "Sum of RAM over all processes, low and high, in bytes.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "stores": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FootStore"
+          }
+        },
+        "vramHigh": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "vramLow": {
+          "description": "Sum of GPU memory, when any part is placed on a GPU.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "processes",
+        "stores",
+        "ramLow",
+        "ramHigh",
+        "vramLow",
+        "vramHigh"
       ]
     },
     "FunctionNode": {
@@ -2204,6 +2490,45 @@
         "functions",
         "lines",
         "languages"
+      ]
+    },
+    "StoreKind": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "temp",
+            "appData",
+            "cache",
+            "models",
+            "browser",
+            "database",
+            "logs"
+          ]
+        },
+        {
+          "description": "Folders made while developing: dependencies, build output.",
+          "type": "string",
+          "const": "dev"
+        }
+      ]
+    },
+    "StorePath": {
+      "description": "A folder path on one operating system. Tokens: `~`, `%APPDATA%`, `%LOCALAPPDATA%`,\n`%TEMP%`, `$TMPDIR`, `<project>`.",
+      "type": "object",
+      "properties": {
+        "os": {
+          "description": "`windows`, `macos`, `linux` or `any`.",
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "os",
+        "path"
       ]
     },
     "SubsystemCluster": {

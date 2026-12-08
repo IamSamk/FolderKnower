@@ -5,6 +5,7 @@ import type { CrossTierEdge } from "./CrossTierEdge";
 import type { DataModel } from "./DataModel";
 import type { ExampleRun } from "./ExampleRun";
 import type { Feature } from "./Feature";
+import type { Footprint } from "./Footprint";
 import type { GeneratorInfo } from "./GeneratorInfo";
 import type { Insights } from "./Insights";
 import type { MemoryPlacement } from "./MemoryPlacement";
@@ -71,6 +72,11 @@ features?: Array<Feature>,
  * browser or a remote provider. Every entry carries the line that proves it.
  */
 memoryMap?: Array<MemoryPlacement>, 
+/**
+ * What the project costs this computer when it runs: RAM per process with how each
+ * number was worked out, and every place on disk or in the browser it keeps things.
+ */
+footprint?: Footprint, 
 /**
  * Limits and thresholds written as named constants in the code (`MAX_CHARS = 2000`),
  * each with the line that defines it.
