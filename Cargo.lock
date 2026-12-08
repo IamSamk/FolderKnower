@@ -295,6 +295,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ark-xai"
+version = "0.14.1"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "arrayvec"
 version = "0.7.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
