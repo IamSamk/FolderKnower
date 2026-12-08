@@ -305,13 +305,45 @@ export interface Sentence {
   cites: string[];
 }
 
+/** How one sentence was checked against the static graph. */
+export interface SentenceCheck {
+  /** verified: every code name is in the facts and any stated call is a real edge. */
+  status: "verified" | "partial";
+  /** Code names the facts do not contain. */
+  unknown: string[];
+  /** Says one cited part calls another, and no edge shows it. */
+  unprovenCall: boolean;
+  checked: number;
+}
+
+export interface CheckedSentence extends Sentence {
+  /** Geometric-mean token probability, 0..1, when the server reports it. */
+  confidence: number | null;
+  citeConfidence: number | null;
+  check: SentenceCheck;
+}
+
+export interface Explanation {
+  sentences: CheckedSentence[];
+  dropped: number;
+  removed: { badCite: number; empty: number; duplicate: number };
+  generated: number;
+  verified: number;
+  confidence: number | null;
+  facts: number;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  ms: number;
+  model: string;
+}
+
 export async function slmExplain(req: {
   baseUrl: string;
   model: string;
   question: string;
   nodes: { id: string; kind: string; label: string; facts: unknown }[];
   edges: unknown[];
-}): Promise<{ sentences: Sentence[]; dropped: number; model: string }> {
+}): Promise<Explanation> {
   return invoke("slm_explain", { req });
 }
 
@@ -322,8 +354,8 @@ export async function slmChoose(req: {
   question: string;
   seen: string[];
   moves: string[];
-}): Promise<string | null> {
-  return invoke<string | null>("slm_choose", { req });
+}): Promise<{ pick: string | null; confidence: number | null }> {
+  return invoke("slm_choose", { req });
 }
 
 export async function slmClassify(req: {
