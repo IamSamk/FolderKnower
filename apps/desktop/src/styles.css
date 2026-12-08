@@ -4767,4 +4767,111 @@ button.ak-sys-row:hover {
 }
 .ak-walk-open {
   align-self: flex-start;
+/* ---------------- Library tab ---------------- */
+.ak-libs {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+.ak-libs-intro {
+  margin: 0 0 12px;
+  font-size: 13px;
+}
+.ak-libs-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.ak-libs-filter button {
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: capitalize;
+  border: var(--b) solid color-mix(in srgb, var(--line) 40%, transparent);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink-2);
+}
+.ak-libs-filter button.on {
+  background: var(--mark);
+  color: var(--ink);
+  border-color: var(--line);
+}
+.ak-libs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+.ak-lib {
+  border: var(--b) solid var(--line);
+  border-radius: var(--r-md, 12px);
+  background: var(--surface);
+  box-shadow: var(--sh-sm);
+  overflow: hidden;
+}
+.ak-lib-head {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 8px;
+  width: 100%;
+  padding: 12px 14px;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+}
+.ak-lib-head:hover {
+  background: color-mix(in srgb, var(--mark) 14%, transparent);
+}
+.ak-lib-name {
+  font-size: 15px;
+  font-weight: 750;
+}
+.ak-lib-cat {
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: capitalize;
+  color: var(--ink-2);
+}
+.ak-lib-chev {
+  transition: transform 0.18s;
+  color: var(--ink-2);
+}
+.ak-lib.open .ak-lib-chev {
+  transform: rotate(180deg);
+}
+.ak-lib-line {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ak-lib.open .ak-lib-line {
+  display: none;
+}
+.ak-lib-body {
+  padding: 0 14px 14px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ak-lib-body p {
+  margin: 0;
+}
+.ak-lib-sec {
+  margin: 10px 0 4px;
+  font-size: 10.5px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.ak-lib-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
 }

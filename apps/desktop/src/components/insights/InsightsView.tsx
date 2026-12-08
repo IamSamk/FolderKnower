@@ -3,11 +3,13 @@
 // libraries. Everything shown comes from the static analysis; each card opens the function
 // that proved it in Code map.
 
-import { ArrowRight, Brain, Cpu, Library, Network } from "lucide-react";
+import { ArrowRight, Brain, ChevronDown, Cpu, ExternalLink, Library, Network } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import type { AiArchitecture, DsaFinding, Insights } from "../../gen";
+import { openExternal } from "../../lib/backend";
 import { DSA_EXPLAIN, DSA_LABEL } from "../../lib/insights";
+import { libLinks } from "../../lib/libDocs";
 import { appProfile } from "../../lib/profile";
 import { useStore } from "../../store";
 import { AiPipeline } from "./AiPipeline";
@@ -243,34 +245,93 @@ function MemoryTab({ insights }: { insights: Insights }) {
   );
 }
 
-function LibsTab({ insights }: { insights: Insights }) {
-  const groups = useMemo(() => {
-    const m = new Map<string, Insights["libraries"]>();
-    for (const l of insights.libraries) m.set(l.category, [...(m.get(l.category) ?? []), l]);
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [insights.libraries]);
+function LibCard({ l }: { l: Insights["libraries"][number] }) {
+  const [open, setOpen] = useState(false);
+  const links = libLinks(l);
+  const id = `lib-${l.name.replace(/\W+/g, "-")}`;
   return (
-    <div className="space-y-5">
-      {groups.map(([cat, libs]) => (
-        <div key={cat}>
-          <div className="ak-section-title capitalize">{cat}</div>
-          <div className="ak-grid">
-            {libs.map((l) => (
-              <div key={l.name} className="ak-card">
-                <div className="text-[15px] font-bold">{l.name}</div>
-                <p className="mt-1 text-[13px] leading-relaxed">{l.explain}</p>
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {l.evidence.slice(0, 3).map((e) => (
-                    <span key={e} className="ak-ev ak-mono">
-                      {e}
-                    </span>
-                  ))}
-                </div>
-              </div>
+    <div className={`ak-lib${open ? " open" : ""}`}>
+      <button
+        type="button"
+        className="ak-lib-head"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="ak-lib-name">{l.name}</span>
+        <span className="ak-lib-cat">{l.category}</span>
+        <ChevronDown size={16} strokeWidth={2.4} className="ak-lib-chev" />
+        <span className="ak-lib-line">{l.explain}</span>
+      </button>
+      {open && (
+        <div id={id} className="ak-lib-body">
+          <div className="ak-lib-sec">What it does here</div>
+          <p>{l.explain}</p>
+          <div className="ak-lib-sec">Proof it is used ({l.evidence.length})</div>
+          <div className="flex flex-wrap gap-1">
+            {l.evidence.map((e) => (
+              <span key={e} className="ak-ev ak-mono">
+                {e}
+              </span>
             ))}
           </div>
+          {links.length > 0 && (
+            <>
+              <div className="ak-lib-sec">Learn more</div>
+              <div className="ak-lib-links">
+                {links.map((k) => (
+                  <button
+                    key={k.url}
+                    type="button"
+                    className="ak-link-btn"
+                    title={k.url}
+                    onClick={() => void openExternal(k.url)}
+                  >
+                    <ExternalLink size={12} strokeWidth={2.4} /> {k.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
-      ))}
+      )}
+    </div>
+  );
+}
+
+function LibsTab({ insights }: { insights: Insights }) {
+  const [cat, setCat] = useState<string>("all");
+  const cats = useMemo(
+    () =>
+      [...new Set(insights.libraries.map((l) => l.category))].sort((a, b) => a.localeCompare(b)),
+    [insights.libraries],
+  );
+  const shown = insights.libraries.filter((l) => cat === "all" || l.category === cat);
+  return (
+    <div className="ak-libs">
+      <p className="ak-muted ak-libs-intro">
+        {insights.libraries.length} libraries were found by their imports. Open one to see what it
+        does, the files that prove it, and its official documentation.
+      </p>
+      <div className="ak-libs-filter" role="radiogroup" aria-label="Library category">
+        {["all", ...cats].map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={cat === c}
+            className={cat === c ? "on" : ""}
+            onClick={() => setCat(c)}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+      <div className="ak-libs-grid">
+        {shown.map((l) => (
+          <LibCard key={l.name} l={l} />
+        ))}
+      </div>
     </div>
   );
 }

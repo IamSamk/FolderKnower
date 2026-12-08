@@ -82,6 +82,8 @@ export function libLinks(lib: KnownLibrary): LibLink[] {
     const scoped = e.startsWith("@");
     const pkg = scoped ? e.split("/").slice(0, 2).join("/") : e.split(/[/.]/)[0];
     if (!pkg || seen.has(pkg) || !NPM_LIKE.test(pkg)) continue;
+    // with official docs in hand, a guessed unscoped registry page is noise
+    if (docs && !scoped) continue;
     seen.add(pkg);
     if (scoped) out.push({ label: `${pkg} on npm`, url: `https://www.npmjs.com/package/${pkg}` });
     else out.push({ label: `${pkg} on PyPI`, url: `https://pypi.org/project/${pkg}/` });
