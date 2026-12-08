@@ -97,6 +97,22 @@ enum Cmd {
         /// Repository root.
         path: PathBuf,
     },
+    /// Live UI: find the viewable frontend, or, with `--url`, open its pages in a headless
+    /// Chrome/Edge, crop each button, field and link, and link each crop to its source line.
+    /// Start the dev server yourself first; only localhost pages are opened.
+    Preview {
+        /// Repository root.
+        path: PathBuf,
+        /// Running dev server, e.g. http://localhost:5173. Without it, only detect.
+        #[arg(long)]
+        url: Option<String>,
+        /// Pages to open (default: `/` plus static client routes found in the code).
+        #[arg(long = "page")]
+        pages: Vec<String>,
+        /// Output file ("-" for stdout).
+        #[arg(short, long, default_value = "-")]
+        out: String,
+    },
     /// Print the JSON Schema of architecture.json.
     Schema,
     /// Print the Systems Ontology catalogue (concepts + teaching text) as JSON.
@@ -148,6 +164,12 @@ fn main() -> ExitCode {
             }
             ExitCode::SUCCESS
         }
+        Cmd::Preview {
+            path,
+            url,
+            pages,
+            out,
+        } => preview_cmd(&path, url.as_deref(), pages, &out),
         Cmd::Export { path, out } => {
             let graph = match load_graph(&path) {
                 Ok(g) => g,
@@ -347,6 +369,53 @@ fn run_cmd(path: &std::path::Path, from: Option<&str>, list: bool, text: bool) -
         }
     } else {
         println!("{}", serde_json::to_string_pretty(run).expect("json"));
+    }
+    ExitCode::SUCCESS
+}
+
+fn preview_cmd(
+    path: &std::path::Path,
+    url: Option<&str>,
+    pages: Vec<String>,
+    out: &str,
+) -> ExitCode {
+    let targets = ark_preview::detect(path);
+    let json = match url {
+        None => serde_json::to_string_pretty(&targets).expect("json"),
+        Some(url) => {
+            let graph = match load_graph(path) {
+                Ok(g) => g,
+                Err(code) => return code,
+            };
+            let ui = ark_preview::ui_refs_from_graph(&serde_json::to_value(&graph).expect("json"));
+            let pages = if pages.is_empty() {
+                targets
+                    .first()
+                    .map(|t| ark_preview::client_routes(path, t, 12))
+                    .unwrap_or_else(|| vec!["/".into()])
+            } else {
+                pages
+            };
+            match ark_preview::capture(url, &pages, &ui, |i, n| {
+                eprintln!("page {}/{n}: {}", i + 1, pages[i]);
+            }) {
+                Ok(set) => {
+                    let linked = set.crops.iter().filter(|c| c.ui_id.is_some()).count();
+                    eprintln!("{} crops, {linked} linked to source", set.crops.len());
+                    serde_json::to_string_pretty(&set).expect("json")
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+    };
+    if out == "-" {
+        println!("{json}");
+    } else if let Err(e) = std::fs::write(out, json) {
+        eprintln!("cannot write {out}: {e}");
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }
