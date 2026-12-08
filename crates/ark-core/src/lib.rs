@@ -13,6 +13,7 @@ use std::{
 
 pub mod export;
 mod features;
+mod footprint;
 mod health;
 pub mod integrity;
 mod memory;
@@ -528,6 +529,7 @@ pub fn analyze(
         example_runs: Vec::new(),
         features: Vec::new(),
         memory_map: Vec::new(),
+        footprint: None,
         rules: Vec::new(),
         health: None,
     };
@@ -556,6 +558,7 @@ pub fn analyze(
     graph.example_runs = story::example_runs(&graph);
     graph.features = features::build(&graph, &linked.externals, &app);
     graph.memory_map = memory::build(&graph, &app);
+    graph.footprint = footprint::build(root, &graph, &scanned.files, &app, &linked.externals);
     graph.rules = rules::extract(root, &scanned.files);
     let services = graph
         .insights
