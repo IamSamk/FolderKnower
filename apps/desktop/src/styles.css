@@ -2945,14 +2945,19 @@ a {
   display: flex;
   gap: 18px;
   align-items: flex-start;
-  padding: 14px 20px 10px;
+  padding: 6px 20px;
   border-bottom: var(--b) solid color-mix(in srgb, var(--line) 15%, transparent);
 }
 .ak-sys-headline {
-  font-size: 15px;
-  font-weight: 750;
-  line-height: 1.35;
-  max-width: 60ch;
+  flex: 1;
+  min-width: 0;
+  margin-left: 8px;
+  font-size: 12.5px;
+  font-weight: 650;
+  color: var(--ink-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .ak-sys-mem {
   margin-left: auto;
@@ -3262,7 +3267,7 @@ button.ak-sys-row:hover {
   display: flex;
   gap: 6px;
   align-items: center;
-  padding: 8px 20px;
+  padding: 6px 20px;
   border-bottom: var(--b) solid color-mix(in srgb, var(--line) 15%, transparent);
 }
 .ak-sys-controls select {
@@ -3483,6 +3488,7 @@ button.ak-sys-row:hover {
 .ak-sys-box.dim {
   pointer-events: none;
   filter: saturate(0.3);
+  opacity: 0.5;
 }
 .ak-sys-links g.dim {
   opacity: 0.15;
@@ -3512,11 +3518,40 @@ button.ak-sys-row:hover {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 6px 20px;
-  font-size: 12.5px;
-  background: color-mix(in srgb, var(--mark) 22%, transparent);
+  gap: 6px 14px;
+  padding: 4px 20px;
+  font-size: 12px;
   border-bottom: var(--b) solid color-mix(in srgb, var(--line) 15%, transparent);
+}
+.ak-lg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ak-lg i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: var(--b) solid var(--line);
+  background: var(--accent);
+}
+.ak-lg.off {
+  color: var(--ink-3, var(--ink-2));
+}
+.ak-lg.off i {
+  background: transparent;
+  border-style: dashed;
+  opacity: 0.45;
+}
+.ak-lg-views {
+  display: inline-flex;
+  gap: 8px;
+  color: var(--ink-2);
+}
+.ak-lg-views span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
 }
 .ak-memmap {
   flex: 1;

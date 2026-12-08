@@ -4,11 +4,12 @@
 // Every box, link and hop comes from the static analysis (compose files, Dockerfiles,
 // resolved calls, routes); hops show the line that proves them.
 
-import { Cpu, Maximize, MemoryStick, Minus, Play, Plus, X } from "lucide-react";
+import { Check, Cpu, Maximize, MemoryStick, Minus, Play, Plus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ExampleRun, RunHop } from "../../gen";
 import { readSource } from "../../lib/backend";
+import { DEFAULT_VIEWPORT, fitScale, nextSize, type Size } from "../../lib/camera";
 import { fmtBytes } from "../../lib/insights";
 import {
   type Box,
@@ -78,13 +79,28 @@ const VIA_TEXT: Record<RunHop["via"], string> = {
 // Takes the element itself (from a callback ref) so it re-measures when the canvas mounts later,
 // e.g. after switching from the Flow or Memory diagram back to System.
 function useSize(el: HTMLDivElement | null) {
-  const [s, setS] = useState({ w: 900, h: 600 });
+  const [s, setS] = useState<Size>(DEFAULT_VIEWPORT);
   useLayoutEffect(() => {
     if (!el) return;
-    const ro = new ResizeObserver(() => setS({ w: el.clientWidth, h: el.clientHeight }));
+    // a 0x0 or sliver reading (mid tab/detail switch) is ignored: the last good size stays
+    const read = () => {
+      const next = { w: el.clientWidth, h: el.clientHeight };
+      setS((prev) => {
+        const n = nextSize(prev, next);
+        return n.w === prev.w && n.h === prev.h ? prev : n;
+      });
+    };
+    const ro = new ResizeObserver(read);
     ro.observe(el);
-    setS({ w: el.clientWidth, h: el.clientHeight });
-    return () => ro.disconnect();
+    read();
+    // measure again once layout has settled after the switch
+    const raf = requestAnimationFrame(read);
+    const late = window.setTimeout(read, 250);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+      window.clearTimeout(late);
+    };
   }, [el]);
   return s;
 }
@@ -654,7 +670,7 @@ export function SystemView() {
     );
 
   // Camera: whole system when idle, follow the packet while a run plays.
-  const fit = Math.min(1, (size.w - 40) / m.width, (size.h - 40) / m.height);
+  const fit = fitScale(size, m.width, m.height);
   const nextHop = run && step >= 0 ? run.hops[step + 1] : undefined;
   const nextAnchor = ix && m && nextHop ? hopAnchor(ix, m, nextHop) : undefined;
   // deep runs zoom right onto the function row, simple runs stay a little further back
@@ -703,21 +719,7 @@ export function SystemView() {
 
   return (
     <div className="ak-sys">
-      <div className="ak-sys-top">
-        <div className="min-w-0">
-          <div className="ak-sys-headline">
-            {depth === "simple" ? plainHeadline(ix, m.boxes.length) : ix.g.summary.headline}
-          </div>
-          {m.synthetic && (
-            <div className="ak-muted text-[12px]">
-              {ix.g.summary.kind === "desktop"
-                ? "Boxes are the app's code tiers: the window, the native code it calls, and what it keeps on this computer."
-                : "No docker-compose file found: boxes are code tiers. Add a compose file to see real containers, limits and links."}
-            </div>
-          )}
-        </div>
-        {depth !== "simple" && <MemorySplit m={m} />}
-      </div>
+      {depth !== "simple" && <MemorySplit m={m} />}
       <div className="ak-sys-controls">
         <div className="ak-seg" role="radiogroup" aria-label="Diagram">
           {MAPS.map((k) => (
@@ -768,7 +770,18 @@ export function SystemView() {
             ))}
           </select>
         )}
-        <span className="ak-sys-sep" />
+        <span
+          className="ak-sys-headline"
+          title={
+            m.synthetic
+              ? ix.g.summary.kind === "desktop"
+                ? "Boxes are the app's code tiers: the window, the native code it calls, and what it keeps on this computer."
+                : "No docker-compose file found: boxes are code tiers. Add a compose file to see real containers, limits and links."
+              : ix.g.summary.headline
+          }
+        >
+          {depth === "simple" ? plainHeadline(ix, m.boxes.length) : ix.g.summary.headline}
+        </span>
         {map === "services" && runs.length > 1 && (
           <select
             className="ak-input"
@@ -805,18 +818,22 @@ export function SystemView() {
         )}
       </div>
       {feature && (
-        <div className="ak-sys-feature">
-          <b>{feature.name}</b>
-          <span className="ak-muted">{feature.explain}</span>
-          {depth !== "simple" &&
-            feature.stack.slice(0, 6).map((p) => (
-              <span key={p} className="ak-chip ak-mono">
-                {p}
+        <div className="ak-sys-feature" title={feature.explain}>
+          <span className="ak-lg on">
+            <i /> Used by <b>{feature.name}</b>
+          </span>
+          <span className="ak-lg off">
+            <i /> Faded: not part of it
+          </span>
+          <span className="ak-lg-views" title="Applies to System, Flow and Memory">
+            {["System", "Flow", "Memory"].map((v) => (
+              <span key={v}>
+                <Check size={11} strokeWidth={3} /> {v}
               </span>
             ))}
-          <span className="ak-muted">Applies to System, Flow and Memory.</span>
+          </span>
           <button type="button" className="ak-link-btn ml-auto" onClick={() => setFeatureId("")}>
-            show everything
+            <X size={12} /> Clear filter
           </button>
         </div>
       )}
