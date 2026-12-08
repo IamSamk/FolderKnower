@@ -27,6 +27,11 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 - When Laya is installed it chooses the looks, with calibrated odds.
 - A rolling tally of how the local model has done over the last 50 answers.
 - Model calls turn off llama.cpp prompt-cache reuse so the same facts give the same answer.
+- Data tab is now a full ER diagram: crow's-foot ends (one, zero or one, one or more, zero or more), lines from each foreign key column to the key it points at, `ON DELETE` actions, unique and nullable columns.
+- Big schemas open as a map of groups (found from how tables link and share name prefixes). Click a group to open it. Search a table or column with `/`; double-click a table (or press `F`) to see only what touches it, 1 to 3 hops out.
+- Views, triggers, stored procedures and functions are read from SQL files and migrations. Each one says what fires it, which tables it reads and writes, and whether it can reject a change.
+- SQL migrations are applied in order: `ALTER TABLE ... ADD COLUMN / FOREIGN KEY`, `DROP TABLE` and unique indexes. Drizzle tables are read too.
+- New "database app" example: a 34-table shop with views, triggers and procedures.
 - System view can be panned (scroll or drag) and zoomed (Ctrl + scroll, pinch, or the +/- buttons) on every OS; it also re-measures after switching back from Flow or Memory.
 - "Will a model fit on this computer?" moved out of Live into a new "Your computer" tab; Live only follows your project's own processes.
 - The tab after Data adapts to the app: "How the AI works" when an AI system is found, "Code insights" otherwise, with a bar naming the app kind. UI map and Data tabs hide when there is no screen or no data model.
