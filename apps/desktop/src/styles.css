@@ -5487,4 +5487,229 @@ button.ak-sys-row:hover {
 .er-hint p {
   margin: 0 0 10px;
   line-height: 1.5;
+/* ---------- Memory footprint ---------- */
+.ak-fp-head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ak-fp-big {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ak-fp-big .ak-mono {
+  font-size: 30px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.ak-fp-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 13px;
+}
+.ak-fp-now {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 650;
+  color: var(--accent);
+}
+.ak-fp-bar {
+  display: flex;
+  gap: 6px;
+  min-height: 92px;
+}
+.ak-fp-seg {
+  flex-basis: 0;
+  min-width: 96px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: left;
+}
+.ak-fp-seg-fill {
+  display: flex;
+  height: 44px;
+  border: var(--b) solid var(--line);
+  border-radius: var(--r-sm);
+  box-shadow: var(--sh-sm);
+  overflow: hidden;
+  background: var(--surface-2);
+}
+.ak-fp-seg-fill span {
+  flex-basis: 0;
+  min-width: 2px;
+  border-right: 1px solid color-mix(in srgb, var(--line) 30%, transparent);
+}
+.ak-fp-seg:hover .ak-fp-seg-fill {
+  box-shadow: var(--sh);
+}
+.ak-fp-seg-label {
+  display: flex;
+  flex-direction: column;
+  font-size: 12px;
+  line-height: 1.3;
+  min-width: 0;
+}
+.ak-fp-seg-label b,
+.ak-fp-seg-label span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ak-fp-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.ak-fp-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ak-fp-legend i,
+.ak-fp-part-head i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+  flex-shrink: 0;
+}
+.ak-fp-heavy {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+  gap: 14px;
+  align-items: start;
+}
+.ak-fp-rank + .ak-fp-rank {
+  margin-top: 10px;
+}
+.ak-fp-rank {
+  font-size: 13px;
+}
+.ak-fp-track {
+  position: relative;
+  height: 10px;
+  margin-top: 4px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  border: 1px solid color-mix(in srgb, var(--line) 25%, transparent);
+  overflow: hidden;
+}
+.ak-fp-track span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 99px;
+}
+.ak-fp-hi {
+  opacity: 0.4;
+}
+.ak-fp-warn {
+  border-color: color-mix(in srgb, var(--danger) 70%, var(--line));
+}
+.ak-fp-warn .ak-section-title {
+  color: var(--danger);
+}
+.ak-fp-proc.hot {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.ak-fp-part {
+  padding: 5px 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 12%, transparent);
+}
+.ak-fp-part-head {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  text-align: left;
+  min-width: 0;
+}
+.ak-fp-part-head:hover {
+  color: var(--accent);
+}
+.ak-fp-mini {
+  height: 4px;
+  margin: 4px 0 0 17px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.ak-fp-mini span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+}
+.ak-fp-grow {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.ak-fp-growtext {
+  color: var(--danger);
+}
+.ak-fp-proof {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.ak-fp-proof:hover {
+  color: var(--accent);
+}
+.ak-fp-os {
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1.5px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+}
+.ak-fp-os button {
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 650;
+}
+.ak-fp-os button.on {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.ak-fp-lane {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: 13px;
+  padding-bottom: 4px;
+  border-bottom: 1.5px dashed color-mix(in srgb, var(--line) 30%, transparent);
+}
+.ak-fp-path {
+  position: relative;
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: var(--r-sm);
+  background: var(--code-bg);
+  border: 1px solid color-mix(in srgb, var(--line) 20%, transparent);
+  font-size: 11.5px;
+  text-align: left;
+}
+.ak-fp-path:hover {
+  border-color: var(--accent);
+}
+.ak-fp-copied {
+  position: absolute;
+  right: 26px;
+  font-size: 10.5px;
+  color: var(--accent);
 }
