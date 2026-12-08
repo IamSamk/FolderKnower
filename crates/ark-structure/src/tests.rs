@@ -278,7 +278,7 @@ fn sql_tables_alter_views_triggers() {
     );
     let p = by("close_month");
     assert_eq!(p.kind, ark_schema::DbObjectKind::Procedure);
-    assert!(p.writes.len() == 2 && p.reads.len() >= 1, "{p:?}");
+    assert!(p.writes.len() == 2 && !p.reads.is_empty(), "{p:?}");
 }
 
 #[test]
