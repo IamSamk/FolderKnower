@@ -5487,6 +5487,8 @@ button.ak-sys-row:hover {
 .er-hint p {
   margin: 0 0 10px;
   line-height: 1.5;
+}
+
 /* ---------- Memory footprint ---------- */
 .ak-fp-head {
   display: flex;
