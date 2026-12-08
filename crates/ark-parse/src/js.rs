@@ -820,6 +820,7 @@ impl X<'_, '_> {
             label,
             event,
             handler,
+            action: None,
             line: line(node),
             column: node.start_position().column as u32,
             in_fn: self.cur_fn(),

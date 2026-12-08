@@ -2606,6 +2606,13 @@
       "description": "A clickable/typeable element in a UI component: the \"inspect element\" entry point.",
       "type": "object",
       "properties": {
+        "action": {
+          "description": "What the element does when no project function is its handler: `navigate:/feed`,\n`state:setMode` (local UI state), `submit` (its form's handler) or `prop:onClose`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "component": {
           "description": "Enclosing component function id.",
           "type": [

@@ -608,6 +608,11 @@ pub struct UiElement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub handler: Option<String>,
+    /// What the element does when no project function is its handler: `navigate:/feed`,
+    /// `state:setMode` (local UI state), `submit` (its form's handler) or `prop:onClose`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub action: Option<String>,
 }
 
 /// A classification the engine is unsure about.

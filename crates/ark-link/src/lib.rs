@@ -507,6 +507,7 @@ pub fn link(files: &[ParsedFile], inputs: &LinkInputs) -> Linked {
                 component,
                 event: u.event.clone(),
                 handler,
+                action: u.action.clone(),
             });
         }
     }

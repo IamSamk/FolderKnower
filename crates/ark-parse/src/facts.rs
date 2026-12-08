@@ -167,6 +167,8 @@ pub struct UiFact {
     pub event: Option<String>,
     /// Handler as written: identifier or the first call inside an inline arrow.
     pub handler: Option<String>,
+    /// Non-function behaviour: `navigate:<href>`, `state:<setter>`, `prop:<name>`.
+    pub action: Option<String>,
     pub line: u32,
     pub column: u32,
     pub in_fn: Option<String>,
