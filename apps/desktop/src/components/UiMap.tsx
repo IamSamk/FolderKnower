@@ -29,7 +29,7 @@ function Mock({
       e.preventDefault();
       onPick();
     },
-    className: `ak-mock ${active ? "ak-mock-active" : ""} ${hot && inspect ? "ak-mock-hot" : ""} ${el.handler ? "" : "ak-mock-unwired"}`,
+    className: `ak-mock ${active ? "ak-mock-active" : ""} ${hot && inspect ? "ak-mock-hot" : ""} ${el.handler || el.action ? "" : "ak-mock-unwired"}`,
   };
   let body: React.ReactNode;
   switch (el.tag) {
@@ -64,13 +64,32 @@ function Mock({
             <span className="text-[oklch(72.5% 0.175 350)]">{el.tag}</span>
             {el.event && <span className="text-[oklch(80.9% 0.096 252)]">.{el.event}</span>}
             <span className="ak-muted"> → </span>
-            <span>{el.handler ? el.handler.split("#").pop() : "unresolved"}</span>
+            <span>{el.handler ? el.handler.split("#").pop() : actionText(el.action)}</span>
             <span className="ak-muted"> · L{el.line}</span>
           </motion.div>
         )}
       </AnimatePresence>
     </div>
   );
+}
+
+/** What an element does when no project function is its handler. */
+function actionText(action?: string): string {
+  if (!action) return "unresolved";
+  const [kind, ...rest] = action.split(":");
+  const arg = rest.join(":");
+  switch (kind) {
+    case "navigate":
+      return arg ? `opens ${arg}` : "navigates";
+    case "state":
+      return `updates local state (${arg})`;
+    case "submit":
+      return "submits its form";
+    case "inline":
+      return "runs inline code";
+    default:
+      return arg ? `calls ${arg} from its parent` : action;
+  }
 }
 
 interface Dest {
@@ -121,6 +140,16 @@ function destinations(ix: NonNullable<ReturnType<typeof useStore.getState>["ix"]
           .filter((h) => h.kind === "fn")
           .slice(1, 4)
           .map((h) => h.label),
+        els: [],
+      };
+    } else if (el.action) {
+      const k = `action:${el.action}`;
+      d = out.get(k) ?? {
+        key: k,
+        kind: "local",
+        title: actionText(el.action),
+        sub: "no project function involved",
+        goesTo: [],
         els: [],
       };
     } else {
