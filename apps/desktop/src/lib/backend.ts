@@ -52,7 +52,10 @@ export const DEMO_ROOT = "demo:fullstack-todo";
 export const DEMO_AI_ROOT = "demo:rag-agent";
 /** A deliberately broken shop: shows the Problems drawer. */
 export const DEMO_BROKEN_ROOT = "demo:broken-shop";
+/** A shop database: 34 tables, views, triggers and procedures for the Data view. */
+export const DEMO_SHOP_ROOT = "demo:shop-erp";
 export const isDemo = (root: string | null) =>
+  root === DEMO_SHOP_ROOT ||
   root === DEMO_SELF_ROOT ||
   root === DEMO_ROOT ||
   root === DEMO_AI_ROOT ||
@@ -60,6 +63,8 @@ export const isDemo = (root: string | null) =>
 const DEMO_GRAPHS: Record<string, () => Promise<unknown>> = {
   // About 3 MB, so it loads only when opened. Regenerate with `pnpm example:self`.
   [DEMO_SELF_ROOT]: () => import("../examples/folderknower.json").then((m) => m.default),
+  [DEMO_SHOP_ROOT]: () =>
+    import("../../../../fixtures/expected/shop-erp.json").then((m) => m.default),
   [DEMO_ROOT]: async () => demoGraph,
   [DEMO_AI_ROOT]: async () => aiDemoGraph,
   [DEMO_BROKEN_ROOT]: async () => brokenDemoGraph,
@@ -89,6 +94,11 @@ const demoSources = {
     eager: true,
   }),
   ...import.meta.glob("../../../../fixtures/repos/broken-shop/**/*", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+  ...import.meta.glob("../../../../fixtures/repos/shop-erp/**/*", {
     query: "?raw",
     import: "default",
     eager: true,

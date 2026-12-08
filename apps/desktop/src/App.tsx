@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { AboutSystem } from "./components/AboutSystem";
 import { Analyzing } from "./components/Analyzing";
+import { DataErView } from "./components/er/ErView";
 import { Inspector } from "./components/Inspector";
 import { InsightsView } from "./components/insights/InsightsView";
 import { WorkflowDrawer } from "./components/insights/Workflow";
@@ -15,8 +16,7 @@ import { TopBar } from "./components/TopBar";
 import { HealthDrawer } from "./components/tools/HealthDrawer";
 import { UiMap } from "./components/UiMap";
 import { UpdatePopup } from "./components/UpdatePopup";
-import { ArchitectureView, ErView } from "./components/Views";
-import { DataErView } from "./components/er/ErView";
+import { ArchitectureView } from "./components/Views";
 import { Welcome } from "./components/Welcome";
 import { useStore } from "./store";
 

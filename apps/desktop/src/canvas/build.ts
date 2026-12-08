@@ -428,38 +428,6 @@ function fn(ix: Indexed, fnId: string): Built {
   };
 }
 
-export function buildEr(ix: Indexed): Built {
-  const nodes: Node[] = ix.g.dataModels.map((m) => ({
-    id: m.id,
-    type: "model",
-    position: { x: 0, y: 0 },
-    data: { model: m },
-  }));
-  const bag = new EdgeBag();
-  const card: Record<string, string> = {
-    many_to_one: "N : 1",
-    one_to_many: "1 : N",
-    one_to_one: "1 : 1",
-    many_to_many: "N : M",
-  };
-  for (const m of ix.g.dataModels) {
-    for (const r of m.relations) {
-      // Draw each FK once, from the owning side.
-      if (
-        r.kind === "one_to_many" &&
-        ix.models
-          .get(r.target)
-          ?.relations.some((x) => x.target === m.id && x.kind === "many_to_one")
-      )
-        continue;
-      bag.add(m.id, r.target, "relation", { label: `${card[r.kind]} · ${r.via}` });
-    }
-    if (m.kind === "schema")
-      for (const t of m.mirrors) bag.add(m.id, t, "mirror", { label: "mirrors" });
-  }
-  return { nodes, edges: bag.list(), direction: "RIGHT" };
-}
-
 export function tierColor(t: TierLabel | undefined): string {
   return t ? TIER_COLOR[t] : "oklch(55.4% 0.041 257)";
 }

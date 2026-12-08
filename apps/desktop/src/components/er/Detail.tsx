@@ -6,7 +6,15 @@ import { describeLink, type ErEntity, type ErLink, type ErModel } from "./model"
 import { KIND_COLOR, KIND_LABEL, KindIcon } from "./nodes";
 
 /** Turn `name` spans in a sentence into buttons that jump to that entity. */
-function Sentence({ text, model, onPick }: { text: string; model: ErModel; onPick: (id: string) => void }) {
+function Sentence({
+  text,
+  model,
+  onPick,
+}: {
+  text: string;
+  model: ErModel;
+  onPick: (id: string) => void;
+}) {
   const byName = useMemo(() => {
     const m = new Map<string, string>();
     for (const e of model.entities.values()) m.set(e.name, e.id);
@@ -32,7 +40,17 @@ function Sentence({ text, model, onPick }: { text: string; model: ErModel; onPic
   );
 }
 
-function Pick({ id, model, onPick, note }: { id: string; model: ErModel; onPick: (id: string) => void; note?: string }) {
+function Pick({
+  id,
+  model,
+  onPick,
+  note,
+}: {
+  id: string;
+  model: ErModel;
+  onPick: (id: string) => void;
+  note?: string;
+}) {
   const e = model.entities.get(id);
   if (!e) return null;
   return (
@@ -61,11 +79,14 @@ export function Detail({
   const name = (id: string) => model.entities.get(id)?.name ?? id;
   const out = model.links.filter((l) => l.from === e.id && l.kind === "fk");
   const inn = model.links.filter((l) => l.to === e.id && l.kind === "fk");
-  const of = (kind: ErLink["kind"], side: "from" | "to") => model.links.filter((l) => l.kind === kind && l[side] === e.id);
+  const of = (kind: ErLink["kind"], side: "from" | "to") =>
+    model.links.filter((l) => l.kind === kind && l[side] === e.id);
   const o = e.obj;
   const isTable = e.kind === "table" || e.kind === "document" || e.kind === "schema";
   const path = e.fileId.replace(/^file:/, "");
-  const defLines = o ? Math.min(o.sql.split("\n").length + 2, 60) : Math.min(e.fields.length + 4, 40);
+  const defLines = o
+    ? Math.min(o.sql.split("\n").length + 2, 60)
+    : Math.min(e.fields.length + 4, 40);
 
   return (
     <div className="er-d">
@@ -110,12 +131,24 @@ export function Detail({
         {isTable && (
           <section>
             <h4>How it connects</h4>
-            {out.length + inn.length === 0 && <p className="er-none">No keys link this table to another one in the code.</p>}
+            {out.length + inn.length === 0 && (
+              <p className="er-none">No keys link this table to another one in the code.</p>
+            )}
             {out.map((l) => (
-              <Sentence key={l.id} text={describeLink(l, name).forward} model={model} onPick={onPick} />
+              <Sentence
+                key={l.id}
+                text={describeLink(l, name).forward}
+                model={model}
+                onPick={onPick}
+              />
             ))}
             {inn.map((l) => (
-              <Sentence key={l.id} text={describeLink(l, name).back} model={model} onPick={onPick} />
+              <Sentence
+                key={l.id}
+                text={describeLink(l, name).back}
+                model={model}
+                onPick={onPick}
+              />
             ))}
           </section>
         )}
@@ -126,7 +159,13 @@ export function Detail({
             <ul className="er-cols">
               {e.fields.map((f) => (
                 <li key={f.name}>
-                  <span className="er-cols-ico">{f.pk ? <KeyRound size={12} strokeWidth={2.5} /> : f.fk ? <Link2 size={12} strokeWidth={2.5} /> : null}</span>
+                  <span className="er-cols-ico">
+                    {f.pk ? (
+                      <KeyRound size={12} strokeWidth={2.5} />
+                    ) : f.fk ? (
+                      <Link2 size={12} strokeWidth={2.5} />
+                    ) : null}
+                  </span>
                   <span className="er-cols-name">{f.name}</span>
                   <span className="er-cols-type">{f.type?.toLowerCase()}</span>
                   <span className="er-cols-flags">
@@ -217,7 +256,10 @@ export function Detail({
 
         <section>
           <h4>
-            Definition <span className="er-where">{path}:{e.line}</span>
+            Definition{" "}
+            <span className="er-where">
+              {path}:{e.line}
+            </span>
           </h4>
           {root && <CodeView root={root} path={path} range={[e.line, e.line + defLines]} />}
         </section>

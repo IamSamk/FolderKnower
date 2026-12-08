@@ -4,7 +4,14 @@
 import type { DataModel, DbObject, RelationKind } from "../../gen";
 import type { Indexed } from "../../lib/graph";
 
-export type EntityKind = "table" | "schema" | "document" | "view" | "trigger" | "function" | "procedure";
+export type EntityKind =
+  | "table"
+  | "schema"
+  | "document"
+  | "view"
+  | "trigger"
+  | "function"
+  | "procedure";
 
 export interface ErField {
   name: string;
@@ -61,7 +68,14 @@ export interface ErModel {
   entities: Map<string, ErEntity>;
   links: ErLink[];
   groups: ErGroup[];
-  counts: { tables: number; schemas: number; views: number; triggers: number; routines: number; fks: number };
+  counts: {
+    tables: number;
+    schemas: number;
+    views: number;
+    triggers: number;
+    routines: number;
+    fks: number;
+  };
 }
 
 export interface ErOptions {
@@ -124,7 +138,16 @@ export function buildErModel(ix: Indexed, opt: ErOptions): ErModel {
       framework: "sql",
       fileId: o.fileId,
       line: o.line,
-      fields: o.kind === "view" ? (o.columns ?? []).map((c) => ({ name: c, pk: false, fk: false, nullable: false, unique: false })) : [],
+      fields:
+        o.kind === "view"
+          ? (o.columns ?? []).map((c) => ({
+              name: c,
+              pk: false,
+              fk: false,
+              nullable: false,
+              unique: false,
+            }))
+          : [],
       obj: o,
       group: "",
     });
@@ -145,14 +168,30 @@ export function buildErModel(ix: Indexed, opt: ErOptions): ErModel {
       if (r.kind === "one_to_many") {
         // Skip when the other side owns the column: it is drawn from there.
         if (target.relations.some((x) => x.target === m.id && x.kind !== "one_to_many")) continue;
-        push({ kind: "fk", from: target.id, to: m.id, fromEnd: "zeroMany", toEnd: "one", label: r.via });
+        push({
+          kind: "fk",
+          from: target.id,
+          to: m.id,
+          fromEnd: "zeroMany",
+          toEnd: "one",
+          label: r.via,
+        });
         continue;
       }
       const col = m.fields.find((f) => f.name === r.via);
       const refCol = col?.references?.split(".")[1];
-      const toCol = target.fields.find((f) => f.name === refCol)?.name ?? target.fields.find((f) => f.primaryKey)?.name;
+      const toCol =
+        target.fields.find((f) => f.name === refCol)?.name ??
+        target.fields.find((f) => f.primaryKey)?.name;
       if (r.kind === "many_to_many") {
-        push({ kind: "fk", from: m.id, to: target.id, fromEnd: "zeroMany", toEnd: "zeroMany", label: r.via });
+        push({
+          kind: "fk",
+          from: m.id,
+          to: target.id,
+          fromEnd: "zeroMany",
+          toEnd: "zeroMany",
+          label: r.via,
+        });
         continue;
       }
       const optional = col?.nullable ?? true;
@@ -170,25 +209,55 @@ export function buildErModel(ix: Indexed, opt: ErOptions): ErModel {
       });
     }
     if (m.kind === "schema")
-      for (const t of m.mirrors) push({ kind: "mirror", from: m.id, to: t, fromEnd: "none", toEnd: "none", label: "mirrors" });
+      for (const t of m.mirrors)
+        push({
+          kind: "mirror",
+          from: m.id,
+          to: t,
+          fromEnd: "none",
+          toEnd: "none",
+          label: "mirrors",
+        });
   }
   const fks = links.filter((l) => l.kind === "fk").length;
 
   // ---- views, triggers, procedures
   for (const o of objs) {
     if (o.kind === "view") {
-      for (const t of (o.reads ?? [])) push({ kind: "reads", from: t, to: o.id, fromEnd: "none", toEnd: "none", label: "feeds" });
+      for (const t of o.reads ?? [])
+        push({ kind: "reads", from: t, to: o.id, fromEnd: "none", toEnd: "none", label: "feeds" });
       continue;
     }
-    if (o.on) push({ kind: "fires", from: o.on, to: o.id, fromEnd: "none", toEnd: "none", label: [o.timing, (o.events ?? []).join("/")].filter(Boolean).join(" ").toLowerCase() });
-    if (o.runs) push({ kind: "runs", from: o.id, to: o.runs, fromEnd: "none", toEnd: "none", label: "runs" });
-    for (const t of (o.writes ?? [])) push({ kind: "writes", from: o.id, to: t, fromEnd: "none", toEnd: "none", label: "writes" });
+    if (o.on)
+      push({
+        kind: "fires",
+        from: o.on,
+        to: o.id,
+        fromEnd: "none",
+        toEnd: "none",
+        label: [o.timing, (o.events ?? []).join("/")].filter(Boolean).join(" ").toLowerCase(),
+      });
+    if (o.runs)
+      push({ kind: "runs", from: o.id, to: o.runs, fromEnd: "none", toEnd: "none", label: "runs" });
+    for (const t of o.writes ?? [])
+      push({ kind: "writes", from: o.id, to: t, fromEnd: "none", toEnd: "none", label: "writes" });
     // A trigger shows what its function reads through the function node, not twice.
-    if (!o.runs) for (const t of (o.reads ?? [])) if (t !== o.on) push({ kind: "reads", from: t, to: o.id, fromEnd: "none", toEnd: "none", label: "reads" });
+    if (!o.runs)
+      for (const t of o.reads ?? [])
+        if (t !== o.on)
+          push({
+            kind: "reads",
+            from: t,
+            to: o.id,
+            fromEnd: "none",
+            toEnd: "none",
+            label: "reads",
+          });
   }
 
   const groups = group(entities, links);
-  const count = (k: EntityKind[]) => [...entities.values()].filter((e) => k.includes(e.kind)).length;
+  const count = (k: EntityKind[]) =>
+    [...entities.values()].filter((e) => k.includes(e.kind)).length;
   return {
     entities,
     links,
@@ -220,7 +289,9 @@ function humanize(s: string): string {
 export const GROUP_MIN_TABLES = 18;
 
 function group(entities: Map<string, ErEntity>, links: ErLink[]): ErGroup[] {
-  const core = [...entities.values()].filter((e) => e.kind === "table" || e.kind === "document" || e.kind === "schema");
+  const core = [...entities.values()].filter(
+    (e) => e.kind === "table" || e.kind === "document" || e.kind === "schema",
+  );
   const ids = core.map((e) => e.id).sort();
   if (core.length < GROUP_MIN_TABLES) {
     for (const e of entities.values()) e.group = "all";
@@ -237,11 +308,14 @@ function group(entities: Map<string, ErEntity>, links: ErLink[]): ErGroup[] {
   const byPrefix = new Map<string, string[]>();
   for (const e of core) {
     const t = firstToken(e.name);
-    if (t.length >= 3 && e.name.length > t.length) byPrefix.set(t, [...(byPrefix.get(t) ?? []), e.id]);
+    if (t.length >= 3 && e.name.length > t.length)
+      byPrefix.set(t, [...(byPrefix.get(t) ?? []), e.id]);
   }
   for (const m of byPrefix.values())
     if (m.length >= 3) for (let i = 1; i < m.length; i++) add(m[0], m[i], 1.5);
-  const deg = new Map(ids.map((i) => [i, [...(adj.get(i)?.values() ?? [])].reduce((a, b) => a + b, 0)]));
+  const deg = new Map(
+    ids.map((i) => [i, [...(adj.get(i)?.values() ?? [])].reduce((a, b) => a + b, 0)]),
+  );
 
   // Label propagation, hubs down-weighted so `users` does not swallow everything.
   const label = new Map(ids.map((i) => [i, i]));
@@ -255,7 +329,8 @@ function group(entities: Map<string, ErEntity>, links: ErLink[]): ErGroup[] {
       }
       let best = label.get(id) as string;
       let bw = -1;
-      for (const [l, w] of [...tally].sort((a, b) => a[0].localeCompare(b[0]))) if (w > bw + 1e-9) ((best = l), (bw = w));
+      for (const [l, w] of [...tally].sort((a, b) => a[0].localeCompare(b[0])))
+        if (w > bw + 1e-9) (best = l), (bw = w);
       if (best !== label.get(id)) {
         label.set(id, best);
         changed = true;
@@ -264,13 +339,16 @@ function group(entities: Map<string, ErEntity>, links: ErLink[]): ErGroup[] {
     if (!changed) break;
   }
   let comm = new Map<string, string[]>();
-  for (const id of ids) comm.set(label.get(id) as string, [...(comm.get(label.get(id) as string) ?? []), id]);
+  for (const id of ids)
+    comm.set(label.get(id) as string, [...(comm.get(label.get(id) as string) ?? []), id]);
 
   // Merge small groups into their best-connected neighbour; leave true loners together.
   const owner = () => new Map([...comm].flatMap(([k, v]) => v.map((i) => [i, k] as const)));
   const MAX_GROUPS = 12;
   for (;;) {
-    const small = [...comm].filter(([, v]) => v.length < 3 || comm.size > MAX_GROUPS).sort((a, b) => a[1].length - b[1].length)[0];
+    const small = [...comm]
+      .filter(([, v]) => v.length < 3 || comm.size > MAX_GROUPS)
+      .sort((a, b) => a[1].length - b[1].length)[0];
     if (!small || comm.size <= 1) break;
     const own = owner();
     const score = new Map<string, number>();
@@ -283,11 +361,15 @@ function group(entities: Map<string, ErEntity>, links: ErLink[]): ErGroup[] {
     if (!target) {
       // No links at all: park with the other loners.
       if (small[1].length >= 3 && comm.size <= MAX_GROUPS) break;
-      const loners = [...comm].find(([k, v]) => k !== small[0] && v.every((i) => (adj.get(i)?.size ?? 0) === 0));
+      const loners = [...comm].find(
+        ([k, v]) => k !== small[0] && v.every((i) => (adj.get(i)?.size ?? 0) === 0),
+      );
       if (!loners) {
         if (comm.size > MAX_GROUPS || small[1].length < 3) {
           // merge into the biggest group as a last resort
-          const big = [...comm].filter(([k]) => k !== small[0]).sort((a, b) => b[1].length - a[1].length)[0];
+          const big = [...comm]
+            .filter(([k]) => k !== small[0])
+            .sort((a, b) => b[1].length - a[1].length)[0];
           if (!big) break;
           comm.set(big[0], [...big[1], ...small[1]]);
           comm.delete(small[0]);
@@ -315,7 +397,9 @@ function group(entities: Map<string, ErEntity>, links: ErLink[]): ErGroup[] {
     const [top, n] = [...tok].sort((a, b) => b[1] - a[1])[0] ?? ["", 0];
     const hub = [...members].sort((a, b) => (deg.get(b) ?? 0) - (deg.get(a) ?? 0))[0];
     let name =
-      top.length >= 3 && n >= Math.max(3, members.length * 0.5) ? humanize(top) : humanize(entities.get(hub)?.name ?? "Group");
+      top.length >= 3 && n >= Math.max(3, members.length * 0.5)
+        ? humanize(top)
+        : humanize(entities.get(hub)?.name ?? "Group");
     if (members.every((m) => (adj.get(m)?.size ?? 0) === 0)) name = "Standalone";
     let u = name;
     for (let k = 2; used.has(u); k++) u = `${name} ${k}`;
@@ -341,7 +425,9 @@ function group(entities: Map<string, ErEntity>, links: ErLink[]): ErGroup[] {
   for (const e of entities.values()) if (!e.group) e.group = fallback;
   for (const g of out) {
     g.members = [...entities.values()].filter((e) => e.group === g.id).map((e) => e.id);
-    g.links = links.filter((l) => entities.get(l.from)?.group === g.id || entities.get(l.to)?.group === g.id).length;
+    g.links = links.filter(
+      (l) => entities.get(l.from)?.group === g.id || entities.get(l.to)?.group === g.id,
+    ).length;
   }
   return out;
 }
@@ -356,20 +442,31 @@ const END_WORD: Record<End, string> = {
   none: "",
 };
 
-export function describeLink(l: ErLink, name: (id: string) => string): { forward: string; back: string } {
+export function describeLink(
+  l: ErLink,
+  name: (id: string) => string,
+): { forward: string; back: string } {
   const a = name(l.from);
   const b = name(l.to);
   if (l.kind === "fk") {
     const col = l.fromCol ? ` through \`${l.fromCol}\`` : "";
-    const del = l.onDelete ? ` Deleting the ${b} row ${l.onDelete === "cascade" ? "also deletes" : l.onDelete === "set null" ? "sets to null" : `triggers ${l.onDelete} on`} its ${a} rows.` : "";
+    const del = l.onDelete
+      ? ` Deleting the ${b} row ${l.onDelete === "cascade" ? "also deletes" : l.onDelete === "set null" ? "sets to null" : `triggers ${l.onDelete} on`} its ${a} rows.`
+      : "";
     return {
       forward: `Each \`${a}\` row points to ${END_WORD[l.toEnd]} \`${b}\`${col}.${del}`,
       back: `Each \`${b}\` row can have ${END_WORD[l.fromEnd]} \`${a}\` rows${col}.`,
     };
   }
   const word: Record<string, [string, string]> = {
-    mirror: [`\`${a}\` has the same shape as \`${b}\`.`, `\`${b}\` has the same shape as \`${a}\`.`],
-    fires: [`\`${a}\` fires \`${b}\` (${l.label ?? ""}).`, `\`${b}\` fires on \`${a}\` (${l.label ?? ""}).`],
+    mirror: [
+      `\`${a}\` has the same shape as \`${b}\`.`,
+      `\`${b}\` has the same shape as \`${a}\`.`,
+    ],
+    fires: [
+      `\`${a}\` fires \`${b}\` (${l.label ?? ""}).`,
+      `\`${b}\` fires on \`${a}\` (${l.label ?? ""}).`,
+    ],
     runs: [`\`${a}\` runs \`${b}\`.`, `\`${b}\` is run by \`${a}\`.`],
     writes: [`\`${a}\` writes to \`${b}\`.`, `\`${b}\` is written by \`${a}\`.`],
     reads: [`\`${a}\` feeds \`${b}\`.`, `\`${b}\` reads \`${a}\`.`],

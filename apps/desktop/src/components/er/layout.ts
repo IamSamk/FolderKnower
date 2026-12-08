@@ -55,7 +55,14 @@ export async function layoutEr(
   const res = await elk.layout(graph);
   const pos = new Map<string, { x: number; y: number }>();
   const size = new Map<string, { w: number; h: number }>();
-  const walk = (n: { id: string; x?: number; y?: number; width?: number; height?: number; children?: unknown[] }) => {
+  const walk = (n: {
+    id: string;
+    x?: number;
+    y?: number;
+    width?: number;
+    height?: number;
+    children?: unknown[];
+  }) => {
     if (n.id !== "root") {
       pos.set(n.id, { x: n.x ?? 0, y: n.y ?? 0 });
       size.set(n.id, { w: n.width ?? 0, h: n.height ?? 0 });

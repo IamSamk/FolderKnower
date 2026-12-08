@@ -4626,7 +4626,9 @@ button.ak-sys-row:hover {
 }
 .er-node.er-selected,
 .er-node.er-hot {
-  box-shadow: 0 0 0 3px var(--accent), var(--sh-sm);
+  box-shadow:
+    0 0 0 3px var(--accent),
+    var(--sh-sm);
 }
 .er-node.er-dim,
 .er-card.er-dim {
@@ -4733,7 +4735,7 @@ button.ak-sys-row:hover {
   padding: 0 12px;
   font-size: 11.5px;
   font-weight: 600;
-  background: color-mix(in oklch, oklch(88% 0.14 90) 30%, var(--surface));
+  background: color-mix(in srgb, oklch(88% 0.14 90) 26%, var(--surface));
   border-top: var(--b) solid var(--line);
   border-radius: 0 0 calc(var(--r) - var(--b)) calc(var(--r) - var(--b));
   box-sizing: border-box;
@@ -5473,4 +5475,8 @@ button.ak-sys-row:hover {
 .er-pick-note {
   font-size: 11px;
   color: var(--ink-2);
+}
+.er-hint p {
+  margin: 0 0 10px;
+  line-height: 1.5;
 }

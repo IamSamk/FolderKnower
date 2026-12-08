@@ -1,7 +1,7 @@
 import type { Node } from "@xyflow/react";
 import { Play } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { buildEr, buildFocus } from "../canvas/build";
+import { buildFocus } from "../canvas/build";
 import { Canvas, type NavOrigin } from "../canvas/Canvas";
 import type { TierLabel } from "../gen";
 import { TIER_COLOR } from "../lib/theme";
@@ -159,33 +159,5 @@ export function ArchitectureView() {
         </button>
       )}
     </PortalScene>
-  );
-}
-
-export function ErView() {
-  const ix = useStore((s) => s.ix);
-  const reveal = useStore((s) => s.reveal);
-  const go = useStore((s) => s.go);
-  const built = useMemo(() => (ix ? buildEr(ix) : null), [ix]);
-  if (!ix || !built) return null;
-  if (built.nodes.length === 0)
-    return (
-      <div className="ak-empty">
-        <h2>No data models found</h2>
-        <p>
-          FolderKnower reads SQLAlchemy, Django, SQLModel, Pydantic, Prisma, SQL DDL, TypeORM,
-          Sequelize, zod, sqlx, Diesel and GORM models. Open a repository that uses one of them.
-        </p>
-      </div>
-    );
-  return (
-    <Canvas
-      built={built}
-      onOpen={(n, el) => {
-        const m = ix.models.get(n.id);
-        if (m) go(originOf(el, m.name, TIER_COLOR.Storage), "in", () => reveal(m.fileId));
-      }}
-      onNavigate={(t) => useStore.getState().select(t)}
-    />
   );
 }

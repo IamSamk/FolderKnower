@@ -1,6 +1,17 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { Cog, Eye, KeyRound, Link2, ChevronsDownUp, ChevronsUpDown, SquareFunction, Table2, Zap, FileJson } from "lucide-react";
-import type { ErEntity, ErField, ErGroup, EntityKind } from "./model";
+import {
+  ChevronsDownUp,
+  ChevronsUpDown,
+  Cog,
+  Eye,
+  FileJson,
+  KeyRound,
+  Link2,
+  SquareFunction,
+  Table2,
+  Zap,
+} from "lucide-react";
+import type { EntityKind, ErEntity, ErField, ErGroup } from "./model";
 
 export const HEAD = 40;
 export const ROW = 24;
@@ -72,8 +83,22 @@ function Pair({ id, top }: { id: string; top?: string }) {
         const hid = `${id}:${pos === Position.Left ? "l" : "r"}`;
         return (
           <span key={hid}>
-            <Handle id={hid} type="source" position={pos} className="er-handle" style={style} isConnectable={false} />
-            <Handle id={hid} type="target" position={pos} className="er-handle" style={style} isConnectable={false} />
+            <Handle
+              id={hid}
+              type="source"
+              position={pos}
+              className="er-handle"
+              style={style}
+              isConnectable={false}
+            />
+            <Handle
+              id={hid}
+              type="target"
+              position={pos}
+              className="er-handle"
+              style={style}
+              isConnectable={false}
+            />
           </span>
         );
       })}
@@ -81,7 +106,17 @@ function Pair({ id, top }: { id: string; top?: string }) {
   );
 }
 
-function Shell({ d, selected, kind, children }: { d: ErNodeData; selected?: boolean; kind: EntityKind; children: React.ReactNode }) {
+function Shell({
+  d,
+  selected,
+  kind,
+  children,
+}: {
+  d: ErNodeData;
+  selected?: boolean;
+  kind: EntityKind;
+  children: React.ReactNode;
+}) {
   return (
     <div
       className={`er-node er-${kind} ${selected ? "er-selected" : ""} ${d.hot ? "er-hot" : ""} ${d.dim ? "er-dim" : ""}`}
@@ -107,9 +142,19 @@ export function EntityNode({ data, selected }: NodeProps) {
       </div>
       <ul>
         {d.rows.map((f) => (
-          <li key={f.name} className={`er-row ${f.pk ? "pk" : ""} ${f.fk ? "fk" : ""}`} style={{ height: ROW }}>
+          <li
+            key={f.name}
+            className={`er-row ${f.pk ? "pk" : ""} ${f.fk ? "fk" : ""}`}
+            style={{ height: ROW }}
+          >
             <Pair id={f.name} />
-            <span className="er-ico">{f.pk ? <KeyRound size={12} strokeWidth={2.5} /> : f.fk ? <Link2 size={12} strokeWidth={2.5} /> : null}</span>
+            <span className="er-ico">
+              {f.pk ? (
+                <KeyRound size={12} strokeWidth={2.5} />
+              ) : f.fk ? (
+                <Link2 size={12} strokeWidth={2.5} />
+              ) : null}
+            </span>
             <span className="er-col">{f.name}</span>
             <span className="er-ty">
               {f.type?.toLowerCase() ?? ""}
@@ -128,12 +173,14 @@ export function EntityNode({ data, selected }: NodeProps) {
         <div className="er-foot" style={{ height: FOOT }}>
           {chips.triggers > 0 && (
             <span>
-              <Zap size={11} strokeWidth={2.5} /> {chips.triggers} trigger{chips.triggers > 1 ? "s" : ""}
+              <Zap size={11} strokeWidth={2.5} /> {chips.triggers} trigger
+              {chips.triggers > 1 ? "s" : ""}
             </span>
           )}
           {chips.routines > 0 && (
             <span>
-              <Cog size={11} strokeWidth={2.5} /> {chips.routines} routine{chips.routines > 1 ? "s" : ""}
+              <Cog size={11} strokeWidth={2.5} /> {chips.routines} routine
+              {chips.routines > 1 ? "s" : ""}
             </span>
           )}
           {chips.views > 0 && (
@@ -153,7 +200,14 @@ export function RoutineNode({ data, selected }: NodeProps) {
   const o = e.obj;
   const sub =
     e.kind === "trigger"
-      ? [o?.timing, (o?.events ?? []).join(" / "), o?.level === "STATEMENT" ? "per statement" : "per row"].filter(Boolean).join(" · ").toLowerCase()
+      ? [
+          o?.timing,
+          (o?.events ?? []).join(" / "),
+          o?.level === "STATEMENT" ? "per statement" : "per row",
+        ]
+          .filter(Boolean)
+          .join(" · ")
+          .toLowerCase()
       : e.kind === "function"
         ? "stored function"
         : "stored procedure";
@@ -197,7 +251,12 @@ export function GroupBox({ data }: NodeProps) {
       <div className="er-group-head">
         <span className="er-group-name">{d.g.name}</span>
         <span className="er-group-n">{d.tables} tables</span>
-        <button type="button" className="er-collapse nodrag" aria-label={`Collapse ${d.g.name}`} onClick={() => d.onToggle(d.g.id)}>
+        <button
+          type="button"
+          className="er-collapse nodrag"
+          aria-label={`Collapse ${d.g.name}`}
+          onClick={() => d.onToggle(d.g.id)}
+        >
           <ChevronsDownUp size={14} strokeWidth={2.4} />
         </button>
       </div>

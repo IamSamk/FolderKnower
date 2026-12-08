@@ -1,4 +1,10 @@
-import { BaseEdge, EdgeLabelRenderer, type EdgeProps, getSmoothStepPath, Position } from "@xyflow/react";
+import {
+  BaseEdge,
+  EdgeLabelRenderer,
+  type EdgeProps,
+  getSmoothStepPath,
+  Position,
+} from "@xyflow/react";
 import type { End, LinkKind } from "./model";
 
 export interface ErEdgeData {
@@ -15,7 +21,19 @@ export interface ErEdgeData {
 }
 
 /** Crow's-foot ends. `d` is +1 when the line leaves the node to the right, -1 to the left. */
-function Mark({ x, y, d, end, color }: { x: number; y: number; d: 1 | -1; end: End; color: string }) {
+function Mark({
+  x,
+  y,
+  d,
+  end,
+  color,
+}: {
+  x: number;
+  y: number;
+  d: 1 | -1;
+  end: End;
+  color: string;
+}) {
   const bar = (u: number) => <line x1={x + d * u} y1={y - 6} x2={x + d * u} y2={y + 6} />;
   const foot = (
     <>
@@ -57,7 +75,8 @@ function Mark({ x, y, d, end, color }: { x: number; y: number; d: 1 | -1; end: E
 const dir = (p: Position): 1 | -1 => (p === Position.Right ? 1 : -1);
 
 export function ErEdge(props: EdgeProps) {
-  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, selected } = props;
+  const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, selected } =
+    props;
   const data = props.data as ErEdgeData;
   const [path, lx, ly] = getSmoothStepPath({
     sourceX,
@@ -72,7 +91,14 @@ export function ErEdge(props: EdgeProps) {
   const hot = data.hot || selected;
   const kind = data.kind;
   const color = hot ? "var(--accent)" : "var(--er-line)";
-  const dash = kind === "reads" ? "6 5" : kind === "fires" || kind === "runs" ? "2 5" : kind === "mirror" ? "1 6" : undefined;
+  const dash =
+    kind === "reads"
+      ? "6 5"
+      : kind === "fires" || kind === "runs"
+        ? "2 5"
+        : kind === "mirror"
+          ? "1 6"
+          : undefined;
   const width = kind === "fk" ? 1.7 : 1.5;
   return (
     <>
@@ -80,7 +106,13 @@ export function ErEdge(props: EdgeProps) {
         id={id}
         path={path}
         interactionWidth={16}
-        style={{ stroke: color, strokeWidth: hot ? width + 0.8 : width, strokeDasharray: dash, opacity: data.dim ? 0.1 : 1, transition: "opacity .25s var(--ease), stroke .2s" }}
+        style={{
+          stroke: color,
+          strokeWidth: hot ? width + 0.8 : width,
+          strokeDasharray: dash,
+          opacity: data.dim ? 0.1 : 1,
+          transition: "opacity .25s var(--ease), stroke .2s",
+        }}
       />
       {kind === "writes" && !data.dim && (
         <polygon
@@ -89,11 +121,18 @@ export function ErEdge(props: EdgeProps) {
           transform={`translate(${targetX - dir(targetPosition) * 9},${targetY}) rotate(${targetPosition === Position.Left ? 0 : 180})`}
         />
       )}
-      {!data.dim && data.fromEnd !== "none" && <Mark x={sourceX} y={sourceY} d={dir(sourcePosition)} end={data.fromEnd} color={color} />}
-      {!data.dim && data.toEnd !== "none" && <Mark x={targetX} y={targetY} d={dir(targetPosition)} end={data.toEnd} color={color} />}
-      {(data.count || (data.label && (hot || data.showLabel))) && !data.dim && (
+      {!data.dim && data.fromEnd !== "none" && (
+        <Mark x={sourceX} y={sourceY} d={dir(sourcePosition)} end={data.fromEnd} color={color} />
+      )}
+      {!data.dim && data.toEnd !== "none" && (
+        <Mark x={targetX} y={targetY} d={dir(targetPosition)} end={data.toEnd} color={color} />
+      )}
+      {(data.count || (data.label && (selected || data.showLabel))) && !data.dim && (
         <EdgeLabelRenderer>
-          <div className="er-edge-label nodrag nopan" style={{ transform: `translate(-50%,-50%) translate(${lx}px,${ly}px)` }}>
+          <div
+            className="er-edge-label nodrag nopan"
+            style={{ transform: `translate(-50%,-50%) translate(${lx}px,${ly}px)` }}
+          >
             {data.count ? `${data.count} link${data.count > 1 ? "s" : ""}` : data.label}
           </div>
         </EdgeLabelRenderer>

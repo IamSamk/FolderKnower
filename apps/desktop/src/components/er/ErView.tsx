@@ -1,32 +1,52 @@
 import {
+  Background,
+  BackgroundVariant,
   type Edge,
+  MiniMap,
   type Node,
   Panel,
   ReactFlow,
   ReactFlowProvider,
   useReactFlow,
-  Background,
-  BackgroundVariant,
-  MiniMap,
 } from "@xyflow/react";
-import { Focus, Search, X, ChevronsDownUp, ChevronsUpDown, Info } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Focus, Info, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ZoomBar } from "../../canvas/Canvas";
 import { useTheme } from "../../lib/themeMode";
 import { useStore } from "../../store";
-import { ZoomBar } from "../../canvas/Canvas";
 import { Detail } from "./Detail";
-import { erEdgeTypes, type ErEdgeData } from "./edges";
-import { layoutEr, type LItem } from "./layout";
-import { buildErModel, type ErEntity, type ErField, type ErModel, type ErOptions, neighbourhood } from "./model";
-import { CARD, entityHeight, erNodeTypes, type ErNodeData, type GroupData, KIND_COLOR, W } from "./nodes";
+import { type ErEdgeData, erEdgeTypes } from "./edges";
+import { type LItem, layoutEr } from "./layout";
+import {
+  buildErModel,
+  type ErEntity,
+  type ErField,
+  type ErModel,
+  type ErOptions,
+  neighbourhood,
+} from "./model";
+import {
+  CARD,
+  type ErNodeData,
+  entityHeight,
+  erNodeTypes,
+  type GroupData,
+  KIND_COLOR,
+  W,
+} from "./nodes";
 
-type Detail = "keys" | "columns";
+type ColumnMode = "keys" | "columns";
 
-function rowsOf(e: ErEntity, detail: Detail): { rows: ErField[]; more: number } {
+function rowsOf(e: ErEntity, detail: ColumnMode): { rows: ErField[]; more: number } {
   const keys = e.fields.filter((f) => f.pk || f.fk);
   const rest = e.fields.filter((f) => !f.pk && !f.fk);
   const cap = detail === "keys" ? 14 : 18;
-  const ordered = e.kind === "view" ? e.fields : detail === "keys" ? keys : [...keys.filter((f) => f.pk), ...keys.filter((f) => !f.pk), ...rest];
+  const ordered =
+    e.kind === "view"
+      ? e.fields
+      : detail === "keys"
+        ? keys
+        : [...keys.filter((f) => f.pk), ...keys.filter((f) => !f.pk), ...rest];
   const rows = ordered.slice(0, cap);
   return { rows, more: e.fields.length - rows.length };
 }
@@ -45,7 +65,7 @@ function Inner() {
     views: true,
     schemas: tablesN === 0 || schemasN <= 12,
   });
-  const [detail, setDetail] = useState<Detail>(tablesN > 30 ? "keys" : "columns");
+  const [detail, setDetail] = useState<ColumnMode>(tablesN > 30 ? "keys" : "columns");
   const [grouped, setGrouped] = useState(true);
   const [collapsed, setCollapsed] = useState<Set<string> | null>(null);
   const [focus, setFocus] = useState<{ id: string; hops: number } | null>(null);
@@ -95,7 +115,11 @@ function Inner() {
     if (!q || !model) return null;
     const out = new Set<string>();
     for (const e of model.entities.values())
-      if (e.name.toLowerCase().includes(q) || e.fields.some((f) => f.name.toLowerCase().includes(q))) out.add(e.id);
+      if (
+        e.name.toLowerCase().includes(q) ||
+        e.fields.some((f) => f.name.toLowerCase().includes(q))
+      )
+        out.add(e.id);
     return out;
   }, [query, model]);
 
@@ -117,7 +141,8 @@ function Inner() {
       let routines = 0;
       for (const l of model.links) {
         if (l.kind === "fires" && l.from === id) triggers++;
-        else if (l.kind === "reads" && l.from === id && model.entities.get(l.to)?.kind === "view") views++;
+        else if (l.kind === "reads" && l.from === id && model.entities.get(l.to)?.kind === "view")
+          views++;
         else if (l.kind === "writes" && l.to === id) routines++;
       }
       return { triggers, views, routines };
@@ -126,12 +151,16 @@ function Inner() {
     for (const g of useGroups ? model.groups : []) {
       const members = g.members.map((m) => model.entities.get(m)).filter((e): e is ErEntity => !!e);
       if (effCollapsed.has(g.id)) {
-        const tables = members.filter((e) => e.kind === "table" || e.kind === "document" || e.kind === "schema");
+        const tables = members.filter(
+          (e) => e.kind === "table" || e.kind === "document" || e.kind === "schema",
+        );
         const gd: GroupData = {
           g,
           tables: tables.length,
           views: members.filter((e) => e.kind === "view").length,
-          extras: members.filter((e) => e.kind === "trigger" || e.kind === "function" || e.kind === "procedure").length,
+          extras: members.filter(
+            (e) => e.kind === "trigger" || e.kind === "function" || e.kind === "procedure",
+          ).length,
           names: [...tables].sort((a, b) => b.fields.length - a.fields.length).map((e) => e.name),
           links: g.links,
           collapsed: true,
@@ -145,7 +174,9 @@ function Inner() {
         groupsOpen.push(g.id);
         const gd: GroupData = {
           g,
-          tables: members.filter((e) => e.kind === "table" || e.kind === "document" || e.kind === "schema").length,
+          tables: members.filter(
+            (e) => e.kind === "table" || e.kind === "document" || e.kind === "schema",
+          ).length,
           views: 0,
           extras: 0,
           names: [],
@@ -161,7 +192,10 @@ function Inner() {
       if (visible && !visible.has(e.id)) continue;
       if (rep.has(e.id)) continue;
       const { rows, more } = rowsOf(e, detail);
-      const chips = e.kind === "table" || e.kind === "document" || e.kind === "schema" ? chipsOf(e.id) : { triggers: 0, views: 0, routines: 0 };
+      const chips =
+        e.kind === "table" || e.kind === "document" || e.kind === "schema"
+          ? chipsOf(e.id)
+          : { triggers: 0, views: 0, routines: 0 };
       const hasChips = chips.triggers + chips.views + chips.routines > 0;
       const routine = e.kind === "trigger" || e.kind === "function" || e.kind === "procedure";
       items.push({
@@ -277,7 +311,7 @@ function Inner() {
           targetHandle: `${r.th}:${ts}`,
           type: "er",
           data: r.data,
-          zIndex: 3,
+          zIndex: 1,
         };
       });
       setNodes(rfNodes);
@@ -286,7 +320,9 @@ function Inner() {
       fit.current = null;
       requestAnimationFrame(() => {
         void rf.fitView({
-          nodes: ids?.length ? ids.filter((i) => rfNodes.some((n) => n.id === i)).map((id) => ({ id })) : undefined,
+          nodes: ids?.length
+            ? ids.filter((i) => rfNodes.some((n) => n.id === i)).map((id) => ({ id }))
+            : undefined,
           padding: 0.2,
           duration: 450,
           maxZoom: 1,
@@ -310,14 +346,20 @@ function Inner() {
     return {
       nodes: nodes.map((n) => {
         if (n.type === "group") return n;
-        const dim = (live ? !near.has(n.id) : false) || (matches ? !matches.has(n.id) && n.type !== "card" : false);
+        const dim =
+          (live ? !near.has(n.id) : false) ||
+          (matches ? !matches.has(n.id) && n.type !== "card" : false);
         const hot = n.id === live || (matches?.has(n.id) ?? false);
         return { ...n, selected: n.id === live, data: { ...n.data, dim, hot } };
       }),
       edges: edges.map((e) => {
         const d = e.data as ErEdgeData;
         const touches = live ? e.source === live || e.target === live : false;
-        const dim = live ? !touches : matches ? !(matches.has(e.source) && matches.has(e.target)) : false;
+        const dim = live
+          ? !touches
+          : matches
+            ? !(matches.has(e.source) && matches.has(e.target))
+            : false;
         return { ...e, data: { ...d, hot: touches, dim, showLabel: false } };
       }),
     };
@@ -392,7 +434,12 @@ function Inner() {
           }}
           onPaneClick={() => setSel(null)}
         >
-          <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color={dark ? "oklch(36.0% 0.070 286)" : "oklch(83.0% 0.027 279)"} />
+          <Background
+            variant={BackgroundVariant.Dots}
+            gap={24}
+            size={1.2}
+            color={dark ? "oklch(36.0% 0.070 286)" : "oklch(83.0% 0.027 279)"}
+          />
           <MiniMap
             pannable
             zoomable
@@ -400,7 +447,13 @@ function Inner() {
             className="ak-minimap"
             bgColor={dark ? "oklch(28.4% 0.068 284)" : "oklch(100.0% 0.000 0)"}
             maskColor={dark ? "rgba(20,19,38,0.7)" : "rgba(238,240,247,0.7)"}
-            nodeColor={(n) => (n.type === "group" ? "transparent" : n.type === "card" ? "oklch(79.8% 0.023 277)" : KIND_COLOR[(n.data as { e?: ErEntity }).e?.kind ?? "table"])}
+            nodeColor={(n) =>
+              n.type === "group"
+                ? "transparent"
+                : n.type === "card"
+                  ? "oklch(79.8% 0.023 277)"
+                  : KIND_COLOR[(n.data as { e?: ErEntity }).e?.kind ?? "table"]
+            }
             nodeStrokeWidth={0}
           />
           <ZoomBar />
@@ -434,21 +487,41 @@ function Inner() {
             </div>
             <div className="er-bar-row">
               <div className="ak-seg" role="group" aria-label="Columns shown">
-                <button type="button" className={detail === "keys" ? "on" : ""} onClick={() => setDetail("keys")}>
+                <button
+                  type="button"
+                  className={detail === "keys" ? "on" : ""}
+                  onClick={() => setDetail("keys")}
+                >
                   Keys only
                 </button>
-                <button type="button" className={detail === "columns" ? "on" : ""} onClick={() => setDetail("columns")}>
+                <button
+                  type="button"
+                  className={detail === "columns" ? "on" : ""}
+                  onClick={() => setDetail("columns")}
+                >
                   All columns
                 </button>
               </div>
               {hasObj && (
                 <>
-                  <Toggle on={opts.triggers} onClick={() => setOpts((o) => ({ ...o, triggers: !o.triggers }))} label="Triggers and routines" />
-                  <Toggle on={opts.views} onClick={() => setOpts((o) => ({ ...o, views: !o.views }))} label="Views" />
+                  <Toggle
+                    on={opts.triggers}
+                    onClick={() => setOpts((o) => ({ ...o, triggers: !o.triggers }))}
+                    label="Triggers and routines"
+                  />
+                  <Toggle
+                    on={opts.views}
+                    onClick={() => setOpts((o) => ({ ...o, views: !o.views }))}
+                    label="Views"
+                  />
                 </>
               )}
               {schemasN > 0 && tablesN > 0 && (
-                <Toggle on={opts.schemas} onClick={() => setOpts((o) => ({ ...o, schemas: !o.schemas }))} label="App schemas" />
+                <Toggle
+                  on={opts.schemas}
+                  onClick={() => setOpts((o) => ({ ...o, schemas: !o.schemas }))}
+                  label="App schemas"
+                />
               )}
               {model.groups.length > 1 && !focus && (
                 <>
@@ -463,7 +536,11 @@ function Inner() {
                         fit.current = null;
                       }}
                     >
-                      {effCollapsed.size < model.groups.length ? <ChevronsDownUp size={13} strokeWidth={2.4} /> : <ChevronsUpDown size={13} strokeWidth={2.4} />}
+                      {effCollapsed.size < model.groups.length ? (
+                        <ChevronsDownUp size={13} strokeWidth={2.4} />
+                      ) : (
+                        <ChevronsUpDown size={13} strokeWidth={2.4} />
+                      )}
                       {effCollapsed.size < model.groups.length ? "Collapse all" : "Expand all"}
                     </button>
                   )}
@@ -478,7 +555,12 @@ function Inner() {
                 </span>
                 <div className="ak-seg" role="group" aria-label="Hops">
                   {[1, 2, 3].map((h) => (
-                    <button key={h} type="button" className={focus.hops === h ? "on" : ""} onClick={() => setFocus({ ...focus, hops: h })}>
+                    <button
+                      key={h}
+                      type="button"
+                      className={focus.hops === h ? "on" : ""}
+                      onClick={() => setFocus({ ...focus, hops: h })}
+                    >
                       {h} hop{h > 1 ? "s" : ""}
                     </button>
                   ))}
@@ -520,7 +602,12 @@ function Inner() {
 
 function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
   return (
-    <button type="button" className={`er-pill er-toggle ${on ? "on" : ""}`} aria-pressed={on} onClick={onClick}>
+    <button
+      type="button"
+      className={`er-pill er-toggle ${on ? "on" : ""}`}
+      aria-pressed={on}
+      onClick={onClick}
+    >
       {label}
     </button>
   );
@@ -531,12 +618,15 @@ function Hint({ model, grouping }: { model: ErModel; grouping: boolean }) {
     <div className="er-hint">
       <h3>Data map</h3>
       <p>
-        Each box is a table. A line joins a foreign key column to the key it points at. Click a box to read how it connects.
-        Double-click to see only what touches it.
+        Each box is a table. A line joins a foreign key column to the key it points at. Click a box
+        to read how it connects. Double-click to see only what touches it.
       </p>
       {grouping && <p>Tables are grouped by how they link. Click a group card to open it.</p>}
       {(model.counts.triggers > 0 || model.counts.routines > 0) && (
-        <p>Yellow boxes are triggers and stored procedures. They show what fires them and which tables they change.</p>
+        <p>
+          Yellow boxes are triggers and stored procedures. They show what fires them and which
+          tables they change.
+        </p>
       )}
     </div>
   );
@@ -555,7 +645,12 @@ function Legend() {
         <div key={e.k} className="er-legend-row">
           <svg width="46" height="18" viewBox="0 0 46 18" aria-hidden="true">
             <line x1="0" y1="9" x2="46" y2="9" stroke="currentColor" strokeWidth="1.6" />
-            <g transform="translate(46,9) scale(-1,1)" stroke="currentColor" strokeWidth="1.6" fill="none">
+            <g
+              transform="translate(46,9) scale(-1,1)"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              fill="none"
+            >
               {e.k === "one" && <path d="M8 -6V6M13 -6V6" />}
               {e.k === "zeroOne" && (
                 <>
@@ -577,13 +672,29 @@ function Legend() {
       ))}
       <div className="er-legend-row">
         <svg width="46" height="18" aria-hidden="true">
-          <line x1="0" y1="9" x2="46" y2="9" stroke="currentColor" strokeWidth="1.6" strokeDasharray="2 5" />
+          <line
+            x1="0"
+            y1="9"
+            x2="46"
+            y2="9"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeDasharray="2 5"
+          />
         </svg>
         <span>trigger fires / runs</span>
       </div>
       <div className="er-legend-row">
         <svg width="46" height="18" aria-hidden="true">
-          <line x1="0" y1="9" x2="46" y2="9" stroke="currentColor" strokeWidth="1.6" strokeDasharray="6 5" />
+          <line
+            x1="0"
+            y1="9"
+            x2="46"
+            y2="9"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeDasharray="6 5"
+          />
         </svg>
         <span>feeds a view or reads</span>
       </div>
