@@ -4598,6 +4598,661 @@
       "source": "file:web/src/App.tsx"
     }
   ],
+  "footprint": {
+    "processes": [
+      {
+        "id": "svc:api",
+        "name": "api",
+        "runtime": "Python 3",
+        "parts": [
+          {
+            "id": "svc:api#10",
+            "what": "Model weights (Qwen/Qwen3-4B)",
+            "kind": "model",
+            "low": 8000000000,
+            "high": 9200000000,
+            "gpu": true,
+            "basis": "4.00 billion parameters (the size in its name) x 2 bytes each (16-bit floats, usual on a GPU) = 7.5 GB; up to 15% more for the runtime's buffers.",
+            "proof": [
+              "app/serve.py:4"
+            ]
+          },
+          {
+            "id": "svc:api#11",
+            "what": "KV cache (8192 tokens)",
+            "kind": "modelWork",
+            "low": 536870912,
+            "high": 2147483648,
+            "gpu": true,
+            "basis": "Keys and values of every token in the context window (8192, set in the code). About 16 KB per token per billion parameters with grouped-query attention, up to 64 KB without it, at 16-bit. vLLM pre-allocates gpu_memory_utilization of the whole GPU for weights plus KV blocks, so the GPU looks full regardless.",
+            "proof": [
+              "app/serve.py:4"
+            ]
+          },
+          {
+            "id": "svc:api#5",
+            "what": "torch",
+            "kind": "library",
+            "low": 262144000,
+            "high": 629145600,
+            "basis": "PyTorch loads its CPU kernels and (with CUDA) the CUDA runtime when imported. Typical size once imported: 250 to 600 MB.",
+            "proof": [
+              "model/tiny_gpt.py:2"
+            ]
+          },
+          {
+            "id": "svc:api#3",
+            "what": "langchain",
+            "kind": "library",
+            "low": 62914560,
+            "high": 157286400,
+            "basis": "LangChain and its integrations pull in many modules at import. Typical size once imported: 60 to 150 MB.",
+            "proof": [
+              "app/retrieve.py:2"
+            ]
+          },
+          {
+            "id": "svc:api#2",
+            "what": "langchain_community",
+            "kind": "library",
+            "low": 62914560,
+            "high": 157286400,
+            "basis": "LangChain community integrations. Typical size once imported: 60 to 150 MB.",
+            "proof": [
+              "app/ingest.py:2"
+            ]
+          },
+          {
+            "id": "svc:api#4",
+            "what": "sentence_transformers",
+            "kind": "library",
+            "low": 62914560,
+            "high": 157286400,
+            "basis": "Sentence-Transformers on top of PyTorch and Transformers. Typical size once imported: 60 to 150 MB.",
+            "proof": [
+              "app/retrieve.py:3"
+            ]
+          },
+          {
+            "id": "svc:api#6",
+            "what": "Model weights (BAAI/bge-small-en-v1.5)",
+            "kind": "model",
+            "low": 133600000,
+            "high": 153640000,
+            "basis": "0.03 billion parameters (its published parameter count) x 4 bytes each (32-bit floats, the default when no dtype is set) = 127 MB; up to 15% more for the runtime's buffers.",
+            "proof": [
+              "app/ingest.py:18"
+            ]
+          },
+          {
+            "id": "svc:api#8",
+            "what": "Model weights (cross-encoder/ms-marco-MiniLM-L-6-v2)",
+            "kind": "model",
+            "low": 90800000,
+            "high": 104419999,
+            "basis": "0.02 billion parameters (its published parameter count) x 4 bytes each (32-bit floats, the default when no dtype is set) = 86 MB; up to 15% more for the runtime's buffers.",
+            "proof": [
+              "app/retrieve.py:8"
+            ]
+          },
+          {
+            "id": "svc:api#7",
+            "what": "Activations while encoding (BAAI/bge-small-en-v1.5)",
+            "kind": "modelWork",
+            "low": 20971520,
+            "high": 83886080,
+            "basis": "Temporary tensors for one batch of text; bigger batches and longer texts take more, and it is freed after each batch.",
+            "proof": [
+              "app/ingest.py:18"
+            ]
+          },
+          {
+            "id": "svc:api#9",
+            "what": "Activations while encoding (cross-encoder/ms-marco-MiniLM-L-6-v2)",
+            "kind": "modelWork",
+            "low": 20971520,
+            "high": 83886080,
+            "basis": "Temporary tensors for one batch of text; bigger batches and longer texts take more, and it is freed after each batch.",
+            "proof": [
+              "app/retrieve.py:8"
+            ]
+          },
+          {
+            "id": "svc:api#1",
+            "what": "fastapi",
+            "kind": "library",
+            "low": 20971520,
+            "high": 47185920,
+            "basis": "FastAPI, Starlette and Pydantic. Typical size once imported: 20 to 45 MB.",
+            "proof": [
+              "app/api.py:2"
+            ]
+          },
+          {
+            "id": "svc:api#0",
+            "what": "Python 3",
+            "kind": "runtime",
+            "low": 12582912,
+            "high": 31457280,
+            "basis": "A Python 3 interpreter with its standard library loaded sits around 12 to 30 MB before any imports.",
+            "proof": []
+          },
+          {
+            "id": "svc:api#13",
+            "what": "@lru_cache(1024) on normalize()",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "@lru_cache(1024) keeps the most recent results of normalize(); the total is that count times the size of one result.",
+            "proof": [
+              "app/memory.py:33"
+            ]
+          },
+          {
+            "id": "svc:api#12",
+            "what": "@lru_cache(maxsize=None) on fib()",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "@lru_cache(maxsize=None) keeps every distinct result of fib() for the life of the process, with no limit.",
+            "unbounded": true,
+            "proof": [
+              "algorithms/structures.py:40"
+            ]
+          },
+          {
+            "id": "svc:api#16",
+            "what": "Automatic prefix caching (vLLM)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "enable_prefix_caching=True When two prompts start with the same tokens (same system prompt, same document), vLLM reuses the KV blocks it already computed for that prefix instead of recomputing them. Time-to-first-token drops for repeated prefixes.",
+            "proof": [
+              "app/serve.py:4"
+            ]
+          },
+          {
+            "id": "svc:api#18",
+            "what": "BM25 keyword index (word -> chunks)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "BM25Retriever.from_documents holds the word counts for every chunk in api's RAM; it is rebuilt when the process restarts. Bounded by returns top 8.",
+            "proof": [
+              "app/ingest.py:20"
+            ]
+          },
+          {
+            "id": "svc:api#14",
+            "what": "KV cache quantization (vLLM / llama.cpp)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "kv_cache_dtype=\"fp8\" Stores keys and values in 8-bit (or 4-bit) instead of 16-bit, roughly halving KV cache memory so longer contexts fit, at a small accuracy cost.",
+            "proof": [
+              "app/serve.py:4"
+            ]
+          },
+          {
+            "id": "svc:api#15",
+            "what": "PagedAttention KV cache (vLLM)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "LLM(model=\"Qwen/Qwen3-4B\", max_model_len=8192, gpu_memory_utilization=0.85, enable_prefix_caching=True) vLLM stores the KV cache in fixed-size blocks (pages) like an OS stores memory in pages. A request's cache does not need one contiguous slab, so almost no memory is wasted and many requests fit at once. gpu_memory_utilization sets how much of the GPU vLLM may claim.",
+            "proof": [
+              "app/serve.py:4"
+            ]
+          },
+          {
+            "id": "svc:api#17",
+            "what": "Shared prompt prefixes (reused KV blocks)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "gpu": true,
+            "basis": "KV blocks for a prefix many prompts share stay in GPU memory and are reused until space is needed. Bounded by enable_prefix_caching=True.",
+            "proof": [
+              "app/serve.py:4"
+            ]
+          }
+        ],
+        "low": 750785152,
+        "high": 1605480159,
+        "limit": 2147483648,
+        "matchNames": [
+          "api",
+          "gunicorn",
+          "python",
+          "python3",
+          "rag-agent",
+          "uvicorn"
+        ]
+      },
+      {
+        "id": "svc:chroma",
+        "name": "chroma",
+        "runtime": "chromadb/chroma:1.1.0",
+        "parts": [
+          {
+            "id": "svc:chroma#0",
+            "what": "chroma server",
+            "kind": "service",
+            "low": 104857600,
+            "high": 314572800,
+            "basis": "Chroma's server with its HNSW index library.",
+            "proof": [
+              "docker-compose.yml:56"
+            ]
+          },
+          {
+            "id": "svc:chroma#1",
+            "what": "Vector index (HNSW graph + vectors)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "chroma keeps the search graph and the vectors it walks in RAM so a query touches a few hundred vectors in milliseconds. Bounded by container limit 1 GiB.",
+            "proof": [
+              "app/ingest.py:19",
+              "docker-compose.yml:56"
+            ]
+          }
+        ],
+        "low": 104857600,
+        "high": 314572800,
+        "limit": 1073741824,
+        "matchNames": [
+          "chroma"
+        ]
+      },
+      {
+        "id": "svc:cache",
+        "name": "cache",
+        "runtime": "redis:7.4-alpine",
+        "parts": [
+          {
+            "id": "svc:cache#0",
+            "what": "cache server",
+            "kind": "service",
+            "low": 32086425,
+            "high": 299892736,
+            "basis": "Redis itself is small; the data it holds is counted by maxmemory. maxmemory caps the data at 256 MB.",
+            "proof": [
+              "docker-compose.yml:62"
+            ]
+          },
+          {
+            "id": "svc:cache#3",
+            "what": "Cached responses (expire after a TTL)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "Stores a computed result under a key with a time-to-live. A repeat request reads the stored copy instead of recomputing; Redis deletes the key when the TTL runs out, and its maxmemory policy evicts old keys when it is full. Bounded by r.setex(...); maxmemory 256mb, allkeys-lru, container limit 300 MiB.",
+            "proof": [
+              "app/memory.py:30"
+            ]
+          },
+          {
+            "id": "svc:cache#1",
+            "what": "Capped history in Redis (rolling buffer) (Redis)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "r.ltrim(...) Pushes each new item onto a Redis list and trims it to the last N, so the list works as a ring buffer. Used for chat history, memory per conversation stays fixed however long it runs, and every API worker sees the same history because it lives in the Redis container, not in the process.",
+            "proof": [
+              "app/memory.py:17"
+            ]
+          },
+          {
+            "id": "svc:cache#4",
+            "what": "Chat history (last N messages per conversation)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "Pushes each new item onto a Redis list and trims it to the last N, so the list works as a ring buffer. Used for chat history, memory per conversation stays fixed however long it runs, and every API worker sees the same history because it lives in the Redis container, not in the process. Bounded by r.ltrim(...); maxmemory 256mb, allkeys-lru, container limit 300 MiB.",
+            "proof": [
+              "app/memory.py:17"
+            ]
+          },
+          {
+            "id": "svc:cache#2",
+            "what": "Response cache with expiry (TTL) (Redis)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "r.setex(...) Stores a computed result under a key with a time-to-live. A repeat request reads the stored copy instead of recomputing; Redis deletes the key when the TTL runs out, and its maxmemory policy evicts old keys when it is full.",
+            "proof": [
+              "app/memory.py:30"
+            ]
+          }
+        ],
+        "low": 32086425,
+        "high": 299892736,
+        "limit": 314572800,
+        "matchNames": [
+          "cache"
+        ]
+      },
+      {
+        "id": "svc:ollama",
+        "name": "ollama",
+        "runtime": "ollama/ollama:0.12.3",
+        "parts": [
+          {
+            "id": "svc:ollama#1",
+            "what": "Model weights (qwen3:4b)",
+            "kind": "model",
+            "low": 2320000000,
+            "high": 2668000000,
+            "gpu": true,
+            "basis": "4.00 billion parameters (the size in its name) x 0.58 bytes each (4-bit quantized, Ollama's default) = 2.2 GB; up to 15% more for the runtime's buffers.",
+            "proof": [
+              "app/agent.py:9"
+            ]
+          },
+          {
+            "id": "svc:ollama#2",
+            "what": "KV cache (8192 tokens)",
+            "kind": "modelWork",
+            "low": 536870912,
+            "high": 2147483648,
+            "gpu": true,
+            "basis": "Keys and values of every token in the context window (8192, set in the code). About 16 KB per token per billion parameters with grouped-query attention, up to 64 KB without it, at 16-bit.",
+            "proof": [
+              "app/agent.py:9"
+            ]
+          },
+          {
+            "id": "svc:ollama#0",
+            "what": "ollama server",
+            "kind": "service",
+            "low": 31457280,
+            "high": 83886080,
+            "basis": "The Ollama server; each loaded model is counted apart.",
+            "proof": [
+              "docker-compose.yml:39"
+            ]
+          },
+          {
+            "id": "svc:ollama#3",
+            "what": "Model residency (keep_alive) and context size (Ollama)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "num_ctx=8192, keep_alive=\"10m\" keep_alive decides how long Ollama keeps the model loaded in RAM/VRAM after a request. num_ctx sets the context length, which sizes the KV cache.",
+            "proof": [
+              "app/agent.py:9"
+            ]
+          }
+        ],
+        "low": 31457280,
+        "high": 83886080,
+        "limit": 12884901888,
+        "matchNames": [
+          "ollama"
+        ]
+      },
+      {
+        "id": "svc:web",
+        "name": "web",
+        "runtime": "Node.js",
+        "parts": [
+          {
+            "id": "svc:web#0",
+            "what": "Node.js",
+            "kind": "runtime",
+            "low": 41943040,
+            "high": 73400320,
+            "basis": "Node.js (the V8 engine, its heap and libuv) idles at about 40 to 70 MB.",
+            "proof": []
+          }
+        ],
+        "low": 41943040,
+        "high": 73400320,
+        "matchNames": [
+          "bun",
+          "deno",
+          "node",
+          "rag-agent",
+          "web"
+        ]
+      },
+      {
+        "id": "svc:proxy",
+        "name": "proxy",
+        "runtime": "nginx:1.27-alpine",
+        "parts": [
+          {
+            "id": "svc:proxy#0",
+            "what": "proxy server",
+            "kind": "service",
+            "low": 5242880,
+            "high": 20971520,
+            "basis": "nginx worker processes.",
+            "proof": [
+              "docker-compose.yml:12"
+            ]
+          }
+        ],
+        "low": 5242880,
+        "high": 20971520,
+        "matchNames": [
+          "proxy"
+        ]
+      }
+    ],
+    "stores": [
+      {
+        "id": "store:0",
+        "what": "Model download: BAAI/bge-small-en-v1.5",
+        "kind": "models",
+        "holder": "svc:api",
+        "paths": [
+          {
+            "os": "windows",
+            "path": "%USERPROFILE%\\.cache\\huggingface\\hub\\models--BAAI--bge-small-en-v1.5"
+          },
+          {
+            "os": "macos",
+            "path": "~/.cache/huggingface/hub/models--BAAI--bge-small-en-v1.5"
+          },
+          {
+            "os": "linux",
+            "path": "~/.cache/huggingface/hub/models--BAAI--bge-small-en-v1.5"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "size": "about 127 MB",
+        "cleanup": "Kept in the Hugging Face cache until you delete it (`hf cache delete`); other projects reuse it.",
+        "env": "HF_HOME / HF_HUB_CACHE",
+        "proof": [
+          "app/ingest.py:18"
+        ],
+        "explain": "Downloaded the first time the model is loaded, then read from here on every start."
+      },
+      {
+        "id": "store:1",
+        "what": "Model download: Qwen/Qwen3-4B",
+        "kind": "models",
+        "holder": "svc:api",
+        "paths": [
+          {
+            "os": "windows",
+            "path": "%USERPROFILE%\\.cache\\huggingface\\hub\\models--Qwen--Qwen3-4B"
+          },
+          {
+            "os": "macos",
+            "path": "~/.cache/huggingface/hub/models--Qwen--Qwen3-4B"
+          },
+          {
+            "os": "linux",
+            "path": "~/.cache/huggingface/hub/models--Qwen--Qwen3-4B"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "size": "about 14.9 GB",
+        "cleanup": "Kept in the Hugging Face cache until you delete it (`hf cache delete`); other projects reuse it.",
+        "env": "HF_HOME / HF_HUB_CACHE",
+        "proof": [
+          "app/serve.py:4"
+        ],
+        "explain": "Downloaded the first time the model is loaded, then read from here on every start."
+      },
+      {
+        "id": "store:2",
+        "what": "Model download: cross-encoder/ms-marco-MiniLM-L-6-v2",
+        "kind": "models",
+        "holder": "svc:api",
+        "paths": [
+          {
+            "os": "windows",
+            "path": "%USERPROFILE%\\.cache\\huggingface\\hub\\models--cross-encoder--ms-marco-MiniLM-L-6-v2"
+          },
+          {
+            "os": "macos",
+            "path": "~/.cache/huggingface/hub/models--cross-encoder--ms-marco-MiniLM-L-6-v2"
+          },
+          {
+            "os": "linux",
+            "path": "~/.cache/huggingface/hub/models--cross-encoder--ms-marco-MiniLM-L-6-v2"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "size": "about 86 MB",
+        "cleanup": "Kept in the Hugging Face cache until you delete it (`hf cache delete`); other projects reuse it.",
+        "env": "HF_HOME / HF_HUB_CACHE",
+        "proof": [
+          "app/retrieve.py:8"
+        ],
+        "explain": "Downloaded the first time the model is loaded, then read from here on every start."
+      },
+      {
+        "id": "store:3",
+        "what": "localStorage \"lastQuestion\"",
+        "kind": "browser",
+        "holder": "browser",
+        "paths": [
+          {
+            "os": "any",
+            "path": "inside the browser profile, per site"
+          }
+        ],
+        "lifetime": "persistent",
+        "cleanup": "Up to about 5 MB per site, kept until site data is cleared.",
+        "proof": [
+          "web/src/App.tsx:12"
+        ],
+        "explain": "Kept by the browser engine for this site, not by the program."
+      },
+      {
+        "id": "store:4",
+        "what": "Downloaded model files",
+        "kind": "database",
+        "holder": "svc:ollama",
+        "paths": [
+          {
+            "os": "any",
+            "path": "inside ollama"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Kept on the volume or folder until it is removed.",
+        "unbounded": true,
+        "proof": [
+          "docker-compose.yml:39",
+          "volume models:/root/.ollama"
+        ],
+        "explain": "Model files are kept on a volume so they are not downloaded again after a restart."
+      },
+      {
+        "id": "store:5",
+        "what": "Stored collections (vectors, chunks, metadata)",
+        "kind": "database",
+        "holder": "svc:chroma",
+        "paths": [
+          {
+            "os": "any",
+            "path": "inside chroma"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Kept on the volume or folder until it is removed.",
+        "unbounded": true,
+        "proof": [
+          "docker-compose.yml:56",
+          "volume index:/data"
+        ],
+        "explain": "chroma saves every collection to its data folder."
+      },
+      {
+        "id": "store:6",
+        "what": "Vector index files (persist_directory=persist_dir)",
+        "kind": "database",
+        "holder": "svc:api",
+        "paths": [
+          {
+            "os": "any",
+            "path": "inside api"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Kept on the volume or folder until it is removed.",
+        "unbounded": true,
+        "proof": [
+          "app/ingest.py:19"
+        ],
+        "explain": "Chroma.from_documents writes the collection to persist_dir inside api, so it survives restarts (if that folder is on a volume)."
+      },
+      {
+        "id": "store:7",
+        "what": "JavaScript dependencies (node_modules)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/node_modules"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated by the package manager; often 200 MB to 1 GB. pnpm shares one store per computer.",
+        "proof": [
+          "package.json"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      },
+      {
+        "id": "store:8",
+        "what": "Python virtual environment (.venv)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/.venv"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated from requirements.txt; machine-learning stacks reach several GB.",
+        "proof": [
+          "requirements.txt"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      }
+    ],
+    "ramLow": 966372377,
+    "ramHigh": 2398203615,
+    "vramLow": 11393741824,
+    "vramHigh": 16162967296
+  },
   "rules": [
     {
       "name": "CHUNK_SIZE",
