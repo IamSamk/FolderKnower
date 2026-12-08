@@ -51,7 +51,13 @@ fknow index path/to/repo --out architecture.json   # deterministic, incremental 
 fknow index path/to/repo --set scripts/=Workers     # force a tier for a path prefix
 fknow schema                                        # JSON Schema of architecture.json
 fknow ontology                                      # the Systems Ontology catalogue
+fknow integrity path/to/repo --min 70               # 0-100 score, A-E grade; exit 1 below 70
+fknow mcp path/to/repo                              # MCP server for IDEs and AI agents
 ```
+
+`fknow mcp` lets an AI agent read the architecture and propose changes that you review as
+green/red boxes. Setup for Claude Code, Cursor, VS Code, Windsurf and Zed:
+[docs/integrations/mcp.md](docs/integrations/mcp.md).
 
 ## Build from source
 
