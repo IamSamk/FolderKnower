@@ -38,7 +38,7 @@ interface Props {
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-function ZoomBar() {
+export function ZoomBar() {
   const rf = useReactFlow();
   const { zoom } = useViewport();
   return (

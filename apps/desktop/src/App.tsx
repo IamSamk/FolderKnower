@@ -16,6 +16,7 @@ import { HealthDrawer } from "./components/tools/HealthDrawer";
 import { UiMap } from "./components/UiMap";
 import { UpdatePopup } from "./components/UpdatePopup";
 import { ArchitectureView, ErView } from "./components/Views";
+import { DataErView } from "./components/er/ErView";
 import { Welcome } from "./components/Welcome";
 import { useStore } from "./store";
 
@@ -30,6 +31,7 @@ function Workspace() {
           view !== "live" &&
           view !== "about" &&
           view !== "system" &&
+          view !== "er" &&
           view !== "packages" &&
           !walking && <Sidebar />}
         <main className="ak-main">
@@ -37,7 +39,7 @@ function Workspace() {
             {view === "system" && <SystemView />}
             {view === "architecture" && <ArchitectureView />}
             {view === "packages" && <PackagesView />}
-            {view === "er" && <ErView />}
+            {view === "er" && <DataErView />}
             {view === "ui" && <UiMap />}
             {view === "insights" && <InsightsView />}
             {view === "live" && <LiveView />}
@@ -51,6 +53,7 @@ function Workspace() {
           view !== "insights" &&
           view !== "about" &&
           view !== "system" &&
+          view !== "er" &&
           view !== "packages" &&
           !walking && <Inspector />}
       </div>
