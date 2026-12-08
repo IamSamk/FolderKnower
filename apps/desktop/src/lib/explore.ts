@@ -20,7 +20,15 @@ export interface Context {
   done: Set<string>;
 }
 
-export type Tool = "source" | "callers" | "calls" | "samefile" | "subsystem";
+export type Tool =
+  | "source"
+  | "callers"
+  | "calls"
+  | "samefile"
+  | "subsystem"
+  | "routes"
+  | "ui"
+  | "search";
 
 export interface Move {
   /** What the model sees and picks. */
@@ -145,11 +153,45 @@ const WORDS: Record<Tool, string> = {
   calls: "what is called by",
   samefile: "what else is in the file of",
   subsystem: "what else is in the subsystem of",
+  routes: "which web routes reach",
+  ui: "which screen elements trigger",
+  search: "find code named like",
 };
 
+/** Words in the question worth searching the graph for. */
+const STOP = new Set(
+  "the and for with what does this that why how from into explain matters part codebase about which where when there their them is are was it its in of to a an do".split(
+    " ",
+  ),
+);
+export function searchTerms(question: string): string[] {
+  return [
+    ...new Set(
+      question
+        .toLowerCase()
+        .split(/[^a-z0-9_]+/)
+        .filter((w) => w.length > 3 && !STOP.has(w)),
+    ),
+  ].slice(0, 4);
+}
+
+/** Functions, tables and routes whose name contains the term: plain, deterministic search. */
+export function search(ix: Indexed, term: string, limit = 6): string[] {
+  const t = term.toLowerCase();
+  const hit: string[] = [];
+  for (const [id, fe] of ix.fns) if (fe.fn.name.toLowerCase().includes(t)) hit.push(id);
+  for (const [id, m] of ix.models) if (m.name.toLowerCase().includes(t)) hit.push(id);
+  for (const [id, r] of ix.routes) if (r.path.toLowerCase().includes(t)) hit.push(id);
+  return hit.slice(0, limit);
+}
+
 /** The moves open from here: only ones that would show something new. */
-export function moves(ix: Indexed, ctx: Context): Move[] {
+export function moves(ix: Indexed, ctx: Context, question = ""): Move[] {
   const out: Move[] = [];
+  for (const term of searchTerms(question)) {
+    if (!ctx.done.has(`search:${term}`) && search(ix, term).some((h) => !ctx.nodes.has(h)))
+      out.push({ key: `${WORDS.search} "${term}" [${out.length + 1}]`, tool: "search", id: term });
+  }
   const offer = (tool: Tool, n: Node) => {
     const key = `${WORDS[tool]} ${n.label} [${out.length + 1}]`;
     if (!ctx.done.has(`${tool}:${n.id}`)) out.push({ key, tool, id: n.id });
@@ -163,14 +205,42 @@ export function moves(ix: Indexed, ctx: Context): Move[] {
     if (fe.fn.calledBy.some((c) => !ctx.nodes.has(c))) offer("callers", n);
     if (fe.fn.calls.some((c) => !ctx.nodes.has(c.target))) offer("calls", n);
     if (fe.file.functions.some((f) => !ctx.nodes.has(f.id))) offer("samefile", n);
+    if ((ix.routesByHandler.get(n.id) ?? []).some((r) => !ctx.nodes.has(r.id))) offer("routes", n);
+    if (uiFor(ix, n.id).some((u) => !ctx.nodes.has(u))) offer("ui", n);
     offer("subsystem", n);
   }
   return out;
 }
 
-/** Make one move and add what it shows to the context. */
-export async function run(ix: Indexed, ctx: Context, move: Move): Promise<void> {
+function uiFor(ix: Indexed, fnId: string): string[] {
+  const out: string[] = [];
+  for (const [id, u] of ix.ui) if (u.handler === fnId) out.push(id);
+  return out;
+}
+
+/** Make one move and add what it shows to the context. Returns the ids it added. */
+export async function run(ix: Indexed, ctx: Context, move: Move): Promise<string[]> {
+  const before = new Set(ctx.nodes.keys());
+  const factsBefore = ctx.nodes.get(move.id)?.facts.source;
+  await apply(ix, ctx, move);
+  const added = [...ctx.nodes.keys()].filter((k) => !before.has(k));
+  if (move.tool === "source" && !factsBefore && ctx.nodes.get(move.id)?.facts.source)
+    added.push(move.id);
+  return added;
+}
+
+async function apply(ix: Indexed, ctx: Context, move: Move): Promise<void> {
   ctx.done.add(`${move.tool}:${move.id}`);
+  if (move.tool === "search") {
+    for (const h of search(ix, move.id)) add(ix, ctx, h);
+    return;
+  }
+  if (move.tool === "routes")
+    for (const r of ix.routesByHandler.get(move.id) ?? [])
+      if (add(ix, ctx, r.id)) ctx.edges.push({ from: r.id, to: move.id, kind: "handled by" });
+  if (move.tool === "ui")
+    for (const u of uiFor(ix, move.id))
+      if (add(ix, ctx, u)) ctx.edges.push({ from: u, to: move.id, kind: "triggers" });
   if (move.tool === "callers") addCallers(ix, ctx, move.id);
   if (move.tool === "calls") addCalls(ix, ctx, move.id);
   const fe = ix.fns.get(move.id);
