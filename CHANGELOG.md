@@ -10,6 +10,12 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 - The "Your computer" tab is now **Know your computer** in the new Settings menu (gear), together with Local AI models and Check for updates.
 - The model-size calculator left Concepts > Memory and caching; it lives in Know your computer.
 - Download (architecture.json) works in the desktop app again: the save dialog was not allowed.
+
+- Integrity rating: `fknow integrity` gives a 0-100 score and an A-E grade over correctness, complexity, size, modularity and tests. Every lost point names a `path:line` and a fix, and the worst files are listed first. `--min 70` fails CI below 70.
+- MCP server for IDEs and AI agents: `fknow mcp <repo>` (MCP 2026-07-28, still answers 2025-11-25 clients). Tools: overview, find, impact, integrity, check, propose_change, list_proposals, get_proposal. A proposal is parsed into added, removed and changed functions with the callers it may break and the score change; it is saved under `.fknow/proposals/` and never written to your files.
+- Agent skill for the MCP server: `docs/integrations/agent-skill/SKILL.md`.
+- `.fknow/` folders are ignored by the scanner.
+
 - System view can be panned (scroll or drag) and zoomed (Ctrl + scroll, pinch, or the +/- buttons) on every OS; it also re-measures after switching back from Flow or Memory.
 - "Will a model fit on this computer?" moved out of Live into a new "Your computer" tab; Live only follows your project's own processes.
 - The tab after Data adapts to the app: "How the AI works" when an AI system is found, "Code insights" otherwise, with a bar naming the app kind. UI map and Data tabs hide when there is no screen or no data model.
