@@ -18,6 +18,7 @@ use serde::{Deserialize, Serialize};
 pub const DENY_DIRS: &[&str] = &[
     "node_modules",
     ".claude",
+    ".fknow",
     ".cursor",
     ".windsurf",
     "target",
