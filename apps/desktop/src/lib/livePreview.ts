@@ -86,7 +86,7 @@ function index(set: PreviewSet | null) {
 
 /** Detect frontends and load cached crops for `root`. Safe to call often. */
 export async function liveRefresh(root: string) {
-  if (!canLive()) return;
+  if (!checkIsTauri()) return;
   const fresh = useLive.getState().root !== root;
   if (fresh) useLive.setState({ root, set: null, byUi: new Map(), error: null });
   const d = await call<{ targets: FrontendTarget[]; browser: string | null }>("preview_detect", {
@@ -220,7 +220,7 @@ export function wireLive() {
     const c = path && set?.crops.find((x) => x.file && suffixScore(x.file, path) > 0);
     return c ? { kind: "image", src: c.png, alt: c.label ?? c.tag } : null;
   });
-  if (!canLive()) return;
+  if (!checkIsTauri()) return;
   const now = useStore.getState().root;
   if (now) liveRefresh(now);
   useStore.subscribe((s, p) => {

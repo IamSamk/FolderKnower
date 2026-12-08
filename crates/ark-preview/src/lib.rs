@@ -234,7 +234,13 @@ fn link<'a>(hit: &Hit, ui: &'a [UiRef]) -> (Option<&'a UiRef>, &'static str, Opt
             return (None, "none", path);
         }
     }
-    let cands: Vec<&UiRef> = ui.iter().filter(|u| tag_ok(u) && label_ok(u)).collect();
+    // Without a file, only an exact label is trusted.
+    let cands: Vec<&UiRef> = ui
+        .iter()
+        .filter(|u| {
+            tag_ok(u) && !hl.is_empty() && u.label.as_deref().map(norm).as_deref() == Some(&hl)
+        })
+        .collect();
     if cands.len() == 1 {
         let p = cands[0].path.clone();
         return (Some(cands[0]), "label", Some(p));

@@ -85,3 +85,11 @@
 .ak-uicard-unlinked .ak-uicard-bar {
   background: var(--surface-2);
 }
+/* A real crop is never faded; an element with no handler gets a dashed frame instead. */
+.ak-mock-unwired:has(.ak-mock-live) {
+  opacity: 1;
+}
+.ak-mock-unwired .ak-mock-live {
+  border-style: dashed;
+  border-color: oklch(70% 0.02 280);
+}
