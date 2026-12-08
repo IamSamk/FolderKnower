@@ -4877,3 +4877,84 @@ button.ak-sys-row:hover {
   flex-wrap: wrap;
   gap: 4px 14px;
 }
+
+/* ---- explainable answers: scorecard, per-sentence checks, trace */
+.ak-xai-score {
+  padding: 12px;
+  border-radius: var(--r);
+  border: var(--b) solid var(--line);
+  background: var(--surface-2);
+}
+.ak-xai-big {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.ak-xai-big b {
+  font-size: 22px;
+  font-weight: 800;
+}
+.ak-xai-big span {
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.ak-xai-sentence {
+  padding: 8px 10px;
+  border-left: 4px solid oklch(62% 0.15 150);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+}
+.ak-xai-sentence.warn {
+  border-left-color: oklch(70% 0.15 80);
+}
+.ak-xai-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--ink-2);
+}
+.ak-xai-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.ak-xai-bar {
+  display: inline-block;
+  width: 44px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--ink) 12%, transparent);
+  overflow: hidden;
+}
+.ak-xai-bar > span {
+  display: block;
+  height: 100%;
+}
+.ak-xai-trace {
+  margin-top: 12px;
+  font-size: 12px;
+}
+.ak-xai-trace summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.ak-xai-trace ol {
+  margin-top: 6px;
+  display: grid;
+  gap: 4px;
+}
+.ak-xai-by {
+  display: inline-block;
+  min-width: 58px;
+  margin-right: 6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: center;
+  background: color-mix(in oklch, var(--accent) 16%, transparent);
+}
