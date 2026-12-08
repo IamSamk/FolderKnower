@@ -64,4 +64,5 @@ jobs:
         working-directory: apps/desktop
         run: |
           pnpm exec tsc --noEmit
+          pnpm exec vitest run
           pnpm exec vite build
