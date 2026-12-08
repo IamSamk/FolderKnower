@@ -21,6 +21,7 @@ import { useStore } from "./store";
 
 function Workspace() {
   const view = useStore((s) => s.view);
+  const walking = useStore((s) => s.walking);
   return (
     <div className="ak-shell">
       <TopBar />
@@ -29,7 +30,8 @@ function Workspace() {
           view !== "live" &&
           view !== "about" &&
           view !== "system" &&
-          view !== "packages" && <Sidebar />}
+          view !== "packages" &&
+          !walking && <Sidebar />}
         <main className="ak-main">
           <PortalScene sceneKey={view}>
             {view === "system" && <SystemView />}
@@ -49,7 +51,8 @@ function Workspace() {
           view !== "insights" &&
           view !== "about" &&
           view !== "system" &&
-          view !== "packages" && <Inspector />}
+          view !== "packages" &&
+          !walking && <Inspector />}
       </div>
       <Palette />
     </div>

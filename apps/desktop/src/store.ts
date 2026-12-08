@@ -11,7 +11,6 @@ import {
   slmStatus,
 } from "./lib/backend";
 import { type Hop, type Indexed, index, trace } from "./lib/graph";
-import { proofTarget } from "./lib/system";
 
 export type View =
   | "system"
@@ -67,6 +66,8 @@ interface State {
   closeHealth: () => void;
   /** Example run the Code map walkthrough should play next; the walkthrough clears it. */
   walkthroughRun: string | null;
+  /** True while the walkthrough player owns the Code map (side panels step aside). */
+  walking: boolean;
   /** Play an example run: always in Code map (see docs/design/information-architecture.md). */
   playRun: (runId: string) => void;
   /** Run a scene change with a portal transition from `origin`. */
@@ -125,15 +126,8 @@ export const useStore = create<State>((set, get) => ({
   toggleHealth: () => set((s) => ({ healthOpen: !s.healthOpen })),
   closeHealth: () => set({ healthOpen: false }),
   walkthroughRun: null,
-  playRun(runId) {
-    set({ walkthroughRun: runId });
-    // Stopgap until the Code map walkthrough consumes walkthroughRun: open its first step.
-    const ix = get().ix;
-    const first = ix?.g.exampleRuns?.find((r) => r.id === runId)?.hops[0];
-    const target = ix && first?.proof.map((p) => proofTarget(ix, p)).find(Boolean);
-    if (target) get().reveal(target);
-    set({ view: "architecture" });
-  },
+  walking: false,
+  playRun: (runId) => set({ view: "architecture", walkthroughRun: runId }),
   go(origin, dir, change) {
     set({
       portal: { ...origin, dir },

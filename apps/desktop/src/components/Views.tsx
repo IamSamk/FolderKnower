@@ -1,11 +1,13 @@
 import type { Node } from "@xyflow/react";
-import { useMemo } from "react";
+import { Play } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { buildEr, buildFocus } from "../canvas/build";
 import { Canvas, type NavOrigin } from "../canvas/Canvas";
 import type { TierLabel } from "../gen";
 import { TIER_COLOR } from "../lib/theme";
 import { type Focus, useStore } from "../store";
 import { originOf, PortalScene } from "./Portal";
+import { Walkthrough } from "./walk/Walkthrough";
 
 export function focusKey(f: Focus): string {
   switch (f.level) {
@@ -40,7 +42,35 @@ export function ArchitectureView() {
   const go = useStore((s) => s.go);
   const focus = stack[stack.length - 1];
   const built = useMemo(() => (ix ? buildFocus(ix, focus) : null), [ix, focus]);
+  const runs = ix?.g.exampleRuns ?? [];
+  const asked = useStore((s) => s.walkthroughRun);
+  const [walk, setWalk] = useState<string | null>(null);
+  // Play from anywhere (UI map, Diagrams) lands here: take the request and clear it.
+  useEffect(() => {
+    if (!asked) return;
+    setWalk(asked);
+    useStore.setState({ walkthroughRun: null });
+  }, [asked]);
+  const walking = !!walk && runs.some((r) => r.id === walk);
+  useEffect(() => {
+    useStore.setState({ walking });
+    return () => useStore.setState({ walking: false });
+  }, [walking]);
   if (!ix || !built) return null;
+
+  if (walk && walking)
+    return (
+      <PortalScene sceneKey={`walk:${walk}`}>
+        <Walkthrough
+          runs={runs}
+          initial={walk}
+          onExit={(id) => {
+            setWalk(null);
+            if (id) useStore.getState().reveal(id);
+          }}
+        />
+      </PortalScene>
+    );
 
   const push = (f: Focus) => useStore.setState((s) => ({ stack: [...s.stack, f] }));
 
@@ -118,6 +148,16 @@ export function ArchitectureView() {
   return (
     <PortalScene sceneKey={focusKey(focus)}>
       <Canvas built={built} onOpen={open} onNavigate={navigate} />
+      {runs.length > 0 && (
+        <button
+          type="button"
+          className="ak-btn ak-walk-launch"
+          onClick={() => setWalk(runs[0].id)}
+          title="Play an example run step by step, function to function, with captions"
+        >
+          <Play size={14} /> Walk through a run
+        </button>
+      )}
     </PortalScene>
   );
 }
