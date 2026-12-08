@@ -67,7 +67,11 @@ export const useLive = create<LiveState>(() => ({
   error: null,
 }));
 
-export const canLive = () => checkIsTauri();
+export const canLive = () =>
+  checkIsTauri() || (import.meta.env.DEV && "__fkLiveDemo" in globalThis);
+
+// Dev only: lets a browser test feed captured crops without the desktop shell.
+if (import.meta.env.DEV) (globalThis as Record<string, unknown>).__fkLive = useLive;
 
 async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
   const { invoke } = await import("@tauri-apps/api/core");

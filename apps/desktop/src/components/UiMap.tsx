@@ -2,12 +2,25 @@ import { AnimatePresence, motion } from "motion/react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { UiElement } from "../gen";
 import { shortPath, trace } from "../lib/graph";
+import { type Crop, inspectPage, useLive } from "../lib/livePreview";
 import { serviceOfFile } from "../lib/system";
 import { useStore } from "../store";
+import { LiveBar } from "./LiveBar";
 import { TraceStrip } from "./Trace";
+
+function LiveCrop({ crop }: { crop: Crop }) {
+  // Captured at 2x with 4 px padding per side; show it at its real size, capped to the card.
+  const w = Math.min(crop.w + 8, 640);
+  return (
+    <span className="ak-mock-live">
+      <img src={crop.png} alt={crop.label ?? crop.tag} style={{ width: w, maxWidth: "100%" }} />
+    </span>
+  );
+}
 
 function Mock({
   el,
+  crop,
   active,
   hot,
   inspect,
@@ -15,6 +28,7 @@ function Mock({
   onHover,
 }: {
   el: UiElement;
+  crop?: Crop;
   active: boolean;
   hot: boolean;
   inspect: boolean;
@@ -27,29 +41,34 @@ function Mock({
     onMouseLeave: () => onHover(false),
     onClick: (e: React.MouseEvent) => {
       e.preventDefault();
+      // Ctrl/Cmd-click: open the running page in the inspect window.
+      if ((e.ctrlKey || e.metaKey) && inspectPage(crop?.page ?? "/")) return;
       onPick();
     },
+    title: crop ? `${crop.w}×${crop.h} px on ${crop.page} · Ctrl-click to inspect` : undefined,
     className: `ak-mock ${active ? "ak-mock-active" : ""} ${hot && inspect ? "ak-mock-hot" : ""} ${el.handler || el.action ? "" : "ak-mock-unwired"}`,
   };
   let body: React.ReactNode;
-  switch (el.tag) {
-    case "input":
-    case "textarea":
-      body = <div className="ak-mock-input">{label}</div>;
-      break;
-    case "select":
-      body = <div className="ak-mock-input">{label} ▾</div>;
-      break;
-    case "a":
-    case "Link":
-      body = <span className="ak-mock-link">{label}</span>;
-      break;
-    case "form":
-      body = <div className="ak-mock-form">form · {el.event ?? "submit"}</div>;
-      break;
-    default:
-      body = <div className="ak-mock-button">{label}</div>;
-  }
+  if (crop) body = <LiveCrop crop={crop} />;
+  else
+    switch (el.tag) {
+      case "input":
+      case "textarea":
+        body = <div className="ak-mock-input">{label}</div>;
+        break;
+      case "select":
+        body = <div className="ak-mock-input">{label} ▾</div>;
+        break;
+      case "a":
+      case "Link":
+        body = <span className="ak-mock-link">{label}</span>;
+        break;
+      case "form":
+        body = <div className="ak-mock-form">form · {el.event ?? "submit"}</div>;
+        break;
+      default:
+        body = <div className="ak-mock-button">{label}</div>;
+    }
   return (
     <div {...common}>
       {body}
@@ -187,6 +206,9 @@ export function UiMap() {
   const select = useStore((s) => s.select);
   const inspect = useStore((s) => s.inspect);
   const playRun = useStore((s) => s.playRun);
+  const live = useLive((s) => s.byUi);
+  const liveSet = useLive((s) => s.set);
+  const unlinked = useMemo(() => liveSet?.crops.filter((c) => !c.uiId) ?? [], [liveSet]);
   const [hover, setHover] = useState<string | null>(null);
   const [hoverDest, setHoverDest] = useState<string | null>(null);
   const wrap = useRef<HTMLDivElement>(null);
@@ -245,9 +267,10 @@ export function UiMap() {
   }, [dests, groups]);
 
   if (!ix) return null;
-  if (groups.length === 0)
+  if (groups.length === 0 && unlinked.length === 0)
     return (
       <div className="ak-empty">
+        <LiveBar />
         <div className="text-lg font-semibold">No interactive UI found</div>
         <div className="ak-muted mt-1 max-w-md text-sm">
           This view lists buttons, inputs, forms and links in JSX/TSX components and follows their
@@ -258,6 +281,7 @@ export function UiMap() {
   const litDest = hoverDest ?? (hover ? dests.of.get(hover) : undefined);
   return (
     <>
+      <LiveBar />
       <div ref={wrap} className={`ak-uiflow ${inspect ? "ak-inspecting" : ""}`}>
         <svg className="ak-uiflow-wires" width={box.w} height={box.h} aria-hidden="true">
           {wires.map((w) => (
@@ -294,6 +318,7 @@ export function UiMap() {
                   <div key={el.id} data-ui={el.id} className="ak-uiflow-el">
                     <Mock
                       el={el}
+                      crop={live.get(el.id)}
                       active={selected === el.id}
                       hot={hover === el.id || (!!hoverDest && dests.of.get(el.id) === hoverDest)}
                       inspect={inspect || !!hoverDest}
@@ -305,6 +330,29 @@ export function UiMap() {
               </div>
             </motion.div>
           ))}
+          {unlinked.length > 0 && (
+            <div className="ak-uicard ak-uicard-unlinked">
+              <div className="ak-uicard-bar">
+                <span className="ak-uicard-title">On screen, not linked to code</span>
+                <span className="ak-muted ml-auto truncate text-[11px]">
+                  rendered by a library or generated at runtime
+                </span>
+              </div>
+              <div className="ak-uicard-body">
+                {unlinked.slice(0, 60).map((c) => (
+                  <button
+                    key={`${c.page}${c.x},${c.y}`}
+                    type="button"
+                    className="ak-mock"
+                    title={`${c.tag} · ${c.w}×${c.h} px on ${c.page}${c.file ? ` · ${c.file}${c.line ? `:${c.line}` : ""}` : ""} · click to inspect`}
+                    onClick={() => inspectPage(c.page)}
+                  >
+                    <LiveCrop crop={c} />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
         <div className="ak-uiflow-col ak-uiflow-dests">
           <div className="ak-uiflow-head">Where it goes</div>
