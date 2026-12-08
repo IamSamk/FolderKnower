@@ -805,7 +805,14 @@ impl X<'_, '_> {
                     (handler, action) = value.map_or((None, None), |v| self.handler_of(v));
                 }
             } else if matches!(name.as_str(), "href" | "to") && href.is_none() {
-                href = value.map(|v| clip(self.t(v).trim_matches(['{', '}', '"', '\'', '`']), 60));
+                href = value.map(|v| {
+                    let raw = self.t(v).trim();
+                    let raw = raw
+                        .strip_prefix('{')
+                        .and_then(|r| r.strip_suffix('}'))
+                        .unwrap_or(raw);
+                    clip(raw.trim().trim_matches(['"', '\'', '`']), 60)
+                });
                 if label_attr.is_none() {
                     label_attr = value.and_then(|v| unquote(self.t(v)));
                 }
