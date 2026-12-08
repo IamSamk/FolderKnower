@@ -3,6 +3,7 @@ import type { CodeHealth } from "./CodeHealth";
 import type { CodeRule } from "./CodeRule";
 import type { CrossTierEdge } from "./CrossTierEdge";
 import type { DataModel } from "./DataModel";
+import type { DbObject } from "./DbObject";
 import type { ExampleRun } from "./ExampleRun";
 import type { Feature } from "./Feature";
 import type { Footprint } from "./Footprint";
@@ -41,6 +42,10 @@ summary: ProjectSummary,
  * ORM tables, DTO/schema classes and SQL/Prisma tables (the ER view).
  */
 dataModels: Array<DataModel>, 
+/**
+ * Views, triggers, stored procedures and functions read from SQL.
+ */
+dbObjects?: Array<DbObject>, 
 /**
  * HTTP routes declared by backend code.
  */

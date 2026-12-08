@@ -42,6 +42,10 @@ pub struct SystemArchitectureGraph {
     pub summary: ProjectSummary,
     /// ORM tables, DTO/schema classes and SQL/Prisma tables (the ER view).
     pub data_models: Vec<DataModel>,
+    /// Views, triggers, stored procedures and functions read from SQL.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<DbObject>>", optional)]
+    pub db_objects: Vec<DbObject>,
     /// HTTP routes declared by backend code.
     pub routes: Vec<RouteNode>,
     /// Interactive UI elements (buttons, forms, inputs) found in components.
@@ -531,7 +535,7 @@ pub enum DataModelKind {
     Document,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(rename_all = "camelCase")]
 pub struct DataField {
@@ -545,6 +549,85 @@ pub struct DataField {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub references: Option<String>,
+    /// Column carries a UNIQUE constraint (so a foreign key on it is one-to-one).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub unique: bool,
+    /// `ON DELETE` action of the foreign key: `cascade`, `set null`, `restrict`...
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub on_delete: Option<String>,
+}
+
+/// What kind of database object a [`DbObject`] is.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema, TS,
+)]
+#[serde(rename_all = "snake_case")]
+#[ts(rename_all = "snake_case")]
+pub enum DbObjectKind {
+    View,
+    Trigger,
+    Procedure,
+    Function,
+}
+
+/// A database object that is not a table: a view, trigger, stored procedure or function,
+/// read from SQL files and migrations. Table references are model ids.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct DbObject {
+    /// `dbobj:<path>#<kind>:<name>`.
+    pub id: String,
+    pub name: String,
+    pub kind: DbObjectKind,
+    pub file_id: String,
+    pub line: u32,
+    /// Trigger only: the table (model id) it is attached to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub on: Option<String>,
+    /// Trigger only: `BEFORE`, `AFTER` or `INSTEAD OF`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub timing: Option<String>,
+    /// Trigger only: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub events: Vec<String>,
+    /// Trigger only: `ROW` or `STATEMENT`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub level: Option<String>,
+    /// Trigger only: the `WHEN (...)` condition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub when: Option<String>,
+    /// Trigger only: id of the function or procedure it runs, when that is in the project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub runs: Option<String>,
+    /// Tables (model ids) the body reads.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub reads: Vec<String>,
+    /// Tables (model ids) the body inserts into, updates or deletes from.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub writes: Vec<String>,
+    /// View only: output column names.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub columns: Vec<String>,
+    /// Plain-language account of what it does and what fires it.
+    pub summary: String,
+    /// The first lines of the definition.
+    pub sql: String,
+    /// The body can stop the statement (`RAISE EXCEPTION`, `SIGNAL`, `ABORT`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub can_reject: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]

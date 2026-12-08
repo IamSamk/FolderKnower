@@ -21,6 +21,13 @@
         "$ref": "#/$defs/DataModel"
       }
     },
+    "dbObjects": {
+      "description": "Views, triggers, stored procedures and functions read from SQL.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DbObject"
+      }
+    },
     "exampleRuns": {
       "description": "Example runs: what happens, hop by hop, when a user uses one UI element. Every hop\ncarries the code or config line that proves it; nothing is guessed.",
       "type": "array",
@@ -549,6 +556,13 @@
         "nullable": {
           "type": "boolean"
         },
+        "onDelete": {
+          "description": "`ON DELETE` action of the foreign key: `cascade`, `set null`, `restrict`...",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "primaryKey": {
           "type": "boolean"
         },
@@ -564,6 +578,10 @@
             "string",
             "null"
           ]
+        },
+        "unique": {
+          "description": "Column carries a UNIQUE constraint (so a foreign key on it is one-to-one).",
+          "type": "boolean"
         }
       },
       "additionalProperties": false,
@@ -655,6 +673,125 @@
           "type": "string",
           "const": "document"
         }
+      ]
+    },
+    "DbObject": {
+      "description": "A database object that is not a table: a view, trigger, stored procedure or function,\nread from SQL files and migrations. Table references are model ids.",
+      "type": "object",
+      "properties": {
+        "canReject": {
+          "description": "The body can stop the statement (`RAISE EXCEPTION`, `SIGNAL`, `ABORT`).",
+          "type": "boolean"
+        },
+        "columns": {
+          "description": "View only: output column names.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "events": {
+          "description": "Trigger only: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "id": {
+          "description": "`dbobj:<path>#<kind>:<name>`.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/DbObjectKind"
+        },
+        "level": {
+          "description": "Trigger only: `ROW` or `STATEMENT`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "line": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "on": {
+          "description": "Trigger only: the table (model id) it is attached to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reads": {
+          "description": "Tables (model ids) the body reads.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "runs": {
+          "description": "Trigger only: id of the function or procedure it runs, when that is in the project.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sql": {
+          "description": "The first lines of the definition.",
+          "type": "string"
+        },
+        "summary": {
+          "description": "Plain-language account of what it does and what fires it.",
+          "type": "string"
+        },
+        "timing": {
+          "description": "Trigger only: `BEFORE`, `AFTER` or `INSTEAD OF`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "when": {
+          "description": "Trigger only: the `WHEN (...)` condition.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "writes": {
+          "description": "Tables (model ids) the body inserts into, updates or deletes from.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "fileId",
+        "line",
+        "summary",
+        "sql"
+      ]
+    },
+    "DbObjectKind": {
+      "description": "What kind of database object a [`DbObject`] is.",
+      "type": "string",
+      "enum": [
+        "view",
+        "trigger",
+        "procedure",
+        "function"
       ]
     },
     "Deployment": {

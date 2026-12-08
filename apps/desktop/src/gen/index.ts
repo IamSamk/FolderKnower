@@ -14,6 +14,8 @@ export type * from "./CrossTierEdge";
 export type * from "./DataField";
 export type * from "./DataModel";
 export type * from "./DataModelKind";
+export type * from "./DbObject";
+export type * from "./DbObjectKind";
 export type * from "./Deployment";
 export type * from "./DsaFinding";
 export type * from "./DsaKind";

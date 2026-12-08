@@ -5,8 +5,10 @@
 //! declares routes, renders components, defines tables or runs jobs. Folder names are
 //! weak hints. Files with weak evidence borrow from their import neighbours.
 
+pub mod dbobjects;
 mod louvain;
 pub mod models;
+mod sqltext;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -154,6 +156,7 @@ pub struct Structure {
     pub file_tiers: BTreeMap<String, FileTier>,
     pub tiers: Vec<TierOut>,
     pub data_models: Vec<DataModel>,
+    pub db_objects: Vec<ark_schema::DbObject>,
     pub db_edges: Vec<CrossTierEdge>,
     pub summary: ProjectSummary,
     pub questions: Vec<Question>,
@@ -306,11 +309,25 @@ pub fn build(input: &StructureInput) -> Structure {
             raw.extend(models::prisma_models(path, src));
         } else if path.ends_with(".proto") {
             raw.extend(models::proto_models(path, src));
-        } else if path.to_ascii_lowercase().ends_with(".sql") {
-            raw.extend(models::sql_models(path, src));
+        } else if path.ends_with(".ts") || path.ends_with(".js") || path.ends_with(".mjs") {
+            raw.extend(models::drizzle_models(path, src));
         }
     }
+    // SQL migrations apply in path order, so the result is the schema they end up with.
+    let mut sql: Vec<(String, String)> = input
+        .schema_sources
+        .iter()
+        .filter(|(p, _)| p.to_ascii_lowercase().ends_with(".sql"))
+        .cloned()
+        .collect();
+    sql.sort();
+    let mut raw_sql = Vec::new();
+    for (path, src) in &sql {
+        models::sql_apply(&mut raw_sql, path, src);
+    }
+    raw.extend(raw_sql);
     let data_models = models::finalize(raw);
+    let db_objects = dbobjects::extract(&sql, &data_models);
     let db_edges = models::db_edges(files, &data_models);
 
     // ---- per-file scores
@@ -547,6 +564,7 @@ pub fn build(input: &StructureInput) -> Structure {
         file_tiers,
         tiers: tiers_out,
         data_models,
+        db_objects,
         db_edges,
         summary,
         questions,

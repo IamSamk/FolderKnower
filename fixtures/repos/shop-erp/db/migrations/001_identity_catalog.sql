@@ -1,0 +1,108 @@
+-- 001: identity, catalog, inventory
+
+CREATE TABLE users (
+  id BIGSERIAL PRIMARY KEY,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE roles (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE user_roles (
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role_id BIGINT NOT NULL REFERENCES roles(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, role_id)
+);
+
+CREATE TABLE sessions (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  token TEXT NOT NULL UNIQUE,
+  expires_at TIMESTAMPTZ NOT NULL
+);
+
+CREATE TABLE profiles (
+  user_id BIGINT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  display_name TEXT,
+  avatar_url TEXT
+);
+
+CREATE TABLE addresses (
+  id BIGSERIAL PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  line1 TEXT NOT NULL,
+  city TEXT NOT NULL,
+  country CHAR(2) NOT NULL
+);
+
+CREATE TABLE categories (
+  id BIGSERIAL PRIMARY KEY,
+  parent_id BIGINT REFERENCES categories(id) ON DELETE SET NULL,
+  name TEXT NOT NULL
+);
+
+CREATE TABLE brands (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE products (
+  id BIGSERIAL PRIMARY KEY,
+  category_id BIGINT NOT NULL REFERENCES categories(id),
+  brand_id BIGINT REFERENCES brands(id) ON DELETE SET NULL,
+  sku VARCHAR(64) NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  price NUMERIC(10, 2) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE product_images (
+  id BIGSERIAL PRIMARY KEY,
+  product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  url TEXT NOT NULL,
+  position INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE product_reviews (
+  id BIGSERIAL PRIMARY KEY,
+  product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  user_id BIGINT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  rating INT NOT NULL,
+  body TEXT
+);
+
+CREATE TABLE tags (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL UNIQUE
+);
+
+CREATE TABLE product_tags (
+  product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  tag_id BIGINT NOT NULL REFERENCES tags(id) ON DELETE CASCADE,
+  PRIMARY KEY (product_id, tag_id)
+);
+
+CREATE TABLE warehouses (
+  id BIGSERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  region TEXT
+);
+
+CREATE TABLE inventory (
+  id BIGSERIAL PRIMARY KEY,
+  product_id BIGINT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  warehouse_id BIGINT NOT NULL REFERENCES warehouses(id) ON DELETE CASCADE,
+  quantity INT NOT NULL DEFAULT 0
+);
+
+CREATE TABLE inventory_moves (
+  id BIGSERIAL PRIMARY KEY,
+  inventory_id BIGINT NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
+  delta INT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

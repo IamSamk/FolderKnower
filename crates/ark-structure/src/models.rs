@@ -11,6 +11,8 @@ use ark_schema::{
 };
 use regex::Regex;
 
+use crate::sqltext::bare_name;
+
 fn model_id(path: &str, name: &str) -> String {
     format!("model:{path}#{name}")
 }
@@ -176,6 +178,7 @@ fn python_field(
         primary_key: v.contains("primary_key=True") || v.contains("primary_key = True"),
         nullable,
         references,
+        ..Default::default()
     })
 }
 
@@ -239,6 +242,7 @@ fn js_field(f: &FieldFact, relations: &mut Vec<(String, RelationKind, String)>) 
                 t.contains("null") || t.contains("undefined") || t.contains(".optional()")
             }),
         references: None,
+        ..Default::default()
     }
 }
 
@@ -325,6 +329,7 @@ pub fn code_models(files: &[ParsedFile]) -> Vec<(DataModel, Vec<(String, Relatio
                             .as_deref()
                             .is_some_and(|t| t.starts_with("Option<") || t.starts_with('*')),
                         references: None,
+                        ..Default::default()
                     })
                     .collect(),
             };
@@ -421,6 +426,7 @@ pub fn prisma_models(
                 primary_key: l.contains("@id"),
                 nullable: fty.ends_with('?'),
                 references: None,
+                ..Default::default()
             });
         }
         out.push((
@@ -517,6 +523,7 @@ pub fn proto_models(
                 primary_key: false,
                 nullable: f.get(1).is_some_and(|m| m.as_str() == "optional"),
                 references: None,
+                ..Default::default()
             });
         }
         out.push((
@@ -538,101 +545,380 @@ pub fn proto_models(
     out
 }
 
-/// `CREATE TABLE x (...)` statements.
-pub fn sql_models(path: &str, src: &str) -> Vec<(DataModel, Vec<(String, RelationKind, String)>)> {
-    let re = Regex::new(r#"(?is)create\s+table\s+(?:if\s+not\s+exists\s+)?[`"\[]?(?:\w+\.)?(\w+)[`"\]]?\s*\((.*?)\)\s*;"#)
-        .expect("regex");
-    let fk =
-        Regex::new(r#"(?i)references\s+[`"\[]?(\w+)[`"\]]?\s*\(\s*[`"]?(\w+)"#).expect("regex");
-    let tfk = Regex::new(r#"(?i)foreign\s+key\s*\(\s*[`"]?(\w+)[`"]?\s*\)\s*references\s+[`"\[]?(\w+)[`"\]]?\s*\(\s*[`"]?(\w+)"#).expect("regex");
-    let mut out = Vec::new();
-    for cap in re.captures_iter(src) {
-        let table = cap[1].to_owned();
-        let line = src[..cap.get(0).map(|m| m.start()).unwrap_or(0)]
-            .lines()
-            .count() as u32
-            + 1;
+type RawModel = (DataModel, Vec<(String, RelationKind, String)>);
+
+struct ColSpec {
+    field: DataField,
+    fk: Option<(String, String)>,
+}
+
+fn col_regexes() -> &'static (Regex, Regex, Regex) {
+    static RE: std::sync::LazyLock<(Regex, Regex, Regex)> = std::sync::LazyLock::new(|| {
+        (
+            Regex::new(r#"^("[^"]+"|`[^`]+`|\[[^\]]+\]|[\w$]+)\s*(.*)$"#).expect("regex"),
+            Regex::new(
+                r#"(?is)^(\w+(?:\s+(?:precision|varying|with(?:out)?\s+time\s+zone))*(?:\s*\([^)]*\))?(?:\s*\[\])?)"#,
+            )
+            .expect("regex"),
+            Regex::new(
+                r#"(?is)references\s+([\w."`\[\]]+)\s*(?:\(\s*[`"\[]?(\w+))?[^,]*?(?:on\s+delete\s+(cascade|set\s+null|set\s+default|restrict|no\s+action))?"#,
+            )
+            .expect("regex"),
+        )
+    });
+    &RE
+}
+
+fn parse_column(def: &str) -> Option<ColSpec> {
+    let def = def.trim();
+    let (name_re, ty_re, refs) = col_regexes();
+    let m = name_re.captures(def)?;
+    let name = m[1].trim_matches(['`', '"', '[', ']']).to_owned();
+    let rest = m[2].trim();
+    let lower = rest.to_ascii_lowercase();
+    let ty = ty_re.captures(rest).map(|t| {
+        t[1].split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_ascii_uppercase()
+    });
+    let pk = lower.contains("primary key");
+    let fk = refs.captures(rest).map(|r| {
+        (
+            bare_name(&r[1]),
+            r.get(2).map_or("id".to_owned(), |c| c.as_str().to_owned()),
+        )
+    });
+    let on_delete = refs.captures(rest).and_then(|_| on_delete_of(rest));
+    Some(ColSpec {
+        field: DataField {
+            name,
+            ty,
+            primary_key: pk,
+            nullable: !pk && !lower.contains("not null"),
+            references: fk.as_ref().map(|(t, c)| format!("{t}.{c}")),
+            unique: lower.contains("unique") && !lower.contains("unique("),
+            on_delete,
+        },
+        fk,
+    })
+}
+
+fn on_delete_of(s: &str) -> Option<String> {
+    static RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
+        Regex::new(r"(?i)on\s+delete\s+(cascade|set\s+null|set\s+default|restrict|no\s+action)")
+            .expect("regex")
+    });
+    RE.captures(s).map(|d| {
+        d[1].split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_ascii_lowercase()
+    })
+}
+
+fn cols_of(s: &str) -> Vec<String> {
+    s.split([',', '(', ')'])
+        .map(|c| {
+            c.split_whitespace()
+                .next()
+                .unwrap_or("")
+                .trim_matches(['`', '"', '[', ']'])
+                .to_owned()
+        })
+        .filter(|c| !c.is_empty())
+        .collect()
+}
+
+fn find_model<'a>(raw: &'a mut [RawModel], table: &str) -> Option<&'a mut RawModel> {
+    raw.iter_mut().find(|(m, _)| {
+        m.table
+            .as_deref()
+            .is_some_and(|t| t.eq_ignore_ascii_case(table))
+    })
+}
+
+fn add_fk(m: &mut RawModel, col: &str, target: &str, tcol: &str, on_delete: Option<String>) {
+    let t = format!("{target}.{tcol}");
+    if let Some(f) = m.0.fields.iter_mut().find(|f| f.name == col) {
+        f.references = Some(t.clone());
+        if on_delete.is_some() {
+            f.on_delete = on_delete;
+        }
+    }
+    if !m.1.iter().any(|r| r.2 == col) {
+        m.1.push((t, RelationKind::ManyToOne, col.to_owned()));
+    }
+}
+
+/// Apply the tables of one SQL file, in order: `CREATE TABLE`, `ALTER TABLE ... ADD/DROP`,
+/// `DROP TABLE` and `CREATE UNIQUE INDEX`. Call it for each migration in path order so the
+/// result is the schema the migrations end up with.
+pub fn sql_apply(raw: &mut Vec<RawModel>, path: &str, src: &str) {
+    let src = crate::sqltext::strip_comments(&crate::sqltext::normalize_delimiters(src));
+    let create = Regex::new(
+        r#"(?is)\bcreate\s+(?:(?:global\s+|local\s+)?(?:temp|temporary)\s+|unlogged\s+)?table\s+(?:if\s+not\s+exists\s+)?([^\s(]+)\s*\("#,
+    )
+    .expect("regex");
+    let alter =
+        Regex::new(r#"(?is)\balter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?([^\s(]+)\s+([^;]*)"#)
+            .expect("regex");
+    let drop = Regex::new(r#"(?is)\bdrop\s+table\s+(?:if\s+exists\s+)?([^;]+)"#).expect("regex");
+    let uidx = Regex::new(
+        r#"(?is)\bcreate\s+unique\s+index\s+[^;]*?\bon\s+(?:only\s+)?([^\s(]+)[^(]*\(\s*([^)]*)\)"#,
+    )
+    .expect("regex");
+    let tfk = Regex::new(
+        r#"(?is)foreign\s+key\s*\(([^)]*)\)\s*references\s+([\w."`\[\]]+)\s*(?:\(([^)]*)\))?[^,]*?(?:on\s+delete\s+(cascade|set\s+null|set\s+default|restrict|no\s+action))?"#,
+    )
+    .expect("regex");
+    let line_of = |at: usize| src[..at].matches('\n').count() as u32 + 1;
+
+    // ---- CREATE TABLE (balanced body, so `) ENGINE=InnoDB;` and nested parens both work)
+    for cap in create.captures_iter(&src) {
+        let whole = cap.get(0).expect("match");
+        let table = bare_name(&cap[1]);
+        let Some((body, _)) = crate::sqltext::balanced(&src, whole.end() - 1) else {
+            continue;
+        };
         let mut fields: Vec<DataField> = Vec::new();
         let mut rels = Vec::new();
-        // Split on commas not inside parentheses.
-        let body = &cap[2];
-        let mut depth = 0;
-        let mut cur = String::new();
-        let mut cols = Vec::new();
-        for ch in body.chars() {
-            match ch {
-                '(' => depth += 1,
-                ')' => depth -= 1,
-                ',' if depth == 0 => {
-                    cols.push(std::mem::take(&mut cur));
-                    continue;
-                }
-                _ => {}
-            }
-            cur.push(ch);
-        }
-        cols.push(cur);
-        for c in cols {
+        let mut pk_cols: Vec<String> = Vec::new();
+        let mut unique_cols: Vec<String> = Vec::new();
+        let mut fks: Vec<(Vec<String>, String, String, Option<String>)> = Vec::new();
+        for c in crate::sqltext::split_top(body) {
             let c = c.trim();
-            let lower = c.to_ascii_lowercase();
-            if let Some(m) = tfk.captures(c) {
-                let target = format!("{}.{}", &m[2], &m[3]);
-                if let Some(f) = fields.iter_mut().find(|f| f.name == m[1]) {
-                    f.references = Some(target.clone());
-                }
-                rels.push((target, RelationKind::ManyToOne, m[1].to_owned()));
+            if c.is_empty() {
+                continue;
+            }
+            let mut lower = c.to_ascii_lowercase();
+            let mut c = c.to_owned();
+            if lower.starts_with("constraint") {
+                // `CONSTRAINT name <body>`: drop the first two words.
+                let mut it = c.splitn(3, char::is_whitespace);
+                it.next();
+                it.next();
+                c = it.next().unwrap_or("").trim().to_owned();
+                lower = c.to_ascii_lowercase();
+            }
+            if lower.starts_with("foreign key")
+                && let Some(m) = tfk.captures(&c)
+            {
+                let tcols = m
+                    .get(3)
+                    .map_or(vec!["id".to_owned()], |x| cols_of(x.as_str()));
+                fks.push((
+                    cols_of(&m[1]),
+                    bare_name(&m[2]),
+                    tcols.first().cloned().unwrap_or_else(|| "id".into()),
+                    on_delete_of(&c),
+                ));
                 continue;
             }
             if lower.starts_with("primary key") {
-                for name in c[c.find('(').unwrap_or(0)..].split([',', '(', ')', ' ', '`', '"']) {
-                    if let Some(f) = fields.iter_mut().find(|f| f.name == name) {
-                        f.primary_key = true;
-                    }
+                pk_cols.extend(cols_of(&c["primary key".len()..]));
+                continue;
+            }
+            if lower.starts_with("unique") {
+                let cols = cols_of(&c["unique".len()..]);
+                if cols.len() == 1 {
+                    unique_cols.extend(cols);
                 }
                 continue;
             }
-            if lower.starts_with("constraint")
-                || lower.starts_with("unique")
-                || lower.starts_with("index")
-                || lower.starts_with("key ")
-                || lower.starts_with("check")
+            if [
+                "index", "key ", "check", "fulltext", "spatial", "exclude", "like", "period",
+            ]
+            .iter()
+            .any(|p| lower.starts_with(p))
             {
                 continue;
             }
-            let mut parts = c.split_whitespace();
-            let (Some(name), ty) = (parts.next(), parts.next()) else {
-                continue;
-            };
-            let name = name.trim_matches(['`', '"', '[', ']']).to_owned();
-            let references = fk.captures(c).map(|m| format!("{}.{}", &m[1], &m[2]));
-            if let Some(r) = &references {
-                rels.push((r.clone(), RelationKind::ManyToOne, name.clone()));
+            if let Some(spec) = parse_column(&c) {
+                if let Some((t, tc)) = &spec.fk {
+                    rels.push((
+                        format!("{t}.{tc}"),
+                        RelationKind::ManyToOne,
+                        spec.field.name.clone(),
+                    ));
+                }
+                fields.push(spec.field);
             }
-            fields.push(DataField {
-                name,
-                ty: ty.map(|t| t.to_ascii_uppercase()),
-                primary_key: lower.contains("primary key"),
-                nullable: !lower.contains("not null") && !lower.contains("primary key"),
-                references,
-            });
         }
-        out.push((
+        for f in &mut fields {
+            if pk_cols.iter().any(|p| p == &f.name) {
+                f.primary_key = true;
+                f.nullable = false;
+            }
+            if unique_cols.iter().any(|p| p == &f.name) {
+                f.unique = true;
+            }
+        }
+        let mut model = (
             DataModel {
                 id: model_id(path, &table),
                 name: table.clone(),
                 kind: DataModelKind::Table,
                 framework: "sql".to_owned(),
                 file_id: file_id(path),
-                line,
-                table: Some(table),
+                line: line_of(whole.start()),
+                table: Some(table.clone()),
                 fields,
                 relations: Vec::new(),
                 mirrors: Vec::new(),
             },
             rels,
-        ));
+        );
+        for (cols, t, tc, od) in fks {
+            for c in cols {
+                add_fk(&mut model, &c, &t, &tc, od.clone());
+            }
+        }
+        // A later CREATE of the same table replaces the earlier one.
+        raw.retain(|(m, _)| {
+            !m.table
+                .as_deref()
+                .is_some_and(|t| t.eq_ignore_ascii_case(&table))
+        });
+        raw.push(model);
     }
-    out
+
+    // ---- ALTER TABLE
+    for cap in alter.captures_iter(&src) {
+        let table = bare_name(&cap[1]);
+        let Some(m) = find_model(raw, &table) else {
+            continue;
+        };
+        for action in crate::sqltext::split_top(&cap[2]) {
+            let a = action.trim();
+            let al = a.to_ascii_lowercase();
+            let a = if let Some(i) = al.strip_prefix("add ").map(|_| 4) {
+                a[i..].trim_start()
+            } else if al.starts_with("drop column") {
+                let n = bare_name(
+                    a["drop column".len()..]
+                        .trim()
+                        .trim_start_matches("if exists ")
+                        .split_whitespace()
+                        .next()
+                        .unwrap_or(""),
+                );
+                m.0.fields.retain(|f| f.name != n);
+                m.1.retain(|r| r.2 != n);
+                continue;
+            } else {
+                continue;
+            };
+            let mut body = a.to_owned();
+            let mut bl = body.to_ascii_lowercase();
+            if let Some(rest) = bl.strip_prefix("column ") {
+                let rest = rest.trim_start_matches("if not exists ");
+                body = body[bl.len() - rest.len()..].to_owned();
+                if let Some(spec) = parse_column(&body) {
+                    if let Some((t, tc)) = &spec.fk {
+                        m.1.push((
+                            format!("{t}.{tc}"),
+                            RelationKind::ManyToOne,
+                            spec.field.name.clone(),
+                        ));
+                    }
+                    m.0.fields.retain(|f| f.name != spec.field.name);
+                    m.0.fields.push(spec.field);
+                }
+                continue;
+            }
+            if bl.starts_with("constraint") {
+                let mut it = body.splitn(3, char::is_whitespace);
+                it.next();
+                it.next();
+                body = it.next().unwrap_or("").trim().to_owned();
+                bl = body.to_ascii_lowercase();
+            }
+            if bl.starts_with("foreign key")
+                && let Some(f) = tfk.captures(&body)
+            {
+                let tcols = f
+                    .get(3)
+                    .map_or(vec!["id".to_owned()], |x| cols_of(x.as_str()));
+                for c in cols_of(&f[1]) {
+                    add_fk(
+                        m,
+                        &c,
+                        &bare_name(&f[2]),
+                        tcols.first().map_or("id", |s| s),
+                        on_delete_of(&body),
+                    );
+                }
+            } else if bl.starts_with("primary key") {
+                for c in cols_of(&body["primary key".len()..]) {
+                    if let Some(f) = m.0.fields.iter_mut().find(|f| f.name == c) {
+                        f.primary_key = true;
+                        f.nullable = false;
+                    }
+                }
+            } else if bl.starts_with("unique") {
+                let cols = cols_of(&body["unique".len()..]);
+                if cols.len() == 1
+                    && let Some(f) = m.0.fields.iter_mut().find(|f| f.name == cols[0])
+                {
+                    f.unique = true;
+                }
+            } else if let Some(spec) = parse_column(&body) {
+                // Postgres allows `ADD name type` without the COLUMN keyword.
+                if !["check", "exclude", "index", "key"]
+                    .contains(&spec.field.name.to_ascii_lowercase().as_str())
+                {
+                    m.0.fields.retain(|f| f.name != spec.field.name);
+                    if let Some((t, tc)) = &spec.fk {
+                        m.1.push((
+                            format!("{t}.{tc}"),
+                            RelationKind::ManyToOne,
+                            spec.field.name.clone(),
+                        ));
+                    }
+                    m.0.fields.push(spec.field);
+                }
+            }
+        }
+    }
+
+    // ---- CREATE UNIQUE INDEX on one column
+    for cap in uidx.captures_iter(&src) {
+        let cols = cols_of(&cap[2]);
+        if cols.len() == 1
+            && let Some(m) = find_model(raw, &bare_name(&cap[1]))
+            && let Some(f) = m.0.fields.iter_mut().find(|f| f.name == cols[0])
+        {
+            f.unique = true;
+        }
+    }
+
+    // ---- DROP TABLE
+    for cap in drop.captures_iter(&src) {
+        for t in cap[1].split(',') {
+            let t = bare_name(t.split_whitespace().next().unwrap_or(""));
+            raw.retain(|(m, _)| {
+                !m.table
+                    .as_deref()
+                    .is_some_and(|x| x.eq_ignore_ascii_case(&t))
+            });
+        }
+    }
+
+    // A foreign key on a unique column is one-to-one.
+    for (m, rels) in raw.iter_mut() {
+        for r in rels.iter_mut() {
+            if r.1 == RelationKind::ManyToOne
+                && m.fields.iter().any(|f| {
+                    f.name == r.2
+                        && (f.unique || f.primary_key)
+                        && m.fields.iter().filter(|g| g.primary_key).count() == 1
+                })
+            {
+                r.1 = RelationKind::OneToOne;
+            }
+        }
+    }
 }
 
 fn base_name(name: &str) -> String {
@@ -847,4 +1133,95 @@ pub fn db_edges(files: &[ParsedFile], models: &[DataModel]) -> Vec<CrossTierEdge
         e.evidence.sort();
     }
     v
+}
+
+/// Drizzle tables: `export const users = pgTable("users", { id: serial("id").primaryKey(), ... })`
+/// (also `mysqlTable` and `sqliteTable`).
+pub fn drizzle_models(path: &str, src: &str) -> Vec<RawModel> {
+    let head = Regex::new(
+        r#"(?:export\s+)?const\s+(\w+)\s*=\s*(?:pg|mysql|sqlite)Table\(\s*["'`]([^"'`]+)["'`]\s*,\s*\{"#,
+    )
+    .expect("regex");
+    let col = Regex::new(r#"^\s*(\w+)\s*:\s*(\w+)\(\s*(?:["'`]([^"'`]+)["'`])?"#).expect("regex");
+    let refs = Regex::new(r#"\.references\(\s*\(\)\s*=>\s*(\w+)\.(\w+)"#).expect("regex");
+    let on_del = Regex::new(r#"onDelete\s*:\s*["'`]([\w ]+)["'`]"#).expect("regex");
+    let consts: BTreeMap<String, String> = head
+        .captures_iter(src)
+        .map(|c| (c[1].to_owned(), c[2].to_owned()))
+        .collect();
+    let mut out = Vec::new();
+    for cap in head.captures_iter(src) {
+        let whole = cap.get(0).expect("match");
+        let open = whole.end() - 1;
+        let mut depth = 0i32;
+        let mut end = None;
+        for (i, c) in src[open..].char_indices() {
+            match c {
+                '{' => depth += 1,
+                '}' => {
+                    depth -= 1;
+                    if depth == 0 {
+                        end = Some(open + i);
+                        break;
+                    }
+                }
+                _ => {}
+            }
+        }
+        let Some(end) = end else { continue };
+        let body = &src[open + 1..end];
+        let mut fields = Vec::new();
+        let mut rels = Vec::new();
+        for entry in crate::sqltext::split_top(body) {
+            let Some(c) = col.captures(&entry) else {
+                continue;
+            };
+            let key = c[1].to_owned();
+            let target = refs.captures(&entry).map(|r| {
+                let t = consts
+                    .get(&r[1])
+                    .cloned()
+                    .unwrap_or_else(|| r[1].to_owned());
+                (t, r[2].to_owned())
+            });
+            let pk = entry.contains(".primaryKey(");
+            if let Some((t, tc)) = &target {
+                rels.push((format!("{t}.{tc}"), RelationKind::ManyToOne, key.clone()));
+            }
+            fields.push(DataField {
+                name: key,
+                ty: Some(c[2].to_owned()),
+                primary_key: pk,
+                nullable: !pk && !entry.contains(".notNull("),
+                references: target.map(|(t, tc)| format!("{t}.{tc}")),
+                unique: entry.contains(".unique("),
+                on_delete: on_del.captures(&entry).map(|d| d[1].to_ascii_lowercase()),
+            });
+        }
+        if fields.is_empty() {
+            continue;
+        }
+        for (_, k, via) in rels.iter_mut().map(|r| (&r.0, &mut r.1, &r.2)) {
+            if fields.iter().any(|f| &f.name == via && f.unique) {
+                *k = RelationKind::OneToOne;
+            }
+        }
+        let table = cap[2].to_owned();
+        out.push((
+            DataModel {
+                id: model_id(path, &cap[1]),
+                name: cap[1].to_owned(),
+                kind: DataModelKind::Table,
+                framework: "drizzle".to_owned(),
+                file_id: file_id(path),
+                line: src[..whole.start()].matches('\n').count() as u32 + 1,
+                table: Some(table),
+                fields,
+                relations: Vec::new(),
+                mirrors: Vec::new(),
+            },
+            rels,
+        ));
+    }
+    out
 }

@@ -1,0 +1,2002 @@
+{
+  "schemaVersion": "2.0",
+  "repoName": "shop-erp",
+  "rootPath": ".",
+  "generator": {
+    "version": "golden",
+    "rulesetVersion": "ontology 0.1.0 / tiers 0.1.0",
+    "grammars": {
+      "tree-sitter-go": "0.25.0",
+      "tree-sitter-javascript": "0.25.0",
+      "tree-sitter-python": "0.25.0",
+      "tree-sitter-rust": "0.24.2",
+      "tree-sitter-typescript": "0.23.2"
+    }
+  },
+  "contentRoot": "f766db23be6a2a54c2c50e8ce9236d8394b834cea06452d7a6f9e5b139660d7f",
+  "tiers": [
+    {
+      "id": "tier:backend",
+      "label": "Backend",
+      "evidence": [
+        "tier.be.dir",
+        "tier.be.framework",
+        "tier.be.routes",
+        "tier.db.packages"
+      ],
+      "clusters": [
+        {
+          "id": "cluster:backend:main",
+          "name": "main",
+          "method": {
+            "algo": "louvain",
+            "seed": 0,
+            "resolution": 1.0,
+            "anchors": [
+              "file:api/main.py"
+            ]
+          },
+          "files": [
+            {
+              "id": "file:api/main.py",
+              "path": "api/main.py",
+              "language": "python",
+              "contentHash": "2ec340019f403f8666952ac90a92a04eb4b39f607bea12db6143a390185a9354",
+              "lines": 10,
+              "tierConfidence": 0.89,
+              "role": "route-handler",
+              "imports": [],
+              "functions": [
+                {
+                  "id": "fn:api/main.py#get_order",
+                  "name": "get_order",
+                  "visibility": "public",
+                  "lineRange": [
+                    8,
+                    10
+                  ],
+                  "byteRange": [
+                    135,
+                    248
+                  ],
+                  "signature": {
+                    "parameters": [
+                      {
+                        "name": "order_id",
+                        "type": "int"
+                      }
+                    ]
+                  },
+                  "complexity": {
+                    "cyclomatic": 1,
+                    "cognitive": 0,
+                    "maxNesting": 0,
+                    "timeBigO": "O(1)",
+                    "spaceBigO": "O(1)",
+                    "basis": [
+                      "bigo.no-loops"
+                    ],
+                    "memoryFlags": []
+                  },
+                  "ontologyTags": [
+                    {
+                      "concept": "ORM read",
+                      "layer": "data",
+                      "ruleId": "data.orm.read"
+                    },
+                    {
+                      "concept": "SQL query",
+                      "layer": "data",
+                      "ruleId": "data.sql.query"
+                    }
+                  ],
+                  "flow": [
+                    {
+                      "kind": "return",
+                      "line": 10,
+                      "label": "return db.execute(\"SELECT * FROM orders WHERE id = %s\", (ord…"
+                    }
+                  ],
+                  "calls": [],
+                  "calledBy": []
+                }
+              ],
+              "packages": [
+                "fastapi",
+                "psycopg"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "crossTierEdges": [],
+  "nonCodeNodes": [
+    {
+      "id": "noncode:db/migrations/001_identity_catalog.sql",
+      "path": "db/migrations/001_identity_catalog.sql",
+      "kind": "migration",
+      "relatesTo": [
+        "model:db/migrations/001_identity_catalog.sql#addresses",
+        "model:db/migrations/001_identity_catalog.sql#brands",
+        "model:db/migrations/001_identity_catalog.sql#categories",
+        "model:db/migrations/001_identity_catalog.sql#inventory",
+        "model:db/migrations/001_identity_catalog.sql#inventory_moves",
+        "model:db/migrations/001_identity_catalog.sql#product_images",
+        "model:db/migrations/001_identity_catalog.sql#product_reviews",
+        "model:db/migrations/001_identity_catalog.sql#product_tags",
+        "model:db/migrations/001_identity_catalog.sql#products",
+        "model:db/migrations/001_identity_catalog.sql#profiles",
+        "model:db/migrations/001_identity_catalog.sql#roles",
+        "model:db/migrations/001_identity_catalog.sql#sessions",
+        "model:db/migrations/001_identity_catalog.sql#tags",
+        "model:db/migrations/001_identity_catalog.sql#user_roles",
+        "model:db/migrations/001_identity_catalog.sql#users",
+        "model:db/migrations/001_identity_catalog.sql#warehouses"
+      ]
+    },
+    {
+      "id": "noncode:db/migrations/002_orders_billing.sql",
+      "path": "db/migrations/002_orders_billing.sql",
+      "kind": "migration",
+      "relatesTo": [
+        "model:db/migrations/002_orders_billing.sql#carriers",
+        "model:db/migrations/002_orders_billing.sql#cart_items",
+        "model:db/migrations/002_orders_billing.sql#carts",
+        "model:db/migrations/002_orders_billing.sql#coupons",
+        "model:db/migrations/002_orders_billing.sql#invoices",
+        "model:db/migrations/002_orders_billing.sql#order_events",
+        "model:db/migrations/002_orders_billing.sql#order_items",
+        "model:db/migrations/002_orders_billing.sql#orders",
+        "model:db/migrations/002_orders_billing.sql#payments",
+        "model:db/migrations/002_orders_billing.sql#refunds",
+        "model:db/migrations/002_orders_billing.sql#returns",
+        "model:db/migrations/002_orders_billing.sql#shipment_items",
+        "model:db/migrations/002_orders_billing.sql#shipments"
+      ]
+    },
+    {
+      "id": "noncode:db/migrations/003_support_audit_views.sql",
+      "path": "db/migrations/003_support_audit_views.sql",
+      "kind": "migration",
+      "relatesTo": [
+        "model:db/migrations/003_support_audit_views.sql#audit_log",
+        "model:db/migrations/003_support_audit_views.sql#daily_sales",
+        "model:db/migrations/003_support_audit_views.sql#page_views",
+        "model:db/migrations/003_support_audit_views.sql#ticket_messages",
+        "model:db/migrations/003_support_audit_views.sql#tickets"
+      ]
+    }
+  ],
+  "summary": {
+    "kind": "backend",
+    "headline": "Backend service (FastAPI, PostgreSQL) exposing 1 routes.",
+    "findings": [
+      {
+        "text": "Sorted 1 files by what they do, not where they live: 0 frontend, 0 gateway/middleware, 1 backend, 0 data, 0 worker, 0 shared.",
+        "evidence": [
+          "tier.*"
+        ]
+      },
+      {
+        "text": "Found 1 HTTP routes (fastapi).",
+        "evidence": [
+          "route:GET /orders/:param#api/main.py"
+        ]
+      },
+      {
+        "text": "34 tables and 0 schemas/DTOs; 0 schemas mirror a table; 0 functions touch the database.",
+        "evidence": [
+          "model:db/migrations/001_identity_catalog.sql#addresses",
+          "model:db/migrations/001_identity_catalog.sql#brands",
+          "model:db/migrations/001_identity_catalog.sql#categories",
+          "model:db/migrations/001_identity_catalog.sql#inventory",
+          "model:db/migrations/001_identity_catalog.sql#inventory_moves",
+          "model:db/migrations/001_identity_catalog.sql#product_images",
+          "model:db/migrations/001_identity_catalog.sql#product_reviews",
+          "model:db/migrations/001_identity_catalog.sql#product_tags"
+        ]
+      }
+    ],
+    "stats": {
+      "files": 1,
+      "functions": 1,
+      "lines": 10,
+      "languages": {
+        "python": 1
+      }
+    }
+  },
+  "dataModels": [
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#addresses",
+      "name": "addresses",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 35,
+      "table": "addresses",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "users.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "line1",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "city",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "country",
+          "type": "CHAR(2)",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "user_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#brands",
+      "name": "brands",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 49,
+      "table": "brands",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false,
+          "unique": true
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#categories",
+      "name": "categories",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 43,
+      "table": "categories",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "parent_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "categories.id",
+          "onDelete": "set null"
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#categories",
+          "kind": "many_to_one",
+          "via": "parent_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#inventory",
+      "name": "inventory",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 96,
+      "table": "inventory",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "product_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "products.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "warehouse_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "warehouses.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "quantity",
+          "type": "INT",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#products",
+          "kind": "many_to_one",
+          "via": "product_id"
+        },
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#warehouses",
+          "kind": "many_to_one",
+          "via": "warehouse_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#inventory_moves",
+      "name": "inventory_moves",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 103,
+      "table": "inventory_moves",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "inventory_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "inventory.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "delta",
+          "type": "INT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#inventory",
+          "kind": "many_to_one",
+          "via": "inventory_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#product_images",
+      "name": "product_images",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 64,
+      "table": "product_images",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "product_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "products.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "url",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "position",
+          "type": "INT",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#products",
+          "kind": "many_to_one",
+          "via": "product_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#product_reviews",
+      "name": "product_reviews",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 71,
+      "table": "product_reviews",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "product_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "products.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "users.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "rating",
+          "type": "INT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": true
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#products",
+          "kind": "many_to_one",
+          "via": "product_id"
+        },
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "user_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#product_tags",
+      "name": "product_tags",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 84,
+      "table": "product_tags",
+      "fields": [
+        {
+          "name": "product_id",
+          "type": "BIGINT",
+          "primaryKey": true,
+          "nullable": false,
+          "references": "products.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "tag_id",
+          "type": "BIGINT",
+          "primaryKey": true,
+          "nullable": false,
+          "references": "tags.id",
+          "onDelete": "cascade"
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#products",
+          "kind": "many_to_one",
+          "via": "product_id"
+        },
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#tags",
+          "kind": "many_to_one",
+          "via": "tag_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#products",
+      "name": "products",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 54,
+      "table": "products",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "category_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "categories.id"
+        },
+        {
+          "name": "brand_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "brands.id",
+          "onDelete": "set null"
+        },
+        {
+          "name": "sku",
+          "type": "VARCHAR(64)",
+          "primaryKey": false,
+          "nullable": false,
+          "unique": true
+        },
+        {
+          "name": "title",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "price",
+          "type": "NUMERIC(10, 2)",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#brands",
+          "kind": "many_to_one",
+          "via": "brand_id"
+        },
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#categories",
+          "kind": "many_to_one",
+          "via": "category_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#profiles",
+      "name": "profiles",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 29,
+      "table": "profiles",
+      "fields": [
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": true,
+          "nullable": false,
+          "references": "users.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "display_name",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": true
+        },
+        {
+          "name": "avatar_url",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": true
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "one_to_one",
+          "via": "user_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#roles",
+      "name": "roles",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 11,
+      "table": "roles",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false,
+          "unique": true
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#sessions",
+      "name": "sessions",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 22,
+      "table": "sessions",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "users.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "token",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false,
+          "unique": true
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "user_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#tags",
+      "name": "tags",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 79,
+      "table": "tags",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false,
+          "unique": true
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#user_roles",
+      "name": "user_roles",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 16,
+      "table": "user_roles",
+      "fields": [
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": true,
+          "nullable": false,
+          "references": "users.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "role_id",
+          "type": "BIGINT",
+          "primaryKey": true,
+          "nullable": false,
+          "references": "roles.id",
+          "onDelete": "cascade"
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#roles",
+          "kind": "many_to_one",
+          "via": "role_id"
+        },
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "user_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#users",
+      "name": "users",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 3,
+      "table": "users",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "email",
+          "type": "VARCHAR(255)",
+          "primaryKey": false,
+          "nullable": false,
+          "unique": true
+        },
+        {
+          "name": "password_hash",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/001_identity_catalog.sql#warehouses",
+      "name": "warehouses",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/001_identity_catalog.sql",
+      "line": 90,
+      "table": "warehouses",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "region",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": true
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#carriers",
+      "name": "carriers",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 71,
+      "table": "carriers",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "name",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#cart_items",
+      "name": "cart_items",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 9,
+      "table": "cart_items",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "cart_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "carts.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "product_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "products.id"
+        },
+        {
+          "name": "quantity",
+          "type": "INT",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#products",
+          "kind": "many_to_one",
+          "via": "product_id"
+        },
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#carts",
+          "kind": "many_to_one",
+          "via": "cart_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#carts",
+      "name": "carts",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 3,
+      "table": "carts",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "users.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "user_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#coupons",
+      "name": "coupons",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 16,
+      "table": "coupons",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "code",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false,
+          "unique": true
+        },
+        {
+          "name": "percent_off",
+          "type": "INT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "expires_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": true
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#invoices",
+      "name": "invoices",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 64,
+      "table": "invoices",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "order_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "orders.id",
+          "unique": true
+        },
+        {
+          "name": "number",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false,
+          "unique": true
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#orders",
+          "kind": "one_to_one",
+          "via": "order_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#order_events",
+      "name": "order_events",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 41,
+      "table": "order_events",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "order_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "orders.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "kind",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#orders",
+          "kind": "many_to_one",
+          "via": "order_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#order_items",
+      "name": "order_items",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 33,
+      "table": "order_items",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "order_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "orders.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "product_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "products.id"
+        },
+        {
+          "name": "quantity",
+          "type": "INT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "unit_price",
+          "type": "NUMERIC(10, 2)",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#products",
+          "kind": "many_to_one",
+          "via": "product_id"
+        },
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#orders",
+          "kind": "many_to_one",
+          "via": "order_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#orders",
+      "name": "orders",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 23,
+      "table": "orders",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "users.id"
+        },
+        {
+          "name": "shipping_address_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "addresses.id",
+          "onDelete": "set null"
+        },
+        {
+          "name": "coupon_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "coupons.id",
+          "onDelete": "set null"
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "total",
+          "type": "NUMERIC(12, 2)",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#addresses",
+          "kind": "many_to_one",
+          "via": "shipping_address_id"
+        },
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "user_id"
+        },
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#coupons",
+          "kind": "many_to_one",
+          "via": "coupon_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#payments",
+      "name": "payments",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 48,
+      "table": "payments",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "order_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "orders.id"
+        },
+        {
+          "name": "provider",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(12, 2)",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#orders",
+          "kind": "many_to_one",
+          "via": "order_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#refunds",
+      "name": "refunds",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 57,
+      "table": "refunds",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "payment_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "payments.id"
+        },
+        {
+          "name": "amount",
+          "type": "NUMERIC(12, 2)",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": true
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#payments",
+          "kind": "many_to_one",
+          "via": "payment_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#returns",
+      "name": "returns",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 90,
+      "table": "returns",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "order_item_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "order_items.id"
+        },
+        {
+          "name": "reason",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": true
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#order_items",
+          "kind": "many_to_one",
+          "via": "order_item_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#shipment_items",
+      "name": "shipment_items",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 84,
+      "table": "shipment_items",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "shipment_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "shipments.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "order_item_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "order_items.id"
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#order_items",
+          "kind": "many_to_one",
+          "via": "order_item_id"
+        },
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#shipments",
+          "kind": "many_to_one",
+          "via": "shipment_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/002_orders_billing.sql#shipments",
+      "name": "shipments",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/002_orders_billing.sql",
+      "line": 76,
+      "table": "shipments",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "order_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "orders.id"
+        },
+        {
+          "name": "carrier_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "carriers.id",
+          "onDelete": "set null"
+        },
+        {
+          "name": "tracking",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": true
+        },
+        {
+          "name": "shipped_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": true
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#carriers",
+          "kind": "many_to_one",
+          "via": "carrier_id"
+        },
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#orders",
+          "kind": "many_to_one",
+          "via": "order_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/003_support_audit_views.sql#audit_log",
+      "name": "audit_log",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 20,
+      "table": "audit_log",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "table_name",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "row_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true
+        },
+        {
+          "name": "action",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/003_support_audit_views.sql#daily_sales",
+      "name": "daily_sales",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 35,
+      "table": "daily_sales",
+      "fields": [
+        {
+          "name": "day",
+          "type": "DATE",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "orders_count",
+          "type": "INT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "revenue",
+          "type": "NUMERIC(14, 2)",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/003_support_audit_views.sql#page_views",
+      "name": "page_views",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 28,
+      "table": "page_views",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "users.id",
+          "onDelete": "set null"
+        },
+        {
+          "name": "product_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "products.id",
+          "onDelete": "set null"
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#products",
+          "kind": "many_to_one",
+          "via": "product_id"
+        },
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "user_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/003_support_audit_views.sql#ticket_messages",
+      "name": "ticket_messages",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 12,
+      "table": "ticket_messages",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "ticket_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "tickets.id",
+          "onDelete": "cascade"
+        },
+        {
+          "name": "author_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "users.id"
+        },
+        {
+          "name": "body",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "author_id"
+        },
+        {
+          "target": "model:db/migrations/003_support_audit_views.sql#tickets",
+          "kind": "many_to_one",
+          "via": "ticket_id"
+        }
+      ],
+      "mirrors": []
+    },
+    {
+      "id": "model:db/migrations/003_support_audit_views.sql#tickets",
+      "name": "tickets",
+      "kind": "table",
+      "framework": "sql",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 3,
+      "table": "tickets",
+      "fields": [
+        {
+          "name": "id",
+          "type": "BIGSERIAL",
+          "primaryKey": true,
+          "nullable": false
+        },
+        {
+          "name": "user_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": false,
+          "references": "users.id"
+        },
+        {
+          "name": "order_id",
+          "type": "BIGINT",
+          "primaryKey": false,
+          "nullable": true,
+          "references": "orders.id",
+          "onDelete": "set null"
+        },
+        {
+          "name": "subject",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "status",
+          "type": "TEXT",
+          "primaryKey": false,
+          "nullable": false
+        },
+        {
+          "name": "created_at",
+          "type": "TIMESTAMPTZ",
+          "primaryKey": false,
+          "nullable": false
+        }
+      ],
+      "relations": [
+        {
+          "target": "model:db/migrations/001_identity_catalog.sql#users",
+          "kind": "many_to_one",
+          "via": "user_id"
+        },
+        {
+          "target": "model:db/migrations/002_orders_billing.sql#orders",
+          "kind": "many_to_one",
+          "via": "order_id"
+        }
+      ],
+      "mirrors": []
+    }
+  ],
+  "dbObjects": [
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#function:audit_row",
+      "name": "audit_row",
+      "kind": "function",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 55,
+      "writes": [
+        "model:db/migrations/003_support_audit_views.sql#audit_log"
+      ],
+      "summary": "Stored function. Written in plpgsql. Fired by trigger `orders_audit` and `payments_audit`. It writes `audit_log`.",
+      "sql": "CREATE FUNCTION audit_row() RETURNS trigger AS $$\nBEGIN\n  INSERT INTO audit_log (table_name, row_id, action) VALUES (TG_TABLE_NAME, NEW.id, TG_OP);\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#function:reserve_stock",
+      "name": "reserve_stock",
+      "kind": "function",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 62,
+      "reads": [
+        "model:db/migrations/001_identity_catalog.sql#inventory"
+      ],
+      "writes": [
+        "model:db/migrations/001_identity_catalog.sql#inventory",
+        "model:db/migrations/001_identity_catalog.sql#inventory_moves"
+      ],
+      "summary": "Stored function. Written in plpgsql. Fired by trigger `items_reserve`. It writes `inventory` and `inventory_moves` and reads `inventory`. It can reject the change with an error.",
+      "sql": "CREATE FUNCTION reserve_stock() RETURNS trigger AS $$\nBEGIN\n  UPDATE inventory SET quantity = quantity - NEW.quantity WHERE product_id = NEW.product_id;\n  IF NOT FOUND THEN\n    RAISE EXCEPTION 'no stock for product %', NEW.product_id;\n  END IF;\n  INSERT INTO inventory_moves (inventory_id, delta)\n    SELECT id, -NEW.quantity FROM inventory WHERE product_id = NEW.product_id;\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql",
+      "canReject": true
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#function:touch_order_total",
+      "name": "touch_order_total",
+      "kind": "function",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 74,
+      "reads": [
+        "dbobj:db/migrations/003_support_audit_views.sql#view:order_totals"
+      ],
+      "writes": [
+        "model:db/migrations/002_orders_billing.sql#orders"
+      ],
+      "summary": "Stored function. Written in plpgsql. Fired by trigger `items_total`. It writes `orders` and reads `order_totals`.",
+      "sql": "CREATE FUNCTION touch_order_total() RETURNS trigger AS $$\nBEGIN\n  UPDATE orders SET total = (SELECT items_total FROM order_totals WHERE order_id = NEW.order_id)\n  WHERE id = NEW.order_id;\n  RETURN NEW;\nEND;\n$$ LANGUAGE plpgsql"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#procedure:purge_old_sessions",
+      "name": "purge_old_sessions",
+      "kind": "procedure",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 92,
+      "writes": [
+        "model:db/migrations/001_identity_catalog.sql#sessions"
+      ],
+      "summary": "Stored procedure (run with CALL). Written in sql. It writes `sessions`.",
+      "sql": "CREATE PROCEDURE purge_old_sessions() LANGUAGE sql AS $$\n  DELETE FROM sessions WHERE expires_at < now();\n$$"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#procedure:roll_up_daily_sales",
+      "name": "roll_up_daily_sales",
+      "kind": "procedure",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 87,
+      "reads": [
+        "model:db/migrations/002_orders_billing.sql#orders"
+      ],
+      "writes": [
+        "model:db/migrations/003_support_audit_views.sql#daily_sales"
+      ],
+      "summary": "Stored procedure (run with CALL). Written in sql. It writes `daily_sales` and reads `orders`.",
+      "sql": "CREATE PROCEDURE roll_up_daily_sales(d DATE) LANGUAGE sql AS $$\n  INSERT INTO daily_sales (day, orders_count, revenue)\n    SELECT d, COUNT(*), SUM(total) FROM orders WHERE created_at::date = d;\n$$"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#trigger:items_reserve",
+      "name": "items_reserve",
+      "kind": "trigger",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 84,
+      "on": "model:db/migrations/002_orders_billing.sql#order_items",
+      "timing": "BEFORE",
+      "events": [
+        "INSERT"
+      ],
+      "level": "ROW",
+      "runs": "dbobj:db/migrations/003_support_audit_views.sql#function:reserve_stock",
+      "reads": [
+        "model:db/migrations/001_identity_catalog.sql#inventory"
+      ],
+      "writes": [
+        "model:db/migrations/001_identity_catalog.sql#inventory",
+        "model:db/migrations/001_identity_catalog.sql#inventory_moves"
+      ],
+      "summary": "Fires before insert on `order_items`, for every row. It calls `reserve_stock()`. It writes `inventory` and `inventory_moves` and reads `inventory`. It can reject the change with an error.",
+      "sql": "CREATE TRIGGER items_reserve BEFORE INSERT ON order_items FOR EACH ROW EXECUTE FUNCTION reserve_stock()",
+      "canReject": true
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#trigger:items_total",
+      "name": "items_total",
+      "kind": "trigger",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 85,
+      "on": "model:db/migrations/002_orders_billing.sql#order_items",
+      "timing": "AFTER",
+      "events": [
+        "INSERT",
+        "UPDATE",
+        "DELETE"
+      ],
+      "level": "ROW",
+      "runs": "dbobj:db/migrations/003_support_audit_views.sql#function:touch_order_total",
+      "reads": [
+        "dbobj:db/migrations/003_support_audit_views.sql#view:order_totals"
+      ],
+      "writes": [
+        "model:db/migrations/002_orders_billing.sql#orders"
+      ],
+      "summary": "Fires after insert, update or delete on `order_items`, for every row. It calls `touch_order_total()`. It writes `orders` and reads `order_totals`.",
+      "sql": "CREATE TRIGGER items_total AFTER INSERT OR UPDATE OR DELETE ON order_items FOR EACH ROW EXECUTE FUNCTION touch_order_total()"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#trigger:orders_audit",
+      "name": "orders_audit",
+      "kind": "trigger",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 82,
+      "on": "model:db/migrations/002_orders_billing.sql#orders",
+      "timing": "AFTER",
+      "events": [
+        "INSERT",
+        "UPDATE"
+      ],
+      "level": "ROW",
+      "runs": "dbobj:db/migrations/003_support_audit_views.sql#function:audit_row",
+      "writes": [
+        "model:db/migrations/003_support_audit_views.sql#audit_log"
+      ],
+      "summary": "Fires after insert or update on `orders`, for every row. It calls `audit_row()`. It writes `audit_log`.",
+      "sql": "CREATE TRIGGER orders_audit AFTER INSERT OR UPDATE ON orders FOR EACH ROW EXECUTE FUNCTION audit_row()"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#trigger:payments_audit",
+      "name": "payments_audit",
+      "kind": "trigger",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 83,
+      "on": "model:db/migrations/002_orders_billing.sql#payments",
+      "timing": "AFTER",
+      "events": [
+        "INSERT"
+      ],
+      "level": "ROW",
+      "runs": "dbobj:db/migrations/003_support_audit_views.sql#function:audit_row",
+      "writes": [
+        "model:db/migrations/003_support_audit_views.sql#audit_log"
+      ],
+      "summary": "Fires after insert on `payments`, for every row. It calls `audit_row()`. It writes `audit_log`.",
+      "sql": "CREATE TRIGGER payments_audit AFTER INSERT ON payments FOR EACH ROW EXECUTE FUNCTION audit_row()"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#view:open_tickets",
+      "name": "open_tickets",
+      "kind": "view",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 52,
+      "reads": [
+        "model:db/migrations/001_identity_catalog.sql#users",
+        "model:db/migrations/003_support_audit_views.sql#tickets"
+      ],
+      "columns": [
+        "id",
+        "subject",
+        "email"
+      ],
+      "summary": "View: a saved query that reads like a table. It is built from `users` and `tickets`. It shows 3 columns.",
+      "sql": "CREATE VIEW open_tickets AS\n  SELECT t.id, t.subject, u.email FROM tickets t JOIN users u ON u.id = t.user_id WHERE t.status = 'open'"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#view:order_totals",
+      "name": "order_totals",
+      "kind": "view",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 42,
+      "reads": [
+        "model:db/migrations/002_orders_billing.sql#order_items",
+        "model:db/migrations/002_orders_billing.sql#orders"
+      ],
+      "columns": [
+        "order_id",
+        "user_id",
+        "items_total"
+      ],
+      "summary": "View: a saved query that reads like a table. It is built from `order_items` and `orders`. It shows 3 columns.",
+      "sql": "CREATE VIEW order_totals AS\n  SELECT o.id AS order_id, o.user_id, SUM(i.quantity * i.unit_price) AS items_total\n  FROM orders o JOIN order_items i ON i.order_id = o.id\n  GROUP BY o.id, o.user_id"
+    },
+    {
+      "id": "dbobj:db/migrations/003_support_audit_views.sql#view:top_products",
+      "name": "top_products",
+      "kind": "view",
+      "fileId": "file:db/migrations/003_support_audit_views.sql",
+      "line": 47,
+      "reads": [
+        "model:db/migrations/001_identity_catalog.sql#products",
+        "model:db/migrations/002_orders_billing.sql#order_items"
+      ],
+      "columns": [
+        "id",
+        "title",
+        "sold"
+      ],
+      "summary": "Materialized view: the result is stored and must be refreshed. It is built from `products` and `order_items`. It shows 3 columns.",
+      "sql": "CREATE MATERIALIZED VIEW top_products AS\n  SELECT p.id, p.title, COUNT(i.id) AS sold\n  FROM products p JOIN order_items i ON i.product_id = p.id\n  GROUP BY p.id, p.title"
+    }
+  ],
+  "routes": [
+    {
+      "id": "route:GET /orders/:param#api/main.py",
+      "method": "GET",
+      "path": "/orders/:param",
+      "framework": "fastapi",
+      "fileId": "file:api/main.py",
+      "line": 8,
+      "handler": "fn:api/main.py#get_order"
+    }
+  ],
+  "uiElements": [],
+  "questions": [],
+  "insights": {
+    "rulesetVersion": "patterns 0.1.0 / catalog 0.1.0 / services 0.1.0",
+    "dataStructures": [],
+    "libraries": [
+      {
+        "name": "FastAPI",
+        "category": "web framework",
+        "explain": "Python web API framework; routes are typed functions validated with Pydantic.",
+        "evidence": [
+          "fastapi"
+        ]
+      }
+    ],
+    "memoryTechniques": []
+  }
+}
