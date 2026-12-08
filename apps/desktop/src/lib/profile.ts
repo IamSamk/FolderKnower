@@ -26,7 +26,7 @@ export interface AppProfile {
   hasUi: boolean;
   hasServer: boolean;
   hasData: boolean;
-  /** Name of the "How it works" tab, matched to the app. */
+  /** Name of the Concepts tab. */
   insightsLabel: string;
 }
 
@@ -46,8 +46,8 @@ export function appProfile(ix: Indexed): AppProfile {
       shape: "ai-model",
       label: "AI model code",
       blurb:
-        "Code that trains, runs or serves a model. How it works shows the model pipeline; System shows where it runs.",
-      insightsLabel: "How the AI works",
+        "Code that trains, runs or serves a model. Concepts shows the model pipeline; Diagrams shows where it runs.",
+      insightsLabel: "Concepts",
     };
   }
   if (ai && (kind === "full-stack" || kind === "desktop" || kind === "frontend") && hasUi) {
@@ -56,8 +56,8 @@ export function appProfile(ix: Indexed): AppProfile {
       shape: "ai-fullstack",
       label: "AI + app with a screen",
       blurb:
-        "An AI system with a user interface in front of it. Mixed project: How it works covers the AI part, System and Code map cover the rest.",
-      insightsLabel: "How the AI works",
+        "An AI system with a user interface in front of it. Mixed project: Concepts covers the AI part, Diagrams and Code map cover the rest.",
+      insightsLabel: "Concepts",
     };
   }
   if (ai) {
@@ -66,7 +66,7 @@ export function appProfile(ix: Indexed): AppProfile {
       shape: "ai-service",
       label: "AI service (server only)",
       blurb: "An AI system that runs on a server with no screen of its own.",
-      insightsLabel: "How the AI works",
+      insightsLabel: "Concepts",
     };
   }
   const plain: Record<string, Pick<AppProfile, "shape" | "label" | "blurb">> = {
@@ -111,5 +111,5 @@ export function appProfile(ix: Indexed): AppProfile {
     label: "Unclassified",
     blurb: "Not enough recognizable code to say what kind of app this is.",
   };
-  return { ...base, ...p, insightsLabel: "Code insights" };
+  return { ...base, ...p, insightsLabel: "Concepts" };
 }

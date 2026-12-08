@@ -4,6 +4,12 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Navigation: each idea has one home. "System" is now **Diagrams** (diagrams to read and download), "How it works" is now **Concepts**. Example runs play in **Code map** ("Walk through in Code map").
+- The Workflow button moved from the top bar into the Code map zoom bar; the Workflow panel only shows in Code map.
+- The DSA tools drawer is gone: its parts (in your code, hidden inside tools, real-life problems, slow spots) are now sections of Concepts > Data structures. Every data-structure card has an "Open in Code map" button.
+- The "Your computer" tab is now **Know your computer** in the new Settings menu (gear), together with Local AI models and Check for updates.
+- The model-size calculator left Concepts > Memory and caching; it lives in Know your computer.
+- Download (architecture.json) works in the desktop app again: the save dialog was not allowed.
 - System view can be panned (scroll or drag) and zoomed (Ctrl + scroll, pinch, or the +/- buttons) on every OS; it also re-measures after switching back from Flow or Memory.
 - "Will a model fit on this computer?" moved out of Live into a new "Your computer" tab; Live only follows your project's own processes.
 - The tab after Data adapts to the app: "How the AI works" when an AI system is found, "Code insights" otherwise, with a bar naming the app kind. UI map and Data tabs hide when there is no screen or no data model.

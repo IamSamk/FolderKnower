@@ -11,6 +11,7 @@ import {
   slmStatus,
 } from "./lib/backend";
 import { type Hop, type Indexed, index, trace } from "./lib/graph";
+import { proofTarget } from "./lib/system";
 
 export type View =
   | "system"
@@ -61,14 +62,12 @@ interface State {
   workflowFn: string | null;
   openWorkflow: (fnId?: string | null) => void;
   closeWorkflow: () => void;
-  toolsOpen: boolean;
-  toggleTools: () => void;
-  closeTools: () => void;
   healthOpen: boolean;
   toggleHealth: () => void;
   closeHealth: () => void;
-  /** Example run the System view should play next. */
-  systemRun: string | null;
+  /** Example run the Code map walkthrough should play next; the walkthrough clears it. */
+  walkthroughRun: string | null;
+  /** Play an example run: always in Code map (see docs/design/information-architecture.md). */
   playRun: (runId: string) => void;
   /** Run a scene change with a portal transition from `origin`. */
   go: (origin: Omit<PortalOrigin, "dir">, dir: PortalOrigin["dir"], change: () => void) => void;
@@ -115,17 +114,26 @@ export const useStore = create<State>((set, get) => ({
   setupOpen: false,
   workflowOpen: false,
   workflowFn: null,
-  openWorkflow: (fnId) =>
-    set((s) => ({ workflowOpen: true, workflowFn: fnId === undefined ? s.workflowFn : fnId })),
+  openWorkflow(fnId) {
+    // Workflow lives in Code map only; asked from elsewhere, go there first.
+    if (fnId && get().view !== "architecture") get().reveal(fnId);
+    if (get().view !== "architecture") set({ view: "architecture" });
+    set((s) => ({ workflowOpen: true, workflowFn: fnId === undefined ? s.workflowFn : fnId }));
+  },
   closeWorkflow: () => set({ workflowOpen: false }),
-  toolsOpen: false,
-  toggleTools: () => set((s) => ({ toolsOpen: !s.toolsOpen, healthOpen: false })),
-  closeTools: () => set({ toolsOpen: false }),
   healthOpen: false,
-  toggleHealth: () => set((s) => ({ healthOpen: !s.healthOpen, toolsOpen: false })),
+  toggleHealth: () => set((s) => ({ healthOpen: !s.healthOpen })),
   closeHealth: () => set({ healthOpen: false }),
-  systemRun: null,
-  playRun: (runId) => set({ systemRun: runId, view: "system" }),
+  walkthroughRun: null,
+  playRun(runId) {
+    set({ walkthroughRun: runId });
+    // Stopgap until the Code map walkthrough consumes walkthroughRun: open its first step.
+    const ix = get().ix;
+    const first = ix?.g.exampleRuns?.find((r) => r.id === runId)?.hops[0];
+    const target = ix && first?.proof.map((p) => proofTarget(ix, p)).find(Boolean);
+    if (target) get().reveal(target);
+    set({ view: "architecture" });
+  },
   go(origin, dir, change) {
     set({
       portal: { ...origin, dir },
@@ -178,7 +186,8 @@ export const useStore = create<State>((set, get) => ({
 
   reset: () =>
     set({ phase: "welcome", result: null, ix: null, root: null, overrides: {}, log: [] }),
-  setView: (view) => set({ view, hops: view === "ui" ? get().hops : get().hops }),
+  setView: (view) =>
+    set((s) => ({ view, workflowOpen: view === "architecture" ? s.workflowOpen : false })),
   drill: (f) => set((s) => ({ stack: [...s.stack, f] })),
   back: (toIndex) => set((s) => ({ stack: s.stack.slice(0, toIndex + 1) })),
   select(id) {

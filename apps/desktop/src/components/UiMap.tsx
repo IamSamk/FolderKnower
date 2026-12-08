@@ -314,7 +314,7 @@ export function UiMap() {
                     className="ak-link-btn"
                     onClick={() => playRun(d.run ?? "")}
                   >
-                    ▶ play run
+                    walk through in Code map
                   </button>
                 )}
               </div>

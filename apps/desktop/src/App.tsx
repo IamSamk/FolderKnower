@@ -13,7 +13,6 @@ import { Sidebar } from "./components/Sidebar";
 import { SystemView } from "./components/system/SystemView";
 import { TopBar } from "./components/TopBar";
 import { HealthDrawer } from "./components/tools/HealthDrawer";
-import { ToolsDrawer } from "./components/tools/ToolsDrawer";
 import { UiMap } from "./components/UiMap";
 import { UpdatePopup } from "./components/UpdatePopup";
 import { ArchitectureView, ErView } from "./components/Views";
@@ -43,8 +42,7 @@ function Workspace() {
             {view === "about" && <AboutSystem />}
           </PortalScene>
           <Lens />
-          <WorkflowDrawer />
-          <ToolsDrawer />
+          {view === "architecture" && <WorkflowDrawer />}
           <HealthDrawer />
         </main>
         {view !== "live" &&

@@ -1,25 +1,12 @@
-// "System" view: the running system as containers, the code inside each one, how
+// Diagrams view (store key "system"): the running system as containers, the code inside each one, how
 // memory is split between them, and an example run that follows one request from the
 // screen through the proxy, the backend, the AI pipeline and the data stores and back.
 // Every box, link and hop comes from the static analysis (compose files, Dockerfiles,
 // resolved calls, routes); hops show the line that proves them.
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Cpu,
-  Expand,
-  Maximize,
-  MemoryStick,
-  Minus,
-  Pause,
-  Play,
-  Plus,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { Cpu, Maximize, MemoryStick, Minus, Play, Plus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ExampleRun, RunHop } from "../../gen";
 import { readSource } from "../../lib/backend";
 import { fmtBytes } from "../../lib/insights";
@@ -49,7 +36,6 @@ import {
   proofTarget,
   ROW_H,
   SECTION_H,
-  SVC_LABEL,
   type SystemModel,
   svcLabel,
 } from "../../lib/system";
@@ -538,8 +524,8 @@ export function SystemView() {
   };
   const allRuns = ix?.g.exampleRuns ?? [];
   const runs = feature ? allRuns.filter((r) => feature.ui.includes(r.start)) : allRuns;
-  const systemRun = useStore((s) => s.systemRun);
-  const [runId, setRunId] = useState(systemRun ?? runs[0]?.id);
+  const playRun = useStore((s) => s.playRun);
+  const [runId, setRunId] = useState(runs[0]?.id);
   const run = runs.find((r) => r.id === runId) ?? (feature ? runs[0] : undefined);
   const [step, setStep] = useState(-1);
   const [playing, setPlaying] = useState(false);
@@ -590,38 +576,11 @@ export function SystemView() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on step and run change only
   useEffect(() => setEnded(false), [step, runId]);
 
-  // Asked to play a run from another view (UI map, Inspector): start it once.
   useEffect(() => {
-    if (!systemRun) return;
-    setRunId(systemRun);
-    setFeatureId("");
-    setMapRaw("services");
-    setStep(-1);
-    setPlaying(true);
-    useStore.setState({ systemRun: null });
-  }, [systemRun]);
-
-  const play = useCallback(() => {
-    if (!run) return;
-    if (step >= run.hops.length - 1) setStep(-1);
-    setEnded(false);
-    setPlaying(true);
-  }, [run, step]);
-
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
-      if (e.key === " ") {
-        e.preventDefault();
-        playing ? setPlaying(false) : play();
-      }
-      if (e.key === "ArrowRight" && run) setStep((s) => Math.min(run.hops.length - 1, s + 1));
-      if (e.key === "ArrowLeft") setStep((s) => Math.max(-1, s - 1));
-      if (e.key === "Escape") setOpen(null);
-    };
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [play, playing, run]);
+  }, []);
 
   // Mouse wheel / trackpad pans, Ctrl/Cmd + wheel or pinch zooms at the pointer, drag pans.
   // Native listeners because React's wheel handler is passive and cannot stop page scroll.
@@ -828,43 +787,15 @@ export function SystemView() {
           </select>
         )}
         {map !== "services" ? null : run ? (
-          <>
-            <button
-              type="button"
-              className="ak-btn ak-sys-play"
-              onClick={() => (playing ? setPlaying(false) : play())}
-            >
-              {playing ? <Pause size={14} /> : <Play size={14} />}
-              {playing ? "Pause" : step >= 0 ? "Continue" : "Play example run"}
-            </button>
-            <button
-              type="button"
-              className="ak-iconbtn"
-              onClick={() => setStep((s) => Math.max(-1, s - 1))}
-              aria-label="Previous step"
-            >
-              <ChevronLeft size={15} />
-            </button>
-            <button
-              type="button"
-              className="ak-iconbtn"
-              onClick={() => setStep((s) => Math.min(run.hops.length - 1, s + 1))}
-              aria-label="Next step"
-            >
-              <ChevronRight size={15} />
-            </button>
-            <button
-              type="button"
-              className="ak-iconbtn"
-              onClick={() => {
-                setStep(-1);
-                setPlaying(false);
-              }}
-              aria-label="Reset"
-            >
-              {step >= 0 ? <RotateCcw size={15} /> : <Expand size={15} />}
-            </button>
-          </>
+          <button
+            type="button"
+            className="ak-btn ak-sys-play"
+            title="Example runs play step by step in Code map"
+            onClick={() => playRun(run.id)}
+          >
+            <Play size={14} />
+            Walk through in Code map
+          </button>
         ) : (
           <span className="ak-muted text-[12px]">
             {feature

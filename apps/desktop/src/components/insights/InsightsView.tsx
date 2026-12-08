@@ -1,6 +1,7 @@
-// "How it works" view: the recognized AI system, the data structures used, the memory
-// tricks configured, and the named libraries. Everything shown comes from the static
-// analysis; each card links back to the line that proved it.
+// Concepts view (was "How it works"): the recognized AI system, the data structures used
+// (in the code and hidden inside its tools), the memory tricks configured, and the named
+// libraries. Everything shown comes from the static analysis; each card opens the function
+// that proved it in Code map.
 
 import { ArrowRight, Brain, Cpu, Library, Network } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -11,14 +12,19 @@ import { appProfile } from "../../lib/profile";
 import { useStore } from "../../store";
 import { AiPipeline } from "./AiPipeline";
 import { DsaAnim } from "./DsaAnim";
-import { KvCalculator } from "./KvCache";
+import { HiddenStructures, RealLifeProblems, SlowSpots } from "./DsaTools";
 
 type Tab = "ai" | "dsa" | "memory" | "libs";
 
 function GoCode({ id, line }: { id: string; line?: number }) {
   const reveal = useStore((s) => s.reveal);
   return (
-    <button type="button" className="ak-link-btn" onClick={() => reveal(id)}>
+    <button
+      type="button"
+      className="ak-link-btn"
+      onClick={() => reveal(id)}
+      title="Open in Code map"
+    >
       {line ? `line ${line}` : "open"} <ArrowRight size={12} />
     </button>
   );
@@ -26,6 +32,7 @@ function GoCode({ id, line }: { id: string; line?: number }) {
 
 function DsaCard({ f }: { f: DsaFinding }) {
   const ix = useStore((s) => s.ix);
+  const reveal = useStore((s) => s.reveal);
   return (
     <motion.div layout className="ak-card ak-dsa-card">
       <div className="flex items-baseline gap-2">
@@ -46,6 +53,9 @@ function DsaCard({ f }: { f: DsaFinding }) {
           </span>
         ))}
       </div>
+      <button type="button" className="ak-btn ak-dsa-open" onClick={() => reveal(f.functionId)}>
+        Open {ix?.label(f.functionId)}() in Code map <ArrowRight size={13} />
+      </button>
     </motion.div>
   );
 }
@@ -75,6 +85,51 @@ function DsaGallery({ items }: { items: DsaFinding[] }) {
           ))}
         </AnimatePresence>
       </div>
+    </div>
+  );
+}
+
+const DSA_SECTIONS = [
+  { k: "code", label: "In your code" },
+  { k: "hidden", label: "Hidden inside tools" },
+  { k: "life", label: "Real-life problems" },
+  { k: "slow", label: "Slow spots" },
+] as const;
+
+/** Data structures: written in the code, hidden in the tools, real-life problems, slow spots. */
+function DsaSections({ items }: { items: DsaFinding[] }) {
+  const [sec, setSec] = useState<(typeof DSA_SECTIONS)[number]["k"]>("code");
+  return (
+    <div className="space-y-3">
+      <div className="ak-seg" role="radiogroup" aria-label="Data structures">
+        {DSA_SECTIONS.map((d) => (
+          <button
+            key={d.k}
+            type="button"
+            role="radio"
+            aria-checked={sec === d.k}
+            className={sec === d.k ? "on" : ""}
+            onClick={() => setSec(d.k)}
+          >
+            {d.label}
+          </button>
+        ))}
+      </div>
+      {sec === "code" &&
+        (items.length ? (
+          <DsaGallery items={items} />
+        ) : (
+          <p className="ak-muted">
+            No data structures were recognized. The scan looks for stacks, queues, heaps, hash maps
+            and sets, trees, graphs, linked lists, sorting, recursion and memoization, from how
+            variables are used. Plain lists and objects passed around a regular web app do not
+            count, so a project that only moves records between screens and a database can honestly
+            have none.
+          </p>
+        ))}
+      {sec === "hidden" && <HiddenStructures />}
+      {sec === "life" && <RealLifeProblems />}
+      {sec === "slow" && <SlowSpots />}
     </div>
   );
 }
@@ -184,10 +239,6 @@ function MemoryTab({ insights }: { insights: Insights }) {
         <p className="ak-muted">No caching or memory-saving settings were found in the code.</p>
       )}
       {llm && <TransformerBlock ai={insights.ai} />}
-      <div className="ak-card">
-        <div className="ak-section-title">How much memory does a model need? Try it</div>
-        <KvCalculator />
-      </div>
     </div>
   );
 }
@@ -294,18 +345,7 @@ export function InsightsView() {
       </nav>
       <div className="ak-insights-body">
         {tab === "ai" && insights.ai && <AiPipeline ai={insights.ai} />}
-        {tab === "dsa" &&
-          (insights.dataStructures.length ? (
-            <DsaGallery items={insights.dataStructures} />
-          ) : (
-            <p className="ak-muted">
-              No data structures were recognized. The scan looks for stacks, queues, heaps, hash
-              maps and sets, trees, graphs, linked lists, sorting, recursion and memoization, from
-              how variables are used. Plain lists and objects passed around a regular web app do not
-              count, so a project that only moves records between screens and a database can
-              honestly have none.
-            </p>
-          ))}
+        {tab === "dsa" && <DsaSections items={insights.dataStructures} />}
         {tab === "memory" && <MemoryTab insights={insights} />}
         {tab === "libs" && <LibsTab insights={insights} />}
       </div>

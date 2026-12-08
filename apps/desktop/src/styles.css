@@ -3421,60 +3421,7 @@ button.ak-sys-row:hover {
   transform: translate(-2px, -2px);
 }
 
-/* ---------------- M7: DSA tools drawer ---------------- */
-.ak-tools {
-  position: absolute;
-  right: 16px;
-  top: 12px;
-  bottom: 16px;
-  width: min(460px, calc(100% - 32px));
-  display: flex;
-  flex-direction: column;
-  border: var(--b) solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--sh-lg);
-  z-index: 26;
-  overflow: hidden;
-}
-.ak-tools-top {
-  display: flex;
-  align-items: center;
-  padding: 12px 14px 8px;
-}
-.ak-tools-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 0 12px 10px;
-  border-bottom: var(--b) solid color-mix(in srgb, var(--line) 15%, transparent);
-}
-.ak-tools-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 4px 9px;
-  font-size: 12px;
-  font-weight: 700;
-  border-radius: 8px;
-  border: 1.5px solid transparent;
-}
-.ak-tools-tabs button.on {
-  border-color: var(--line);
-  background: var(--mark);
-  color: oklch(24.6% 0.047 286);
-  box-shadow: var(--sh-sm);
-}
-.ak-tools-body {
-  flex: 1;
-  overflow: auto;
-  padding: 12px 14px 18px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  font-size: 13px;
-  line-height: 1.5;
-}
+/* ---------------- Concepts > Data structures rows ---------------- */
 .ak-tool-card {
   border: var(--b) solid var(--line);
   border-radius: var(--r);
@@ -4284,4 +4231,58 @@ button.ak-sys-row:hover {
 .ak-about-facts svg {
   display: inline;
   vertical-align: -2px;
+}
+
+/* ---------------- Navigation: settings menu, Concepts links ---------------- */
+.ak-menu-wrap {
+  position: relative;
+}
+.ak-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: 280px;
+  padding: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border: var(--b) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh-lg);
+  z-index: 60;
+}
+.ak-menu button {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: calc(var(--r) - 4px);
+  text-align: left;
+  font-size: 13px;
+}
+.ak-menu button > svg {
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.ak-menu button > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ak-menu button .ak-muted {
+  font-size: 11.5px;
+}
+.ak-menu button:hover,
+.ak-menu button:focus-visible {
+  background: color-mix(in oklch, var(--accent) 15%, var(--surface));
+}
+.ak-dsa-open {
+  margin-top: 8px;
+  width: 100%;
+  justify-content: center;
+  font-size: 12.5px;
+}
+.ak-crumbs .ak-tool {
+  margin-left: 8px;
 }

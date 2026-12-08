@@ -15,13 +15,13 @@ import {
   RefreshCw,
   Route,
   Search,
+  Settings,
   Sparkles,
   Sun,
   TriangleAlert,
-  Wrench,
 } from "lucide-react";
-import { motion } from "motion/react";
-import { useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { copyDigest, exportJson, isTauri } from "../lib/backend";
 import { appProfile } from "../lib/profile";
 import { TIER_COLOR } from "../lib/theme";
@@ -33,7 +33,7 @@ import { requestUpdateCheck } from "./UpdatePopup";
 function crumb(f: Focus, label: (id: string) => string): { text: string; color?: string } {
   switch (f.level) {
     case "system":
-      return { text: "System" };
+      return { text: "Whole app" };
     case "tier":
       return { text: f.tier, color: TIER_COLOR[f.tier] };
     case "cluster":
@@ -81,6 +81,93 @@ export function ThemeSwitch() {
   );
 }
 
+/** One gear for everything that is about the app or this computer, not the project. */
+function SettingsMenu() {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const go = useStore((s) => s.go);
+  useEffect(() => {
+    if (!open) return;
+    const off = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", off);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("pointerdown", off);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  const items: { icon: React.ReactNode; label: string; hint: string; run: () => void }[] = [
+    {
+      icon: <Sparkles size={15} strokeWidth={2.4} />,
+      label: "Local AI models",
+      hint: "Pick, download or link the models that explain your code",
+      run: () => useStore.setState({ setupOpen: true }),
+    },
+    {
+      icon: <Laptop size={15} strokeWidth={2.4} />,
+      label: "Know your computer",
+      hint: "CPU, memory, and which models fit on this machine",
+      run: () => {
+        const r = ref.current?.getBoundingClientRect();
+        go({ x: r?.x ?? 800, y: r?.y ?? 0 }, "tab", () => useStore.getState().setView("about"));
+      },
+    },
+    {
+      icon: <RefreshCw size={15} strokeWidth={2.4} />,
+      label: "Check for updates",
+      hint: "Look for a newer FolderKnower release",
+      run: requestUpdateCheck,
+    },
+  ];
+  return (
+    <div className="ak-menu-wrap" ref={ref}>
+      <button
+        type="button"
+        className={`ak-tool ${open ? "on" : ""}`}
+        title="Settings"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+      >
+        <Settings size={15} strokeWidth={2.4} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            role="menu"
+            className="ak-menu"
+            initial={{ opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.14 }}
+          >
+            {items.map((it) => (
+              <button
+                key={it.label}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  setOpen(false);
+                  it.run();
+                }}
+              >
+                {it.icon}
+                <span>
+                  <b>{it.label}</b>
+                  <span className="ak-muted">{it.hint}</span>
+                </span>
+              </button>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
 export function TopBar() {
   const ix = useStore((s) => s.ix);
   const [copied, setCopied] = useState(false);
@@ -94,8 +181,6 @@ export function TopBar() {
   const workflowOpen = useStore((s) => s.workflowOpen);
   const openWorkflow = useStore((s) => s.openWorkflow);
   const closeWorkflow = useStore((s) => s.closeWorkflow);
-  const toolsOpen = useStore((s) => s.toolsOpen);
-  const toggleTools = useStore((s) => s.toggleTools);
   const toggleHealth = useStore((s) => s.toggleHealth);
   const healthOpen = useStore((s) => s.healthOpen);
   const health = useStore((s) => s.ix?.g.health);
@@ -104,7 +189,7 @@ export function TopBar() {
   const top = stack[stack.length - 1];
   const profile = appProfile(ix);
   const views: { k: View; label: string; icon: React.ReactNode }[] = [
-    { k: "system", label: "System", icon: <Container size={15} strokeWidth={2.4} /> },
+    { k: "system", label: "Diagrams", icon: <Container size={15} strokeWidth={2.4} /> },
     { k: "architecture", label: "Code map", icon: <Network size={15} strokeWidth={2.4} /> },
     ...((ix.g.insights?.packages?.length ?? 0) > 1
       ? [
@@ -129,11 +214,10 @@ export function TopBar() {
       icon: <Brain size={15} strokeWidth={2.4} />,
     },
     { k: "live", label: "Live", icon: <Activity size={15} strokeWidth={2.4} /> },
-    { k: "about", label: "Your computer", icon: <Laptop size={15} strokeWidth={2.4} /> },
   ];
   const switchView = (k: View, el: Element) => {
     if (k === view) return;
-    go(originOf(el), "tab", () => useStore.setState({ view: k }));
+    go(originOf(el), "tab", () => useStore.getState().setView(k));
   };
   const back = (i: number) => {
     if (i === stack.length - 1) return;
@@ -191,6 +275,20 @@ export function TopBar() {
           <span className="ak-level" title="Zoom level">
             {LEVEL_NAMES[stack.length - 1]}
           </span>
+          <button
+            type="button"
+            className={`ak-tool ak-tool-label ${workflowOpen ? "on" : ""}`}
+            title="Workflow: the clean path through the code at this zoom level"
+            aria-pressed={workflowOpen}
+            onClick={() =>
+              workflowOpen
+                ? closeWorkflow()
+                : openWorkflow(top.level === "function" ? top.fnId : null)
+            }
+          >
+            <Route size={15} strokeWidth={2.4} />
+            Workflow
+          </button>
         </nav>
       )}
       <div className="ml-auto flex items-center gap-2">
@@ -204,34 +302,6 @@ export function TopBar() {
           >
             <TriangleAlert size={15} strokeWidth={2.4} />
             {health.issues.length} problem{health.issues.length === 1 ? "" : "s"}
-          </button>
-        )}
-        <button
-          type="button"
-          className={`ak-tool ak-tool-label ${toolsOpen ? "on" : ""}`}
-          aria-pressed={toolsOpen}
-          onClick={toggleTools}
-          title="DSA tools: structures in your code, hidden in your tools, and real-life problems"
-        >
-          <Wrench size={15} strokeWidth={2.4} />
-          DSA tools
-        </button>
-        {view !== "live" && view !== "about" && view !== "system" && (
-          <button
-            type="button"
-            className={`ak-tool ak-tool-label ${workflowOpen ? "on" : ""}`}
-            title="Workflow: the clean path through the code at this zoom level"
-            aria-pressed={workflowOpen}
-            onClick={() =>
-              workflowOpen
-                ? closeWorkflow()
-                : openWorkflow(
-                    view === "architecture" && top.level === "function" ? top.fnId : null,
-                  )
-            }
-          >
-            <Route size={15} strokeWidth={2.4} />
-            Workflow
           </button>
         )}
         <button
@@ -255,14 +325,7 @@ export function TopBar() {
         >
           <MousePointer2 size={15} strokeWidth={2.4} />
         </button>
-        <button
-          type="button"
-          className="ak-tool"
-          title="Settings: local AI models"
-          onClick={() => useStore.setState({ setupOpen: true })}
-        >
-          <Sparkles size={15} strokeWidth={2.4} />
-        </button>
+        <SettingsMenu />
         {isTauri && (
           <button
             type="button"
@@ -290,14 +353,6 @@ export function TopBar() {
           onClick={() => void exportJson(ix.g)}
         >
           <Download size={15} strokeWidth={2.4} />
-        </button>
-        <button
-          type="button"
-          className="ak-tool"
-          title="Check for updates"
-          onClick={requestUpdateCheck}
-        >
-          <RefreshCw size={15} strokeWidth={2.4} />
         </button>
         <ThemeSwitch />
       </div>
