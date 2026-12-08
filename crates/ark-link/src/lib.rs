@@ -512,6 +512,8 @@ pub fn link(files: &[ParsedFile], inputs: &LinkInputs) -> Linked {
         }
     }
 
+    resolve_prop_callbacks(&mut out.ui_elements);
+
     // HTTP client call -> route
     let route_segs: Vec<(Vec<String>, &RouteNode)> = out
         .routes
@@ -647,3 +649,45 @@ fn match_score(url: &[String], route: &[String]) -> u8 {
 
 #[cfg(test)]
 mod tests;
+
+/// `<ComposeFooter onClose={onClose} />` inside a component whose parent renders
+/// `<ComposePanel onClose={() => setCompose(null)} />`: the inner button does what the
+/// parent passed in. Elements whose callback came in as a prop take the handler or action
+/// of the first usage that supplies it.
+fn resolve_prop_callbacks(ui: &mut [UiElement]) {
+    for _ in 0..4 {
+        let mut supplied: BTreeMap<(String, String), (Option<String>, Option<String>)> =
+            BTreeMap::new();
+        for u in ui.iter() {
+            let (Some(event), true) = (
+                &u.event,
+                u.tag.starts_with(|c: char| c.is_ascii_uppercase()),
+            ) else {
+                continue;
+            };
+            if u.handler.is_some() || u.action.as_deref().is_some_and(|a| !a.starts_with("prop:")) {
+                supplied
+                    .entry((u.tag.clone(), event.clone()))
+                    .or_insert((u.handler.clone(), u.action.clone()));
+            }
+        }
+        let mut changed = false;
+        for u in ui.iter_mut() {
+            let Some(prop) = u.action.as_deref().and_then(|a| a.strip_prefix("prop:")) else {
+                continue;
+            };
+            let Some(comp) = u.component.as_deref() else {
+                continue;
+            };
+            let name = comp.rsplit(['#', '.']).next().unwrap_or(comp);
+            if let Some((h, a)) = supplied.get(&(name.to_owned(), prop.to_owned())).cloned() {
+                u.handler = h;
+                u.action = a;
+                changed = true;
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+}

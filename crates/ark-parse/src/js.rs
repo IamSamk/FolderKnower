@@ -784,6 +784,7 @@ impl X<'_, '_> {
         let mut event = None;
         let mut handler = None;
         let mut action = None;
+        let mut callbacks = Vec::new();
         let mut label_attr = None;
         let mut href = None;
         let mut type_attr = None;
@@ -800,9 +801,11 @@ impl X<'_, '_> {
                 && name.starts_with("on")
                 && name[2..].starts_with(|c: char| c.is_ascii_uppercase())
             {
+                let (h, a) = value.map_or((None, None), |v| self.handler_of(v));
+                callbacks.push((name.clone(), h.clone(), a.clone()));
                 if event.is_none() {
                     event = Some(name);
-                    (handler, action) = value.map_or((None, None), |v| self.handler_of(v));
+                    (handler, action) = (h, a);
                 }
             } else if matches!(name.as_str(), "href" | "to") && href.is_none() {
                 href = value.map(|v| {
@@ -887,6 +890,7 @@ impl X<'_, '_> {
             event,
             handler,
             action,
+            callbacks,
             line: line(node),
             column: node.start_position().column as u32,
             in_fn: self.cur_fn(),
@@ -928,7 +932,11 @@ impl X<'_, '_> {
                 };
                 let mut calls = Vec::new();
                 collect_calls(body, self.src, &mut calls);
-                self.pick_call(&calls)
+                match self.pick_call(&calls) {
+                    // Logic written inline (or an intentional no-op): not a missing handler.
+                    (None, None) => (None, Some("inline".to_owned())),
+                    r => r,
+                }
             }
             _ => (None, None),
         }

@@ -169,6 +169,8 @@ pub struct UiFact {
     pub handler: Option<String>,
     /// Non-function behaviour: `navigate:<href>`, `state:<setter>`, `prop:<name>`.
     pub action: Option<String>,
+    /// Every `on*` attribute: (name, handler, action). Components take several callbacks.
+    pub callbacks: Vec<(String, Option<String>, Option<String>)>,
     pub line: u32,
     pub column: u32,
     pub in_fn: Option<String>,
