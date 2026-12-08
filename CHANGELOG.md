@@ -16,6 +16,12 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 - Agent skill for the MCP server: `docs/integrations/agent-skill/SKILL.md`.
 - `.fknow/` folders are ignored by the scanner.
 
+- Explain answers show how they were made: a scorecard (sentences checked against the graph, what was removed and why, average certainty, tokens/s), a certainty bar per sentence from token probabilities, and a check per sentence that lists any code name the facts do not contain or any call no edge shows.
+- "How this answer was made" trace: every look, who chose it (the app, Laya or the narrator), how sure it was, and how many facts it added.
+- New looks for the local model: which web routes reach a handler, which screen elements trigger it, and a name search seeded from the question.
+- When Laya is installed it chooses the looks, with calibrated odds.
+- A rolling tally of how the local model has done over the last 50 answers.
+- Model calls turn off llama.cpp prompt-cache reuse so the same facts give the same answer.
 - System view can be panned (scroll or drag) and zoomed (Ctrl + scroll, pinch, or the +/- buttons) on every OS; it also re-measures after switching back from Flow or Memory.
 - "Will a model fit on this computer?" moved out of Live into a new "Your computer" tab; Live only follows your project's own processes.
 - The tab after Data adapts to the app: "How the AI works" when an AI system is found, "Code insights" otherwise, with a bar naming the app kind. UI map and Data tabs hide when there is no screen or no data model.
