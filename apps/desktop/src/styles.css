@@ -525,6 +525,11 @@ a {
   background-image: radial-gradient(var(--paper-dot) 1.3px, transparent 1.3px);
   background-size: 24px 24px;
 }
+/* One layer of dots only: a canvas that draws its own (they pan with it) replaces the
+   static ones, so two grids are never stacked and never drift against each other. */
+.ak-scene:has(.react-flow) {
+  background-image: none;
+}
 .ak-scene .ak-scene {
   background-image: none;
 }
@@ -3006,8 +3011,6 @@ a {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background-image: radial-gradient(var(--paper-dot) 1px, transparent 1px);
-  background-size: 22px 22px;
 }
 .ak-sys-vp {
   cursor: grab;

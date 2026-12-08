@@ -246,7 +246,7 @@ function Inner({ built, onOpen, onNavigate }: Props) {
         <Background
           variant={BackgroundVariant.Dots}
           gap={24}
-          size={1.6}
+          size={1.5}
           color={dark ? "oklch(36.0% 0.070 286)" : "oklch(83.0% 0.027 279)"}
         />
         <ZoomBar />
