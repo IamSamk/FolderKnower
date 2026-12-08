@@ -832,8 +832,9 @@ impl Ctx<'_> {
 /// Test functions run under the test runner, not when the project runs.
 fn is_test_fn(f: &ark_parse::FnFact) -> bool {
     f.name.starts_with("test_")
-        || f.qualname.starts_with("tests::")
-        || f.qualname.contains("::tests::")
+        || f.qualname
+            .split("::")
+            .any(|seg| seg == "tests" || seg.ends_with("_tests"))
         || f.decorators.iter().any(|d| {
             let d = d.replace(' ', "");
             d.contains("#[test]") || d.contains("::test]") || d.contains("pytest.")
@@ -1504,6 +1505,45 @@ pub fn build(
         let py = lang == Some(Language::Python);
         let rust = lang == Some(Language::Rust);
         let all: Vec<&CallFact> = calls(f).collect();
+        // Lines of calls inside functions that create or write files.
+        let writes = |c: &CallFact| {
+            matches!(
+                c.callee.as_str(),
+                "create_dir_all"
+                    | "create_dir"
+                    | "write"
+                    | "create"
+                    | "makedirs"
+                    | "mkdir"
+                    | "mkdirSync"
+                    | "writeFile"
+                    | "writeFileSync"
+                    | "to_csv"
+                    | "save"
+                    | "dump"
+                    | "copy"
+                    | "WriteFile"
+                    | "MkdirAll"
+                    | "Create"
+                    | "persist"
+            )
+        };
+        let writers: BTreeSet<u32> = f
+            .facts
+            .functions
+            .iter()
+            .filter(|x| !is_test_fn(x) && x.calls.iter().any(writes))
+            .flat_map(|x| x.calls.iter().map(|c| c.line))
+            .chain(
+                f.facts
+                    .top_calls
+                    .iter()
+                    .any(writes)
+                    .then(|| f.facts.top_calls.iter().map(|c| c.line))
+                    .into_iter()
+                    .flatten(),
+            )
+            .collect();
         let deletes = all.iter().any(|x| {
             matches!(
                 x.callee.as_str(),
@@ -1686,10 +1726,16 @@ pub fn build(
                     _,
                 ) => Some(true),
                 ("mkdtemp" | "mkstemp", _) => Some(false),
+                ("MkdirTemp" | "CreateTemp", "os") => Some(false),
+                // Only asks where the temp folder is: counts when the same function writes.
                 ("gettempdir", _)
                 | ("tmpdir", _)
-                | ("TempDir" | "MkdirTemp" | "CreateTemp", "os") => Some(false),
-                ("temp_dir", "env" | "std::env") => Some(false),
+                | ("TempDir", "os")
+                | ("temp_dir", "env" | "std::env")
+                    if writers.contains(&call.line) =>
+                {
+                    Some(false)
+                }
                 ("tempdir" | "tempfile" | "new", _)
                     if rust
                         && (r.is_empty()
@@ -2224,12 +2270,34 @@ pub fn build(
         c.store(
             &holder,
             m.what.clone(),
-            S::Database,
-            vec![p("any", format!("inside {}", m.holder_name))],
+            if low.contains("model") {
+                S::Models
+            } else {
+                S::Database
+            },
+            vec![p(
+                "any",
+                m.proof
+                    .iter()
+                    .find_map(|x| x.strip_prefix("volume "))
+                    .and_then(|v| v.split_once(':'))
+                    .map(|(vol, at)| {
+                        if vol.starts_with('.') || vol.starts_with('/') {
+                            format!("<project>/{}", vol.trim_start_matches("./"))
+                        } else {
+                            format!("Docker volume \"{vol}\", at {at} in {}", m.holder_name)
+                        }
+                    })
+                    .unwrap_or_else(|| format!("inside {}", m.holder_name)),
+            )],
             true,
             m.lifetime,
             m.bound.clone(),
-            "Kept on the volume or folder until it is removed.",
+            if m.bound.is_none() {
+                "Grows with what is stored; nothing caps it. Kept until the volume or folder is deleted (`docker compose down -v` removes volumes)."
+            } else {
+                "Kept until the volume or folder is deleted; the bound above caps it."
+            },
             None,
             m.bound.is_none(),
             m.proof.clone(),
