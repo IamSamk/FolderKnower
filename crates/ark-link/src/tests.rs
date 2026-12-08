@@ -174,3 +174,100 @@ fn macro_routes_compose_through_sub_mounts() {
     assert!(got.contains(&"POST /indexes".to_owned()), "{got:?}");
     assert!(got.contains(&"GET /indexes/{uid}".to_owned()), "{got:?}");
 }
+
+/// A Next.js app shaped like a campus-club product: links wrapping buttons, state setters,
+/// a submit button, `useCallback` handlers and callbacks forwarded through child components.
+#[test]
+fn nextjs_ui_elements_are_explained_not_unresolved() {
+    let files = vec![
+        pf(
+            "web/src/lib/api.ts",
+            "export async function apiFetch(p) { return fetch(`/api${p}`); }\n",
+        ),
+        pf(
+            "web/src/app/club/page.tsx",
+            r#"import Link from "next/link";
+import { useCallback, useState } from "react";
+import { apiFetch } from "../../lib/api";
+
+function Footer({ onClose, onSubmit }) {
+  return (
+    <div>
+      <button onClick={onSubmit}>Save</button>
+      <button onClick={onClose}>Cancel</button>
+    </div>
+  );
+}
+
+function Panel({ onClose }) {
+  const [title, setTitle] = useState("");
+  async function submit() { await apiFetch("/posts"); onClose(); }
+  return (
+    <form onSubmit={submit}>
+      <input onChange={(e) => setTitle(e.target.value)} />
+      <Footer onClose={onClose} onSubmit={submit} />
+      <button type="submit">Post</button>
+    </form>
+  );
+}
+
+export default function ClubPage() {
+  const [open, setOpen] = useState(false);
+  const refresh = useCallback(() => { apiFetch("/posts"); }, []);
+  return (
+    <main>
+      <Link href="/feed"><button>Back to feed</button></Link>
+      <button onClick={() => setOpen(true)}>New post</button>
+      <button onClick={(e) => { e.preventDefault(); refresh(); }}>Reload</button>
+      <details onToggle={(ev) => { apiFetch(`/x/${ev.type}`).then(setOpen).catch(() => setOpen(false)); }} />
+      {open && <Panel onClose={() => setOpen(false)} />}
+    </main>
+  );
+}
+"#,
+        ),
+    ];
+    let l = link(&files, &LinkInputs::default());
+    let find = |tag: &str, label: Option<&str>| {
+        l.ui_elements
+            .iter()
+            .find(|u| u.tag == tag && u.label.as_deref() == label)
+            .unwrap_or_else(|| panic!("{tag} {label:?}"))
+    };
+    let back = find("button", Some("Back to feed"));
+    assert_eq!(back.action.as_deref(), Some("navigate:/feed"));
+    assert_eq!(
+        find("button", Some("New post")).action.as_deref(),
+        Some("state:setOpen")
+    );
+    assert_eq!(
+        find("button", Some("Reload")).handler.as_deref(),
+        Some("fn:web/src/app/club/page.tsx#refresh")
+    );
+    // The submit button runs the form's handler.
+    assert_eq!(
+        find("button", Some("Post")).handler.as_deref(),
+        Some("fn:web/src/app/club/page.tsx#submit")
+    );
+    // Callbacks forwarded through two components end at what the page passed in.
+    assert_eq!(
+        find("button", Some("Save")).handler.as_deref(),
+        Some("fn:web/src/app/club/page.tsx#submit")
+    );
+    assert_eq!(
+        find("button", Some("Cancel")).action.as_deref(),
+        Some("state:setOpen")
+    );
+    let details = l.ui_elements.iter().find(|u| u.tag == "details").unwrap();
+    assert_eq!(
+        details.handler.as_deref(),
+        Some("fn:web/src/lib/api.ts#apiFetch")
+    );
+    let bare: Vec<_> = l
+        .ui_elements
+        .iter()
+        .filter(|u| u.handler.is_none() && u.action.is_none())
+        .map(|u| (&u.tag, &u.label))
+        .collect();
+    assert!(bare.is_empty(), "{bare:?}");
+}
