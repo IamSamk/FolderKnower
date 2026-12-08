@@ -14,6 +14,16 @@ struct X<'a, 'f> {
     fn_stack: Vec<usize>,
     class_stack: Vec<String>,
     exported: std::collections::BTreeSet<String>,
+    /// Enclosing JSX elements that decide what their children do (links, forms).
+    jsx_ctx: Vec<JsxCtx>,
+}
+
+#[derive(Default)]
+struct JsxCtx {
+    /// `href`/`to` of an enclosing link: a button inside it navigates.
+    href: Option<String>,
+    /// `<form onSubmit>`: handler, action. A submit button inside it runs this.
+    form: Option<(Option<String>, Option<String>)>,
 }
 
 pub fn extract(lang: Language, root: Node, src: &[u8], _path: &str, facts: &mut FileFacts) {
@@ -24,6 +34,7 @@ pub fn extract(lang: Language, root: Node, src: &[u8], _path: &str, facts: &mut 
         fn_stack: Vec::new(),
         class_stack: Vec::new(),
         exported: Default::default(),
+        jsx_ctx: Vec::new(),
     };
     x.visit(root);
     let exported = std::mem::take(&mut x.exported);
@@ -77,7 +88,17 @@ impl X<'_, '_> {
                 self.trpc_router(node);
             }
             "call_expression" => self.call(node),
-            "jsx_element" | "jsx_self_closing_element" => self.jsx(node),
+            "jsx_element" | "jsx_self_closing_element" => {
+                let ctx = self.jsx(node);
+                if node.kind() == "jsx_element" {
+                    self.jsx_ctx.push(ctx);
+                    for c in named_children(node) {
+                        self.visit(c);
+                    }
+                    self.jsx_ctx.pop();
+                    return;
+                }
+            }
             "string" => self.verb_check(node),
             _ => {}
         }
@@ -720,7 +741,7 @@ impl X<'_, '_> {
         None
     }
 
-    fn jsx(&mut self, node: Node) {
+    fn jsx(&mut self, node: Node) -> JsxCtx {
         if let Some(&i) = self.fn_stack.last() {
             let f = &mut self.facts.functions[i];
             if f.name
@@ -736,9 +757,11 @@ impl X<'_, '_> {
         } else {
             Some(node)
         };
-        let Some(open) = open else { return };
+        let Some(open) = open else {
+            return JsxCtx::default();
+        };
         let Some(tag_node) = open.child_by_field_name("name") else {
-            return;
+            return JsxCtx::default();
         };
         let tag = self.t(tag_node).to_owned();
         // Rendering a component is a dependency on it: <TodoList /> -> TodoList.
@@ -762,6 +785,8 @@ impl X<'_, '_> {
         let mut handler = None;
         let mut action = None;
         let mut label_attr = None;
+        let mut href = None;
+        let mut type_attr = None;
         for a in named_children(open) {
             if a.kind() != "jsx_attribute" {
                 continue;
@@ -779,6 +804,13 @@ impl X<'_, '_> {
                     event = Some(name);
                     (handler, action) = value.map_or((None, None), |v| self.handler_of(v));
                 }
+            } else if matches!(name.as_str(), "href" | "to") && href.is_none() {
+                href = value.map(|v| clip(self.t(v).trim_matches(['{', '}', '"', '\'', '`']), 60));
+                if label_attr.is_none() {
+                    label_attr = value.and_then(|v| unquote(self.t(v)));
+                }
+            } else if name == "type" {
+                type_attr = value.and_then(|v| unquote(self.t(v)));
             } else if matches!(
                 name.as_str(),
                 "aria-label"
@@ -794,12 +826,38 @@ impl X<'_, '_> {
                 label_attr = value.and_then(|v| unquote(self.t(v)));
             }
         }
+        let ctx = JsxCtx {
+            href: if matches!(tag.as_str(), "a" | "Link") {
+                href.clone()
+            } else {
+                None
+            },
+            form: (tag == "form" && event.as_deref() == Some("onSubmit"))
+                .then(|| (handler.clone(), action.clone())),
+        };
+        if action.is_none() && handler.is_none() {
+            if let Some(h) = &ctx.href {
+                action = Some(format!("navigate:{h}"));
+            } else if event.is_none() && matches!(tag.as_str(), "button" | "Button" | "input") {
+                // Inherit from the closest link or form this element sits in.
+                if let Some(h) = self.jsx_ctx.iter().rev().find_map(|c| c.href.as_ref()) {
+                    action = Some(format!("navigate:{h}"));
+                } else if type_attr.as_deref() != Some("button")
+                    && (tag != "input" || type_attr.as_deref() == Some("submit"))
+                    && let Some((fh, fa)) = self.jsx_ctx.iter().rev().find_map(|c| c.form.clone())
+                {
+                    event = Some("onSubmit".to_owned());
+                    handler = fh;
+                    action = fa.or_else(|| Some("submit".to_owned()));
+                }
+            }
+        }
         let interactive = matches!(
             tag.as_str(),
             "button" | "a" | "form" | "input" | "select" | "textarea" | "Link" | "Button"
         );
-        if event.is_none() && !interactive {
-            return;
+        if event.is_none() && action.is_none() && !interactive {
+            return ctx;
         }
         let label = if node.kind() == "jsx_element" {
             let t: Vec<String> = named_children(node)
@@ -826,6 +884,7 @@ impl X<'_, '_> {
             column: node.start_position().column as u32,
             in_fn: self.cur_fn(),
         });
+        ctx
     }
 
     /// `{handleAdd}` -> `handleAdd`; `{() => save(id)}` -> `save`. Calls that are only

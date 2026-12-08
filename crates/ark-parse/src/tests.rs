@@ -535,3 +535,39 @@ export function Panel({ onClose }) {
     assert_eq!(u[3].action.as_deref(), Some("navigate:/feed"));
     assert_eq!(u[4].action.as_deref(), Some("prop:onClose"));
 }
+
+#[test]
+fn jsx_links_and_submit_buttons_inherit_behaviour() {
+    let src = r#"
+export function Page() {
+  const save = () => post("/api/x");
+  return (
+    <main>
+      <Link href="/feed"><button>Go</button></Link>
+      <a href={`/club/${id}`}>Club</a>
+      <form onSubmit={save}>
+        <input onChange={(e) => setName(e.target.value)} />
+        <button type="submit">Save</button>
+        <button type="button">Nothing</button>
+      </form>
+    </main>
+  );
+}
+"#;
+    let f = parse_file(Language::Tsx, "web/Page.tsx", src);
+    let by = |tag: &str, label: &str| {
+        f.ui_elements
+            .iter()
+            .find(|u| u.tag == tag && u.label.as_deref() == Some(label))
+            .unwrap_or_else(|| panic!("{tag} {label}"))
+    };
+    assert_eq!(by("button", "Go").action.as_deref(), Some("navigate:/feed"));
+    assert_eq!(
+        by("a", "Club").action.as_deref(),
+        Some("navigate:/club/${id}")
+    );
+    let save_btn = by("button", "Save");
+    assert_eq!(save_btn.handler.as_deref(), Some("save"));
+    assert_eq!(save_btn.event.as_deref(), Some("onSubmit"));
+    assert_eq!(by("button", "Nothing").action, None);
+}
