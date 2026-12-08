@@ -111,6 +111,23 @@ fn export_json(path: String, graph: SystemArchitectureGraph) -> Result<(), Strin
     std::fs::write(path, json).map_err(|e| e.to_string())
 }
 
+/// Open a documentation link in the default browser. Only plain https links are accepted.
+#[tauri::command]
+fn open_url(url: String) -> Result<(), String> {
+    if !url.starts_with("https://") || url.chars().any(|c| c.is_whitespace() || c.is_control()) {
+        return Err("only https links can be opened".into());
+    }
+    #[cfg(target_os = "windows")]
+    let status = std::process::Command::new("rundll32")
+        .args(["url.dll,FileProtocolHandler", &url])
+        .status();
+    #[cfg(target_os = "macos")]
+    let status = std::process::Command::new("open").arg(&url).status();
+    #[cfg(all(unix, not(target_os = "macos")))]
+    let status = std::process::Command::new("xdg-open").arg(&url).status();
+    status.map(|_| ()).map_err(|e| e.to_string())
+}
+
 /// Markdown digest of the graph for the clipboard.
 #[tauri::command]
 fn export_markdown(graph: SystemArchitectureGraph) -> String {
@@ -206,6 +223,7 @@ pub fn run() {
             read_source,
             ontology_catalog,
             export_json,
+            open_url,
             export_markdown,
             check_update,
             install_update,

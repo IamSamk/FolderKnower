@@ -471,3 +471,10 @@ export async function aiDecide(
   });
   return r.answers.q;
 }
+
+/** Open a documentation link: the system browser in the desktop app, a new tab on the web. */
+export async function openExternal(url: string): Promise<void> {
+  if (!/^https:\/\//.test(url)) return;
+  if (checkIsTauri()) await invoke("open_url", { url });
+  else window.open(url, "_blank", "noopener,noreferrer");
+}

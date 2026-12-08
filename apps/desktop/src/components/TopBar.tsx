@@ -3,6 +3,7 @@ import {
   Boxes,
   Brain,
   Check,
+  X,
   ClipboardCopy,
   Container,
   Database,
@@ -171,6 +172,7 @@ function SettingsMenu() {
 export function TopBar() {
   const ix = useStore((s) => s.ix);
   const [copied, setCopied] = useState(false);
+  const [saved, setSaved] = useState<"ok" | "err" | null>(null);
   const view = useStore((s) => s.view);
   const stack = useStore((s) => s.stack);
   const inspect = useStore((s) => s.inspect);
@@ -349,10 +351,27 @@ export function TopBar() {
         <button
           type="button"
           className="ak-tool"
-          title="Export architecture.json"
-          onClick={() => void exportJson(ix.g)}
+          title={
+            saved === "ok"
+              ? "Saved"
+              : saved === "err"
+                ? "Could not save the file"
+                : "Download architecture.json"
+          }
+          onClick={() => {
+            exportJson(ix.g)
+              .then((path) => path && setSaved("ok"))
+              .catch(() => setSaved("err"))
+              .finally(() => window.setTimeout(() => setSaved(null), 2000));
+          }}
         >
-          <Download size={15} strokeWidth={2.4} />
+          {saved === "ok" ? (
+            <Check size={15} strokeWidth={2.4} />
+          ) : saved === "err" ? (
+            <X size={15} strokeWidth={2.4} />
+          ) : (
+            <Download size={15} strokeWidth={2.4} />
+          )}
         </button>
         <ThemeSwitch />
       </div>
