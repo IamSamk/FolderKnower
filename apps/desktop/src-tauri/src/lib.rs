@@ -2,6 +2,7 @@
 //! catalogue and the optional local-model layer to the UI.
 
 mod ai;
+mod footprint;
 mod preview;
 mod run;
 mod slm;
@@ -256,6 +257,7 @@ pub fn run() {
             preview::preview_clear,
             preview::preview_capture,
             preview::inspect_open,
+            footprint::footprint_measure,
         ])
         .build(tauri::generate_context!())
         .expect("error while building FolderKnower");
