@@ -1380,6 +1380,7 @@ dependencies = [
  "ark-ontology",
  "ark-preview",
  "ark-telemetry",
+ "ark-xai",
  "flate2",
  "listeners",
  "serde",
