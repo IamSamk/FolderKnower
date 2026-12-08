@@ -487,6 +487,7 @@ pub fn link(files: &[ParsedFile], inputs: &LinkInputs) -> Linked {
     out.routes.dedup_by(|a, b| a.id == b.id);
 
     // UI elements
+    let mut usages: Vec<CallbackUse> = Vec::new();
     for (i, f) in files.iter().enumerate() {
         let path = f.scan.path.as_str();
         for u in &f.facts.ui_elements {
@@ -498,6 +499,24 @@ pub fn link(files: &[ParsedFile], inputs: &LinkInputs) -> Linked {
                 };
                 idx.resolve_call(i, recv, name, None).map(|e| e.target)
             });
+            if u.tag.starts_with(|c: char| c.is_ascii_uppercase()) {
+                for (name, h, a) in &u.callbacks {
+                    let resolved = h.as_deref().and_then(|h| {
+                        let (recv, n) = match h.rsplit_once('.') {
+                            Some((a, b)) => (Some(a), b),
+                            None => (None, h),
+                        };
+                        idx.resolve_call(i, recv, n, None).map(|e| e.target)
+                    });
+                    usages.push(CallbackUse {
+                        tag: u.tag.clone(),
+                        name: name.clone(),
+                        component: component.clone(),
+                        handler: resolved,
+                        action: a.clone(),
+                    });
+                }
+            }
             out.ui_elements.push(UiElement {
                 id: format!("ui:{path}:{}:{}", u.line, u.column),
                 tag: u.tag.clone(),
@@ -512,7 +531,7 @@ pub fn link(files: &[ParsedFile], inputs: &LinkInputs) -> Linked {
         }
     }
 
-    resolve_prop_callbacks(&mut out.ui_elements);
+    resolve_prop_callbacks(&mut out.ui_elements, usages);
 
     // HTTP client call -> route
     let route_segs: Vec<(Vec<String>, &RouteNode)> = out
@@ -652,42 +671,53 @@ mod tests;
 
 /// `<ComposeFooter onClose={onClose} />` inside a component whose parent renders
 /// `<ComposePanel onClose={() => setCompose(null)} />`: the inner button does what the
-/// parent passed in. Elements whose callback came in as a prop take the handler or action
-/// of the first usage that supplies it.
-fn resolve_prop_callbacks(ui: &mut [UiElement]) {
-    for _ in 0..4 {
+/// parent passed in. Callbacks that arrive as props take the handler or action of the first
+/// usage of that component that supplies one, through as many forwarding layers as needed.
+fn resolve_prop_callbacks(ui: &mut [UiElement], mut usages: Vec<CallbackUse>) {
+    for _ in 0..6 {
         let mut supplied: BTreeMap<(String, String), (Option<String>, Option<String>)> =
             BTreeMap::new();
-        for u in ui.iter() {
-            let (Some(event), true) = (
-                &u.event,
-                u.tag.starts_with(|c: char| c.is_ascii_uppercase()),
-            ) else {
-                continue;
-            };
-            if u.handler.is_some() || u.action.as_deref().is_some_and(|a| !a.starts_with("prop:")) {
+        for c in &usages {
+            if c.handler.is_some() || c.action.as_deref().is_some_and(|a| !a.starts_with("prop:")) {
                 supplied
-                    .entry((u.tag.clone(), event.clone()))
-                    .or_insert((u.handler.clone(), u.action.clone()));
+                    .entry((c.tag.clone(), c.name.clone()))
+                    .or_insert((c.handler.clone(), c.action.clone()));
             }
         }
         let mut changed = false;
-        for u in ui.iter_mut() {
-            let Some(prop) = u.action.as_deref().and_then(|a| a.strip_prefix("prop:")) else {
-                continue;
+        let mut take = |component: &Option<String>,
+                        handler: &mut Option<String>,
+                        action: &mut Option<String>| {
+            let Some(prop) = action.as_deref().and_then(|a| a.strip_prefix("prop:")) else {
+                return;
             };
-            let Some(comp) = u.component.as_deref() else {
-                continue;
+            let Some(comp) = component.as_deref() else {
+                return;
             };
             let name = comp.rsplit(['#', '.']).next().unwrap_or(comp);
             if let Some((h, a)) = supplied.get(&(name.to_owned(), prop.to_owned())).cloned() {
-                u.handler = h;
-                u.action = a;
+                *handler = h;
+                *action = a;
                 changed = true;
             }
+        };
+        for u in ui.iter_mut() {
+            take(&u.component, &mut u.handler, &mut u.action);
+        }
+        for c in &mut usages {
+            take(&c.component, &mut c.handler, &mut c.action);
         }
         if !changed {
             break;
         }
     }
+}
+
+/// One `on*` attribute of a rendered element, resolved: what a component's caller passes in.
+struct CallbackUse {
+    tag: String,
+    name: String,
+    component: Option<String>,
+    handler: Option<String>,
+    action: Option<String>,
 }

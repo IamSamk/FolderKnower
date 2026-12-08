@@ -1513,7 +1513,8 @@
       "fileId": "file:frontend/src/App.jsx",
       "line": 13,
       "component": "fn:frontend/src/App.jsx#App",
-      "event": "onChange"
+      "event": "onChange",
+      "action": "state:setQ"
     },
     {
       "id": "ui:frontend/src/App.jsx:14:6",

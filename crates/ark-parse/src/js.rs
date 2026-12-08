@@ -161,6 +161,23 @@ impl X<'_, '_> {
             }
             // `export default function () {}` / `export default () => ...`
             "export_statement" => Some("default".to_owned()),
+            // `const go = useCallback((i) => ..., [])`: the wrapper keeps the function's name.
+            "arguments" => {
+                let call = parent.parent()?;
+                let callee = call.child_by_field_name("function").map(|f| self.t(f))?;
+                if !matches!(
+                    callee.rsplit('.').next().unwrap_or(callee),
+                    "useCallback" | "memo" | "forwardRef" | "useEvent" | "useEffectEvent"
+                ) {
+                    return None;
+                }
+                let decl = call
+                    .parent()
+                    .filter(|p| p.kind() == "variable_declarator")?;
+                decl.child_by_field_name("name")
+                    .filter(|n| n.kind() == "identifier")
+                    .map(|n| self.t(n).to_owned())
+            }
             _ => None,
         }
     }
@@ -858,7 +875,10 @@ impl X<'_, '_> {
                 {
                     event = Some("onSubmit".to_owned());
                     handler = fh;
-                    action = fa.or_else(|| Some("submit".to_owned()));
+                    action = match (&handler, fa) {
+                        (Some(_), _) => None,
+                        (None, a) => a.or_else(|| Some("submit".to_owned())),
+                    };
                 }
             }
         }
@@ -913,7 +933,7 @@ impl X<'_, '_> {
         match inner.kind() {
             "identifier" | "member_expression" => {
                 let name = clip(self.t(inner), 60);
-                match classify_callee(&name) {
+                match self.classify(&name) {
                     Callee::State => (None, Some(format!("state:{name}"))),
                     Callee::Prop => (
                         None,
@@ -942,16 +962,24 @@ impl X<'_, '_> {
         }
     }
 
+    /// `onSave` is a forwarded prop unless the component defines a function of that name.
+    fn classify(&self, name: &str) -> Callee {
+        match classify_callee(name) {
+            Callee::Prop if self.facts.functions.iter().any(|f| f.name == name) => Callee::Fn,
+            c => c,
+        }
+    }
+
     fn pick_call(&self, calls: &[(String, Option<String>)]) -> (Option<String>, Option<String>) {
         let mut action = None;
         for (name, arg) in calls {
-            match classify_callee(name) {
+            match self.classify(name) {
                 Callee::Noise => {}
                 Callee::Nav => {
                     action.get_or_insert(format!("navigate:{}", arg.as_deref().unwrap_or("")));
                 }
                 Callee::State | Callee::Prop => {
-                    action.get_or_insert(if matches!(classify_callee(name), Callee::Prop) {
+                    action.get_or_insert(if matches!(self.classify(name), Callee::Prop) {
                         format!("prop:{}", name.trim_start_matches("props."))
                     } else {
                         format!("state:{name}")
@@ -1033,7 +1061,11 @@ fn collect_calls(n: Node, src: &[u8], out: &mut Vec<(String, Option<String>)>) {
     if n.kind() == "call_expression"
         && let Some(f) = n.child_by_field_name("function")
     {
-        out.push((clip(text(f, src), 60), first_arg(n, src)));
+        // `a(..).then(..)` is reached again through its inner call; skip the chain text.
+        let callee = text(f, src);
+        if !callee.contains('(') {
+            out.push((clip(callee, 60), first_arg(n, src)));
+        }
     }
     for c in named_children(n) {
         collect_calls(c, src, out);

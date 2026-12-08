@@ -2621,7 +2621,8 @@
       "fileId": "file:web/src/App.tsx",
       "line": 30,
       "component": "fn:web/src/App.tsx#App",
-      "event": "onChange"
+      "event": "onChange",
+      "action": "state:setQuestion"
     },
     {
       "id": "ui:web/src/App.tsx:31:6",

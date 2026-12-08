@@ -1146,10 +1146,11 @@
         ]
       },
       {
-        "text": "3 UI elements are wired to handlers you can follow into the code.",
+        "text": "4 UI elements are wired to handlers you can follow into the code.",
         "evidence": [
           "ui:src/App.tsx:19:6",
           "ui:src/App.tsx:22:6",
+          "ui:src/App.tsx:25:6",
           "ui:src/App.tsx:29:8"
         ]
       }
@@ -1210,7 +1211,8 @@
       "fileId": "file:src/App.tsx",
       "line": 18,
       "component": "fn:src/App.tsx#App",
-      "event": "onChange"
+      "event": "onChange",
+      "action": "state:setText"
     },
     {
       "id": "ui:src/App.tsx:19:6",
@@ -1239,7 +1241,8 @@
       "fileId": "file:src/App.tsx",
       "line": 25,
       "component": "fn:src/App.tsx#App",
-      "event": "onClick"
+      "event": "onClick",
+      "handler": "fn:src/api.ts#appVersion"
     },
     {
       "id": "ui:src/App.tsx:29:8",
@@ -1446,6 +1449,58 @@
           "explain": "The response travels back the same way and the screen updates."
         }
       ]
+    },
+    {
+      "id": "run:ui:src/App.tsx:25:6",
+      "title": "About → IPC app_version",
+      "start": "ui:src/App.tsx:25:6",
+      "hops": [
+        {
+          "node": "ui:src/App.tsx:25:6",
+          "kind": "ui",
+          "label": "<button> “About”",
+          "via": "start",
+          "proof": [
+            "src/App.tsx:25"
+          ],
+          "confidence": 1.0,
+          "explain": "The user clicks this button."
+        },
+        {
+          "node": "fn:src/api.ts#appVersion",
+          "kind": "function",
+          "label": "appVersion()",
+          "via": "handler",
+          "proof": [
+            "src/api.ts:16"
+          ],
+          "confidence": 1.0,
+          "explain": "Its onClick handler runs in the browser."
+        },
+        {
+          "node": "route:IPC app_version#src-tauri/src/lib.rs",
+          "kind": "route",
+          "label": "IPC app_version",
+          "via": "http",
+          "proof": [
+            "xedge:fn:src/api.ts#appVersion->fn:src-tauri/src/lib.rs#app_version",
+            "src-tauri/src/lib.rs:29"
+          ],
+          "confidence": 1.0,
+          "explain": "The browser sends HTTP; the backend route IPC app_version receives it and runs app_version()."
+        },
+        {
+          "node": "ui:src/App.tsx:25:6",
+          "kind": "response",
+          "label": "answer shown on screen",
+          "via": "return",
+          "proof": [
+            "xedge:fn:src/api.ts#appVersion->fn:src-tauri/src/lib.rs#app_version"
+          ],
+          "confidence": 1.0,
+          "explain": "The response travels back the same way and the screen updates."
+        }
+      ]
     }
   ],
   "features": [
@@ -1465,11 +1520,11 @@
         "ui:src/App.tsx:22:6"
       ],
       "files": [
-        "file:crates/notes-core/src/lib.rs",
-        "file:src/App.tsx"
+        "file:crates/notes-core/src/lib.rs"
       ],
       "sharedFiles": [
         "file:src-tauri/src/lib.rs",
+        "file:src/App.tsx",
         "file:src/api.ts"
       ],
       "tables": [],
@@ -1486,15 +1541,19 @@
     {
       "id": "feature:app-version",
       "name": "App Version",
-      "explain": "1 native command; the window calls app_version.",
+      "explain": "1 native command, 1 screen; the window calls app_version.",
       "basis": "routes",
       "routes": [
         "route:IPC app_version#src-tauri/src/lib.rs"
       ],
-      "ui": [],
+      "ui": [
+        "ui:src/App.tsx:18:6",
+        "ui:src/App.tsx:25:6"
+      ],
       "files": [],
       "sharedFiles": [
         "file:src-tauri/src/lib.rs",
+        "file:src/App.tsx",
         "file:src/api.ts"
       ],
       "tables": [],
@@ -1502,7 +1561,8 @@
       "aiStages": [],
       "stack": [
         "tauri",
-        "@tauri-apps/api"
+        "@tauri-apps/api",
+        "React"
       ]
     }
   ],
