@@ -1,27 +1,15 @@
-// "System" view: the running system as containers, the code inside each one, how
+// Diagrams view (store key "system"): the running system as containers, the code inside each one, how
 // memory is split between them, and an example run that follows one request from the
 // screen through the proxy, the backend, the AI pipeline and the data stores and back.
 // Every box, link and hop comes from the static analysis (compose files, Dockerfiles,
 // resolved calls, routes); hops show the line that proves them.
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Cpu,
-  Expand,
-  Maximize,
-  MemoryStick,
-  Minus,
-  Pause,
-  Play,
-  Plus,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { Check, Cpu, Maximize, MemoryStick, Minus, Play, Plus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ExampleRun, RunHop } from "../../gen";
 import { readSource } from "../../lib/backend";
+import { DEFAULT_VIEWPORT, fitScale, nextSize, type Size } from "../../lib/camera";
 import { fmtBytes } from "../../lib/insights";
 import {
   type Box,
@@ -49,7 +37,6 @@ import {
   proofTarget,
   ROW_H,
   SECTION_H,
-  SVC_LABEL,
   type SystemModel,
   svcLabel,
 } from "../../lib/system";
@@ -92,13 +79,28 @@ const VIA_TEXT: Record<RunHop["via"], string> = {
 // Takes the element itself (from a callback ref) so it re-measures when the canvas mounts later,
 // e.g. after switching from the Flow or Memory diagram back to System.
 function useSize(el: HTMLDivElement | null) {
-  const [s, setS] = useState({ w: 900, h: 600 });
+  const [s, setS] = useState<Size>(DEFAULT_VIEWPORT);
   useLayoutEffect(() => {
     if (!el) return;
-    const ro = new ResizeObserver(() => setS({ w: el.clientWidth, h: el.clientHeight }));
+    // a 0x0 or sliver reading (mid tab/detail switch) is ignored: the last good size stays
+    const read = () => {
+      const next = { w: el.clientWidth, h: el.clientHeight };
+      setS((prev) => {
+        const n = nextSize(prev, next);
+        return n.w === prev.w && n.h === prev.h ? prev : n;
+      });
+    };
+    const ro = new ResizeObserver(read);
     ro.observe(el);
-    setS({ w: el.clientWidth, h: el.clientHeight });
-    return () => ro.disconnect();
+    read();
+    // measure again once layout has settled after the switch
+    const raf = requestAnimationFrame(read);
+    const late = window.setTimeout(read, 250);
+    return () => {
+      ro.disconnect();
+      cancelAnimationFrame(raf);
+      window.clearTimeout(late);
+    };
   }, [el]);
   return s;
 }
@@ -538,8 +540,8 @@ export function SystemView() {
   };
   const allRuns = ix?.g.exampleRuns ?? [];
   const runs = feature ? allRuns.filter((r) => feature.ui.includes(r.start)) : allRuns;
-  const systemRun = useStore((s) => s.systemRun);
-  const [runId, setRunId] = useState(systemRun ?? runs[0]?.id);
+  const playRun = useStore((s) => s.playRun);
+  const [runId, setRunId] = useState(runs[0]?.id);
   const run = runs.find((r) => r.id === runId) ?? (feature ? runs[0] : undefined);
   const [step, setStep] = useState(-1);
   const [playing, setPlaying] = useState(false);
@@ -590,38 +592,11 @@ export function SystemView() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset on step and run change only
   useEffect(() => setEnded(false), [step, runId]);
 
-  // Asked to play a run from another view (UI map, Inspector): start it once.
   useEffect(() => {
-    if (!systemRun) return;
-    setRunId(systemRun);
-    setFeatureId("");
-    setMapRaw("services");
-    setStep(-1);
-    setPlaying(true);
-    useStore.setState({ systemRun: null });
-  }, [systemRun]);
-
-  const play = useCallback(() => {
-    if (!run) return;
-    if (step >= run.hops.length - 1) setStep(-1);
-    setEnded(false);
-    setPlaying(true);
-  }, [run, step]);
-
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === "INPUT") return;
-      if (e.key === " ") {
-        e.preventDefault();
-        playing ? setPlaying(false) : play();
-      }
-      if (e.key === "ArrowRight" && run) setStep((s) => Math.min(run.hops.length - 1, s + 1));
-      if (e.key === "ArrowLeft") setStep((s) => Math.max(-1, s - 1));
-      if (e.key === "Escape") setOpen(null);
-    };
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(null);
     window.addEventListener("keydown", k);
     return () => window.removeEventListener("keydown", k);
-  }, [play, playing, run]);
+  }, []);
 
   // Mouse wheel / trackpad pans, Ctrl/Cmd + wheel or pinch zooms at the pointer, drag pans.
   // Native listeners because React's wheel handler is passive and cannot stop page scroll.
@@ -695,7 +670,7 @@ export function SystemView() {
     );
 
   // Camera: whole system when idle, follow the packet while a run plays.
-  const fit = Math.min(1, (size.w - 40) / m.width, (size.h - 40) / m.height);
+  const fit = fitScale(size, m.width, m.height);
   const nextHop = run && step >= 0 ? run.hops[step + 1] : undefined;
   const nextAnchor = ix && m && nextHop ? hopAnchor(ix, m, nextHop) : undefined;
   // deep runs zoom right onto the function row, simple runs stay a little further back
@@ -744,21 +719,7 @@ export function SystemView() {
 
   return (
     <div className="ak-sys">
-      <div className="ak-sys-top">
-        <div className="min-w-0">
-          <div className="ak-sys-headline">
-            {depth === "simple" ? plainHeadline(ix, m.boxes.length) : ix.g.summary.headline}
-          </div>
-          {m.synthetic && (
-            <div className="ak-muted text-[12px]">
-              {ix.g.summary.kind === "desktop"
-                ? "Boxes are the app's code tiers: the window, the native code it calls, and what it keeps on this computer."
-                : "No docker-compose file found: boxes are code tiers. Add a compose file to see real containers, limits and links."}
-            </div>
-          )}
-        </div>
-        {depth !== "simple" && <MemorySplit m={m} />}
-      </div>
+      {depth !== "simple" && <MemorySplit m={m} />}
       <div className="ak-sys-controls">
         <div className="ak-seg" role="radiogroup" aria-label="Diagram">
           {MAPS.map((k) => (
@@ -809,7 +770,18 @@ export function SystemView() {
             ))}
           </select>
         )}
-        <span className="ak-sys-sep" />
+        <span
+          className="ak-sys-headline"
+          title={
+            m.synthetic
+              ? ix.g.summary.kind === "desktop"
+                ? "Boxes are the app's code tiers: the window, the native code it calls, and what it keeps on this computer."
+                : "No docker-compose file found: boxes are code tiers. Add a compose file to see real containers, limits and links."
+              : ix.g.summary.headline
+          }
+        >
+          {depth === "simple" ? plainHeadline(ix, m.boxes.length) : ix.g.summary.headline}
+        </span>
         {map === "services" && runs.length > 1 && (
           <select
             className="ak-input"
@@ -828,43 +800,15 @@ export function SystemView() {
           </select>
         )}
         {map !== "services" ? null : run ? (
-          <>
-            <button
-              type="button"
-              className="ak-btn ak-sys-play"
-              onClick={() => (playing ? setPlaying(false) : play())}
-            >
-              {playing ? <Pause size={14} /> : <Play size={14} />}
-              {playing ? "Pause" : step >= 0 ? "Continue" : "Play example run"}
-            </button>
-            <button
-              type="button"
-              className="ak-iconbtn"
-              onClick={() => setStep((s) => Math.max(-1, s - 1))}
-              aria-label="Previous step"
-            >
-              <ChevronLeft size={15} />
-            </button>
-            <button
-              type="button"
-              className="ak-iconbtn"
-              onClick={() => setStep((s) => Math.min(run.hops.length - 1, s + 1))}
-              aria-label="Next step"
-            >
-              <ChevronRight size={15} />
-            </button>
-            <button
-              type="button"
-              className="ak-iconbtn"
-              onClick={() => {
-                setStep(-1);
-                setPlaying(false);
-              }}
-              aria-label="Reset"
-            >
-              {step >= 0 ? <RotateCcw size={15} /> : <Expand size={15} />}
-            </button>
-          </>
+          <button
+            type="button"
+            className="ak-btn ak-sys-play"
+            title="Example runs play step by step in Code map"
+            onClick={() => playRun(run.id)}
+          >
+            <Play size={14} />
+            Walk through in Code map
+          </button>
         ) : (
           <span className="ak-muted text-[12px]">
             {feature
@@ -874,18 +818,22 @@ export function SystemView() {
         )}
       </div>
       {feature && (
-        <div className="ak-sys-feature">
-          <b>{feature.name}</b>
-          <span className="ak-muted">{feature.explain}</span>
-          {depth !== "simple" &&
-            feature.stack.slice(0, 6).map((p) => (
-              <span key={p} className="ak-chip ak-mono">
-                {p}
+        <div className="ak-sys-feature" title={feature.explain}>
+          <span className="ak-lg on">
+            <i /> Used by <b>{feature.name}</b>
+          </span>
+          <span className="ak-lg off">
+            <i /> Faded: not part of it
+          </span>
+          <span className="ak-lg-views" title="Applies to System, Flow and Memory">
+            {["System", "Flow", "Memory"].map((v) => (
+              <span key={v}>
+                <Check size={11} strokeWidth={3} /> {v}
               </span>
             ))}
-          <span className="ak-muted">Applies to System, Flow and Memory.</span>
+          </span>
           <button type="button" className="ak-link-btn ml-auto" onClick={() => setFeatureId("")}>
-            show everything
+            <X size={12} /> Clear filter
           </button>
         </div>
       )}

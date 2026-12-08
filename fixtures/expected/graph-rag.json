@@ -1513,7 +1513,8 @@
       "fileId": "file:frontend/src/App.jsx",
       "line": 13,
       "component": "fn:frontend/src/App.jsx#App",
-      "event": "onChange"
+      "event": "onChange",
+      "action": "state:setQ"
     },
     {
       "id": "ui:frontend/src/App.jsx:14:6",
@@ -2229,6 +2230,312 @@
       "source": "svc:db"
     }
   ],
+  "footprint": {
+    "processes": [
+      {
+        "id": "svc:llm",
+        "name": "llm",
+        "runtime": "ghcr.io/ggml-org/llama.cpp:server",
+        "parts": [
+          {
+            "id": "svc:llm#1",
+            "what": "Model weights (Qwen3-27B-Q4_K_M.gguf)",
+            "kind": "model",
+            "low": 15659999999,
+            "high": 17226000000,
+            "basis": "27 billion parameters (the size in its name) x 0.58 bytes (4-bit quantized) = 14.6 GB. llama.cpp memory-maps the file, so this is about its size.",
+            "proof": [
+              "docker-compose.yml:7"
+            ]
+          },
+          {
+            "id": "svc:llm#2",
+            "what": "KV cache (4096 tokens)",
+            "kind": "modelWork",
+            "low": 1811939328,
+            "high": 7247757312,
+            "basis": "Keys and values of every token in the context window (4096, assumed; -c is not set, and newer llama.cpp builds may use the model's full context). About 16 KB per token per billion parameters with grouped-query attention, up to 64 KB without it, at 16-bit.",
+            "proof": [
+              "docker-compose.yml:7"
+            ]
+          },
+          {
+            "id": "svc:llm#0",
+            "what": "llm server",
+            "kind": "service",
+            "low": 20971520,
+            "high": 62914560,
+            "basis": "llama.cpp's server before the model loads; the model is counted apart.",
+            "proof": [
+              "docker-compose.yml:7"
+            ]
+          }
+        ],
+        "low": 17492910847,
+        "high": 24536671872,
+        "matchNames": [
+          "llm"
+        ]
+      },
+      {
+        "id": "svc:api",
+        "name": "api",
+        "runtime": "Python 3",
+        "parts": [
+          {
+            "id": "svc:api#3",
+            "what": "Model weights (Qwen/Qwen3-Reranker-0.6B)",
+            "kind": "model",
+            "low": 2400000000,
+            "high": 2760000000,
+            "basis": "0.60 billion parameters (the size in its name) x 4 bytes each (32-bit floats, the default when no dtype is set) = 2.2 GB; up to 15% more for the runtime's buffers.",
+            "proof": [
+              "app/src/rerank.py:5"
+            ]
+          },
+          {
+            "id": "svc:api#4",
+            "what": "Activations while encoding (Qwen/Qwen3-Reranker-0.6B)",
+            "kind": "modelWork",
+            "low": 120000000,
+            "high": 480000000,
+            "basis": "Temporary tensors for one batch of text; bigger batches and longer texts take more, and it is freed after each batch.",
+            "proof": [
+              "app/src/rerank.py:5"
+            ]
+          },
+          {
+            "id": "svc:api#2",
+            "what": "sentence_transformers",
+            "kind": "library",
+            "low": 62914560,
+            "high": 157286400,
+            "basis": "Sentence-Transformers on top of PyTorch and Transformers. Typical size once imported: 60 to 150 MB.",
+            "proof": [
+              "app/src/rerank.py:1"
+            ]
+          },
+          {
+            "id": "svc:api#1",
+            "what": "fastapi",
+            "kind": "library",
+            "low": 20971520,
+            "high": 47185920,
+            "basis": "FastAPI, Starlette and Pydantic. Typical size once imported: 20 to 45 MB.",
+            "proof": [
+              "app/src/main.py:1"
+            ]
+          },
+          {
+            "id": "svc:api#0",
+            "what": "Python 3",
+            "kind": "runtime",
+            "low": 12582912,
+            "high": 31457280,
+            "basis": "A Python 3 interpreter with its standard library loaded sits around 12 to 30 MB before any imports.",
+            "proof": []
+          }
+        ],
+        "low": 2616468992,
+        "high": 3475929600,
+        "matchNames": [
+          "api",
+          "graph-rag",
+          "gunicorn",
+          "python",
+          "python3",
+          "uvicorn"
+        ]
+      },
+      {
+        "id": "svc:embed",
+        "name": "embed",
+        "runtime": "ghcr.io/ggml-org/llama.cpp:server",
+        "parts": [
+          {
+            "id": "svc:embed#1",
+            "what": "Model weights (bge-m3-Q8_0.gguf)",
+            "kind": "model",
+            "low": 607760000,
+            "high": 668536000,
+            "basis": "0.568 billion parameters (its published parameter count) x 1.07 bytes (8-bit quantized) = 579 MB. llama.cpp memory-maps the file, so this is about its size.",
+            "proof": [
+              "docker-compose.yml:4"
+            ]
+          },
+          {
+            "id": "svc:embed#0",
+            "what": "embed server",
+            "kind": "service",
+            "low": 20971520,
+            "high": 62914560,
+            "basis": "llama.cpp's server before the model loads; the model is counted apart.",
+            "proof": [
+              "docker-compose.yml:4"
+            ]
+          }
+        ],
+        "low": 628731520,
+        "high": 731450560,
+        "matchNames": [
+          "embed"
+        ]
+      },
+      {
+        "id": "svc:db",
+        "name": "db",
+        "runtime": "pgvector/pgvector:pg16",
+        "parts": [
+          {
+            "id": "svc:db#0",
+            "what": "db server",
+            "kind": "service",
+            "low": 41943040,
+            "high": 209715200,
+            "basis": "PostgreSQL with pgvector: shared_buffers defaults to 128 MB (shared), plus about 5 to 10 MB per connection; HNSW indexes are read through that cache.",
+            "proof": [
+              "docker-compose.yml:2"
+            ]
+          },
+          {
+            "id": "svc:db#1",
+            "what": "Vector index (HNSW graph + vectors)",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "db keeps the search graph and the vectors it walks in RAM so a query touches a few hundred vectors in milliseconds. Its size depends on what the program puts in it.",
+            "proof": [
+              "app/src/pg_store.py:3",
+              "docker-compose.yml:2"
+            ]
+          }
+        ],
+        "low": 41943040,
+        "high": 209715200,
+        "matchNames": [
+          "db"
+        ]
+      },
+      {
+        "id": "svc:web",
+        "name": "web",
+        "runtime": "Node.js",
+        "parts": [
+          {
+            "id": "svc:web#0",
+            "what": "Node.js",
+            "kind": "runtime",
+            "low": 41943040,
+            "high": 73400320,
+            "basis": "Node.js (the V8 engine, its heap and libuv) idles at about 40 to 70 MB.",
+            "proof": []
+          }
+        ],
+        "low": 41943040,
+        "high": 73400320,
+        "matchNames": [
+          "bun",
+          "deno",
+          "graph-rag",
+          "node",
+          "web"
+        ]
+      }
+    ],
+    "stores": [
+      {
+        "id": "store:0",
+        "what": "Model download: Qwen/Qwen3-Reranker-0.6B",
+        "kind": "models",
+        "holder": "svc:api",
+        "paths": [
+          {
+            "os": "windows",
+            "path": "%USERPROFILE%\\.cache\\huggingface\\hub\\models--Qwen--Qwen3-Reranker-0.6B"
+          },
+          {
+            "os": "macos",
+            "path": "~/.cache/huggingface/hub/models--Qwen--Qwen3-Reranker-0.6B"
+          },
+          {
+            "os": "linux",
+            "path": "~/.cache/huggingface/hub/models--Qwen--Qwen3-Reranker-0.6B"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "size": "about 2.2 GB",
+        "cleanup": "Kept in the Hugging Face cache until you delete it (`hf cache delete`); other projects reuse it.",
+        "env": "HF_HOME / HF_HUB_CACHE",
+        "proof": [
+          "app/src/rerank.py:5"
+        ],
+        "explain": "Downloaded the first time the model is loaded, then read from here on every start."
+      },
+      {
+        "id": "store:1",
+        "what": "Stored collections (vectors, chunks, metadata)",
+        "kind": "database",
+        "holder": "svc:db",
+        "paths": [
+          {
+            "os": "any",
+            "path": "inside db"
+          }
+        ],
+        "own": true,
+        "lifetime": "process",
+        "cleanup": "Grows with what is stored; nothing caps it. Kept until the volume or folder is deleted (`docker compose down -v` removes volumes).",
+        "unbounded": true,
+        "proof": [
+          "docker-compose.yml:2"
+        ],
+        "explain": "db saves every collection to its data folder. No volume is mounted, so it is lost when the container is recreated."
+      },
+      {
+        "id": "store:2",
+        "what": "JavaScript dependencies (node_modules)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/node_modules"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated by the package manager; often 200 MB to 1 GB. pnpm shares one store per computer.",
+        "proof": [
+          "package.json"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      },
+      {
+        "id": "store:3",
+        "what": "Python virtual environment (.venv)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/.venv"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated from requirements.txt; machine-learning stacks reach several GB.",
+        "proof": [
+          "requirements.txt"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      }
+    ],
+    "ramLow": 20821997439,
+    "ramHigh": 29027167552,
+    "vramLow": 0,
+    "vramHigh": 0
+  },
   "rules": [
     {
       "name": "CHUNK_CHARS",

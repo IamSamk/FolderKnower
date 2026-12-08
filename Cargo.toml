@@ -16,6 +16,8 @@ default-members = [
     "crates/ark-cli",
     "crates/ark-telemetry",
     "crates/ark-patterns",
+    "crates/ark-preview",
+    "crates/ark-xai",
 ]
 
 [workspace.package]
@@ -38,6 +40,8 @@ ark-structure = { path = "crates/ark-structure" }
 ark-core = { path = "crates/ark-core" }
 ark-patterns = { path = "crates/ark-patterns" }
 ark-telemetry = { path = "crates/ark-telemetry" }
+ark-preview = { path = "crates/ark-preview" }
+ark-xai = { path = "crates/ark-xai" }
 tree-sitter = "0.27.2"
 tree-sitter-typescript = "0.23.2"
 tree-sitter-javascript = "0.25.0"

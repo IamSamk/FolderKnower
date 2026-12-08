@@ -261,6 +261,32 @@ fn golden_broken_shop() {
 }
 
 #[test]
+fn golden_shop_erp() {
+    golden("shop-erp");
+}
+
+#[test]
+fn shop_erp_has_tables_views_triggers_and_procedures() {
+    use ark_schema::DbObjectKind as K;
+    let g = analyze_fixture("shop-erp");
+    assert!(g.data_models.len() >= 34, "{}", g.data_models.len());
+    let n = |k: K| g.db_objects.iter().filter(|o| o.kind == k).count();
+    assert_eq!(
+        (n(K::View), n(K::Trigger), n(K::Function), n(K::Procedure)),
+        (3, 4, 3, 2)
+    );
+    let t = g
+        .db_objects
+        .iter()
+        .find(|o| o.name == "items_reserve")
+        .unwrap();
+    assert!(t.can_reject && t.runs.is_some(), "{t:?}");
+    assert!(t.writes.len() == 2, "{t:?}");
+    let o = g.data_models.iter().find(|m| m.name == "orders").unwrap();
+    assert!(o.relations.len() >= 3);
+}
+
+#[test]
 fn golden_tauri_notes() {
     golden("tauri-notes");
 }

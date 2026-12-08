@@ -4,4 +4,12 @@ export type DataField = { name: string, type?: string, primaryKey: boolean, null
 /**
  * `table.column` or model name this field points at.
  */
-references?: string, };
+references?: string, 
+/**
+ * Column carries a UNIQUE constraint (so a foreign key on it is one-to-one).
+ */
+unique?: boolean, 
+/**
+ * `ON DELETE` action of the foreign key: `cascade`, `set null`, `restrict`...
+ */
+onDelete?: string, };

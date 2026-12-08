@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { AboutSystem } from "./components/AboutSystem";
 import { Analyzing } from "./components/Analyzing";
+import { DataErView } from "./components/er/ErView";
 import { Inspector } from "./components/Inspector";
 import { InsightsView } from "./components/insights/InsightsView";
 import { WorkflowDrawer } from "./components/insights/Workflow";
@@ -13,15 +14,15 @@ import { Sidebar } from "./components/Sidebar";
 import { SystemView } from "./components/system/SystemView";
 import { TopBar } from "./components/TopBar";
 import { HealthDrawer } from "./components/tools/HealthDrawer";
-import { ToolsDrawer } from "./components/tools/ToolsDrawer";
 import { UiMap } from "./components/UiMap";
 import { UpdatePopup } from "./components/UpdatePopup";
-import { ArchitectureView, ErView } from "./components/Views";
+import { ArchitectureView } from "./components/Views";
 import { Welcome } from "./components/Welcome";
 import { useStore } from "./store";
 
 function Workspace() {
   const view = useStore((s) => s.view);
+  const walking = useStore((s) => s.walking);
   return (
     <div className="ak-shell">
       <TopBar />
@@ -30,28 +31,31 @@ function Workspace() {
           view !== "live" &&
           view !== "about" &&
           view !== "system" &&
-          view !== "packages" && <Sidebar />}
+          view !== "er" &&
+          view !== "packages" &&
+          !walking && <Sidebar />}
         <main className="ak-main">
           <PortalScene sceneKey={view}>
             {view === "system" && <SystemView />}
             {view === "architecture" && <ArchitectureView />}
             {view === "packages" && <PackagesView />}
-            {view === "er" && <ErView />}
+            {view === "er" && <DataErView />}
             {view === "ui" && <UiMap />}
             {view === "insights" && <InsightsView />}
             {view === "live" && <LiveView />}
             {view === "about" && <AboutSystem />}
           </PortalScene>
           <Lens />
-          <WorkflowDrawer />
-          <ToolsDrawer />
+          {view === "architecture" && <WorkflowDrawer />}
           <HealthDrawer />
         </main>
         {view !== "live" &&
           view !== "insights" &&
           view !== "about" &&
           view !== "system" &&
-          view !== "packages" && <Inspector />}
+          view !== "er" &&
+          view !== "packages" &&
+          !walking && <Inspector />}
       </div>
       <Palette />
     </div>

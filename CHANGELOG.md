@@ -4,6 +4,34 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- UI map shows the real thing: when a frontend that runs in a browser is found (Vite, Next.js, Remix, SvelteKit, Nuxt, Astro, Angular, CRA, Gradio, Streamlit, plain HTML), a Live bar offers to start it (you confirm the exact command) or capture a page already running. Each button, field and link is cropped tightly from the rendered page and replaces its sketch, linked to its source line (React 19 dev stacks and source maps, React 18, Vue and Svelte dev info, else the label).
+- Ctrl-click a part in the UI map to open its page in an inspect window: hover shows tag, size in px and `file:line`; click jumps to its handler in Code map. The page gets no app permissions.
+- Code map peeks show the captured crop when there is one.
+- `fknow preview <repo>` lists viewable frontends; `--url http://localhost:5173` crops a running one into JSON. Uses Chrome, Edge, Chromium or Brave already on the computer (`FOLDERKNOWER_BROWSER` to pick one); only localhost pages open.
+
+- Navigation: each idea has one home. "System" is now **Diagrams** (diagrams to read and download), "How it works" is now **Concepts**. Example runs play in **Code map** ("Walk through in Code map").
+- The Workflow button moved from the top bar into the Code map zoom bar; the Workflow panel only shows in Code map.
+- The DSA tools drawer is gone: its parts (in your code, hidden inside tools, real-life problems, slow spots) are now sections of Concepts > Data structures. Every data-structure card has an "Open in Code map" button.
+- The "Your computer" tab is now **Know your computer** in the new Settings menu (gear), together with Local AI models and Check for updates.
+- The model-size calculator left Concepts > Memory and caching; it lives in Know your computer.
+- Download (architecture.json) works in the desktop app again: the save dialog was not allowed.
+
+- Integrity rating: `fknow integrity` gives a 0-100 score and an A-E grade over correctness, complexity, size, modularity and tests. Every lost point names a `path:line` and a fix, and the worst files are listed first. `--min 70` fails CI below 70.
+- MCP server for IDEs and AI agents: `fknow mcp <repo>` (MCP 2026-07-28, still answers 2025-11-25 clients). Tools: overview, find, impact, integrity, check, propose_change, list_proposals, get_proposal. A proposal is parsed into added, removed and changed functions with the callers it may break and the score change; it is saved under `.fknow/proposals/` and never written to your files.
+- Agent skill for the MCP server: `docs/integrations/agent-skill/SKILL.md`.
+- `.fknow/` folders are ignored by the scanner.
+
+- Explain answers show how they were made: a scorecard (sentences checked against the graph, what was removed and why, average certainty, tokens/s), a certainty bar per sentence from token probabilities, and a check per sentence that lists any code name the facts do not contain or any call no edge shows.
+- "How this answer was made" trace: every look, who chose it (the app, Laya or the narrator), how sure it was, and how many facts it added.
+- New looks for the local model: which web routes reach a handler, which screen elements trigger it, and a name search seeded from the question.
+- When Laya is installed it chooses the looks, with calibrated odds.
+- A rolling tally of how the local model has done over the last 50 answers.
+- Model calls turn off llama.cpp prompt-cache reuse so the same facts give the same answer.
+- Data tab is now a full ER diagram: crow's-foot ends (one, zero or one, one or more, zero or more), lines from each foreign key column to the key it points at, `ON DELETE` actions, unique and nullable columns.
+- Big schemas open as a map of groups (found from how tables link and share name prefixes). Click a group to open it. Search a table or column with `/`; double-click a table (or press `F`) to see only what touches it, 1 to 3 hops out.
+- Views, triggers, stored procedures and functions are read from SQL files and migrations. Each one says what fires it, which tables it reads and writes, and whether it can reject a change.
+- SQL migrations are applied in order: `ALTER TABLE ... ADD COLUMN / FOREIGN KEY`, `DROP TABLE` and unique indexes. Drizzle tables are read too.
+- New "database app" example: a 34-table shop with views, triggers and procedures.
 - System view can be panned (scroll or drag) and zoomed (Ctrl + scroll, pinch, or the +/- buttons) on every OS; it also re-measures after switching back from Flow or Memory.
 - "Will a model fit on this computer?" moved out of Live into a new "Your computer" tab; Live only follows your project's own processes.
 - The tab after Data adapts to the app: "How the AI works" when an AI system is found, "Code insights" otherwise, with a bar naming the app kind. UI map and Data tabs hide when there is no screen or no data model.

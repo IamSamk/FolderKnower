@@ -42,6 +42,10 @@ pub struct SystemArchitectureGraph {
     pub summary: ProjectSummary,
     /// ORM tables, DTO/schema classes and SQL/Prisma tables (the ER view).
     pub data_models: Vec<DataModel>,
+    /// Views, triggers, stored procedures and functions read from SQL.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<DbObject>>", optional)]
+    pub db_objects: Vec<DbObject>,
     /// HTTP routes declared by backend code.
     pub routes: Vec<RouteNode>,
     /// Interactive UI elements (buttons, forms, inputs) found in components.
@@ -67,6 +71,11 @@ pub struct SystemArchitectureGraph {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(as = "Option<Vec<MemoryPlacement>>", optional)]
     pub memory_map: Vec<MemoryPlacement>,
+    /// What the project costs this computer when it runs: RAM per process with how each
+    /// number was worked out, and every place on disk or in the browser it keeps things.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub footprint: Option<Footprint>,
     /// Limits and thresholds written as named constants in the code (`MAX_CHARS = 2000`),
     /// each with the line that defines it.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -172,6 +181,160 @@ pub enum MemoryLifetime {
     Process,
     /// Survives restarts.
     Persistent,
+}
+
+/// Estimated running cost of the project: memory per process and what it stores where.
+/// Static estimates are ranges; every part says how its range was derived and which
+/// lines it rests on.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct Footprint {
+    pub processes: Vec<FootProcess>,
+    pub stores: Vec<FootStore>,
+    /// Sum of RAM over all processes, low and high, in bytes.
+    #[ts(type = "number")]
+    pub ram_low: u64,
+    #[ts(type = "number")]
+    pub ram_high: u64,
+    /// Sum of GPU memory, when any part is placed on a GPU.
+    #[ts(type = "number")]
+    pub vram_low: u64,
+    #[ts(type = "number")]
+    pub vram_high: u64,
+}
+
+/// One program that runs when the project runs (a server, a browser tab, a container).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct FootProcess {
+    /// `proc:python`, `svc:redis`, `proc:webview` ...
+    pub id: String,
+    pub name: String,
+    /// What runs it: `Python 3`, `Node.js`, `WebView2`, `redis image` ...
+    pub runtime: String,
+    pub parts: Vec<FootPart>,
+    #[ts(type = "number")]
+    pub low: u64,
+    #[ts(type = "number")]
+    pub high: u64,
+    /// Container memory limit, which caps the high estimate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional, type = "number")]
+    pub limit: Option<u64>,
+    /// Words to find this process in a task manager (`python`, `node`, `msedgewebview2`).
+    pub match_names: Vec<String>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema, TS,
+)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub enum FootKind {
+    /// The interpreter, VM or engine itself.
+    Runtime,
+    /// Memory a library takes once imported.
+    Library,
+    /// Model weights.
+    Model,
+    /// Working memory of a model (KV cache, activations).
+    ModelWork,
+    /// An in-memory cache.
+    Cache,
+    /// Data read fully into memory.
+    Data,
+    /// Memory a service reserves for itself (buffer pool, heap).
+    Service,
+}
+
+/// One slice of a process's memory.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct FootPart {
+    pub id: String,
+    pub what: String,
+    pub kind: FootKind,
+    #[ts(type = "number")]
+    pub low: u64,
+    #[ts(type = "number")]
+    pub high: u64,
+    /// GPU memory instead of RAM.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub gpu: bool,
+    /// How the range was worked out, in one or two sentences.
+    pub basis: String,
+    /// Nothing in the code caps it, so it can keep growing while the program runs.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub unbounded: bool,
+    /// `path:line` for every fact used; empty for a plain runtime baseline.
+    pub proof: Vec<String>,
+}
+
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema, TS,
+)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename_all = "camelCase")]
+pub enum StoreKind {
+    Temp,
+    AppData,
+    Cache,
+    Models,
+    Browser,
+    Database,
+    Logs,
+    /// Folders made while developing: dependencies, build output.
+    Dev,
+}
+
+/// A folder path on one operating system. Tokens: `~`, `%APPDATA%`, `%LOCALAPPDATA%`,
+/// `%TEMP%`, `$TMPDIR`, `<project>`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct StorePath {
+    /// `windows`, `macos`, `linux` or `any`.
+    pub os: String,
+    pub path: String,
+}
+
+/// Something the project keeps outside its own process memory.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct FootStore {
+    pub id: String,
+    pub what: String,
+    pub kind: StoreKind,
+    /// Who writes it: a process id from `processes`, or `browser`.
+    pub holder: String,
+    pub paths: Vec<StorePath>,
+    /// The folder belongs to this project alone, so measuring it says something about
+    /// this project (a shared temp folder does not).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub own: bool,
+    pub lifetime: MemoryLifetime,
+    /// How big it gets, when the code or the files say: `up to 10 MB x 5 files`, `90 MB`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub size: Option<String>,
+    /// Who deletes it and when.
+    pub cleanup: String,
+    /// Environment variable that moves it, if any.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub env: Option<String>,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub unbounded: bool,
+    pub proof: Vec<String>,
+    pub explain: String,
 }
 
 /// What is broken, found without running anything.
@@ -372,7 +535,7 @@ pub enum DataModelKind {
     Document,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(rename_all = "camelCase")]
 pub struct DataField {
@@ -386,6 +549,85 @@ pub struct DataField {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub references: Option<String>,
+    /// Column carries a UNIQUE constraint (so a foreign key on it is one-to-one).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub unique: bool,
+    /// `ON DELETE` action of the foreign key: `cascade`, `set null`, `restrict`...
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub on_delete: Option<String>,
+}
+
+/// What kind of database object a [`DbObject`] is.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema, TS,
+)]
+#[serde(rename_all = "snake_case")]
+#[ts(rename_all = "snake_case")]
+pub enum DbObjectKind {
+    View,
+    Trigger,
+    Procedure,
+    Function,
+}
+
+/// A database object that is not a table: a view, trigger, stored procedure or function,
+/// read from SQL files and migrations. Table references are model ids.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct DbObject {
+    /// `dbobj:<path>#<kind>:<name>`.
+    pub id: String,
+    pub name: String,
+    pub kind: DbObjectKind,
+    pub file_id: String,
+    pub line: u32,
+    /// Trigger only: the table (model id) it is attached to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub on: Option<String>,
+    /// Trigger only: `BEFORE`, `AFTER` or `INSTEAD OF`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub timing: Option<String>,
+    /// Trigger only: `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub events: Vec<String>,
+    /// Trigger only: `ROW` or `STATEMENT`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub level: Option<String>,
+    /// Trigger only: the `WHEN (...)` condition.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub when: Option<String>,
+    /// Trigger only: id of the function or procedure it runs, when that is in the project.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub runs: Option<String>,
+    /// Tables (model ids) the body reads.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub reads: Vec<String>,
+    /// Tables (model ids) the body inserts into, updates or deletes from.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub writes: Vec<String>,
+    /// View only: output column names.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(as = "Option<Vec<String>>", optional)]
+    pub columns: Vec<String>,
+    /// Plain-language account of what it does and what fires it.
+    pub summary: String,
+    /// The first lines of the definition.
+    pub sql: String,
+    /// The body can stop the statement (`RAISE EXCEPTION`, `SIGNAL`, `ABORT`).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    #[ts(as = "Option<bool>", optional)]
+    pub can_reject: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
@@ -449,6 +691,11 @@ pub struct UiElement {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub handler: Option<String>,
+    /// What the element does when no project function is its handler: `navigate:/feed`,
+    /// `state:setMode` (local UI state), `submit` (its form's handler) or `prop:onClose`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub action: Option<String>,
 }
 
 /// A classification the engine is unsure about.

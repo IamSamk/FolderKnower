@@ -175,3 +175,143 @@ fn proto_messages_become_schema_models() {
     let rels = &m.iter().find(|(d, _)| d.name == "CartItem").unwrap().1;
     assert_eq!(rels[0].0, "Money");
 }
+
+const PG_SQL: &str = r#"
+-- core tables
+CREATE TABLE customers (
+  id SERIAL PRIMARY KEY,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  name TEXT
+);
+CREATE TABLE orders (
+  id SERIAL PRIMARY KEY,
+  customer_id INT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  total NUMERIC(10, 2) NOT NULL,
+  note TEXT
+) ENGINE=InnoDB;
+CREATE TABLE audit_log (id SERIAL PRIMARY KEY, table_name TEXT, row_id INT, at TIMESTAMP);
+CREATE TABLE profiles (id INT PRIMARY KEY, customer_id INT UNIQUE, bio TEXT);
+ALTER TABLE profiles ADD CONSTRAINT fk_prof FOREIGN KEY (customer_id) REFERENCES customers (id) ON DELETE SET NULL;
+ALTER TABLE orders ADD COLUMN coupon_id INT;
+CREATE TABLE coupons (code TEXT PRIMARY KEY);
+ALTER TABLE orders ADD FOREIGN KEY (coupon_id) REFERENCES coupons(code);
+
+CREATE VIEW big_orders AS
+  SELECT o.id, c.email AS buyer, o.total FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.total > 100;
+
+CREATE OR REPLACE FUNCTION log_order() RETURNS trigger AS $$
+BEGIN
+  IF NEW.total < 0 THEN
+    RAISE EXCEPTION 'negative total';
+  END IF;
+  INSERT INTO audit_log (table_name, row_id, at) VALUES ('orders', NEW.id, now());
+  RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER orders_audit AFTER INSERT OR UPDATE ON orders
+  FOR EACH ROW WHEN (NEW.total IS NOT NULL) EXECUTE FUNCTION log_order();
+
+CREATE PROCEDURE close_month(m INT) LANGUAGE sql AS $$
+  DELETE FROM audit_log WHERE at < now();
+  UPDATE orders SET note = 'closed' WHERE id IN (SELECT id FROM big_orders);
+$$;
+"#;
+
+#[test]
+fn sql_tables_alter_views_triggers() {
+    let mut raw = Vec::new();
+    crate::models::sql_apply(&mut raw, "db/001.sql", PG_SQL);
+    let models = crate::models::finalize(raw);
+    let get = |n: &str| models.iter().find(|m| m.name == n).unwrap();
+    let orders = get("orders");
+    assert!(
+        orders
+            .fields
+            .iter()
+            .any(|f| f.name == "total" && f.ty.as_deref() == Some("NUMERIC(10, 2)"))
+    );
+    let cust = orders
+        .fields
+        .iter()
+        .find(|f| f.name == "customer_id")
+        .unwrap();
+    assert_eq!(cust.on_delete.as_deref(), Some("cascade"));
+    assert!(!cust.nullable);
+    // ALTER ... ADD FOREIGN KEY
+    assert!(
+        orders
+            .fields
+            .iter()
+            .any(|f| f.name == "coupon_id" && f.references.as_deref() == Some("coupons.code"))
+    );
+    assert_eq!(orders.relations.len(), 2);
+    // unique FK -> one to one
+    let prof = get("profiles");
+    assert_eq!(prof.relations[0].kind, ark_schema::RelationKind::OneToOne);
+    assert!(
+        get("customers")
+            .fields
+            .iter()
+            .any(|f| f.name == "email" && f.unique)
+    );
+
+    let objs = crate::dbobjects::extract(&[("db/001.sql".into(), PG_SQL.into())], &models);
+    let by = |n: &str| objs.iter().find(|o| o.name == n).unwrap();
+    let view = by("big_orders");
+    assert_eq!(view.columns, vec!["id", "buyer", "total"]);
+    assert_eq!(view.reads.len(), 2);
+    let trig = by("orders_audit");
+    assert_eq!(trig.timing.as_deref(), Some("AFTER"));
+    assert_eq!(trig.events, vec!["INSERT", "UPDATE"]);
+    assert_eq!(trig.level.as_deref(), Some("ROW"));
+    assert!(trig.on.as_deref().unwrap().ends_with("#orders"));
+    assert!(trig.runs.is_some());
+    assert!(trig.writes.iter().any(|w| w.ends_with("#audit_log")));
+    assert!(trig.can_reject);
+    assert!(trig.summary.contains("audit_log"), "{}", trig.summary);
+    let f = by("log_order");
+    assert!(
+        f.summary.contains("Fired by trigger `orders_audit`"),
+        "{}",
+        f.summary
+    );
+    let p = by("close_month");
+    assert_eq!(p.kind, ark_schema::DbObjectKind::Procedure);
+    assert!(p.writes.len() == 2 && !p.reads.is_empty(), "{p:?}");
+}
+
+#[test]
+fn mysql_and_sqlite_trigger_bodies() {
+    let src = "DELIMITER $$\nCREATE TRIGGER bi BEFORE INSERT ON a FOR EACH ROW\nBEGIN\n  SET NEW.x = 1;\n  INSERT INTO b (v) VALUES (NEW.id);\nEND$$\nDELIMITER ;\nCREATE TABLE a (id INT PRIMARY KEY, x INT);\nCREATE TABLE b (v INT);\nCREATE TRIGGER lite AFTER DELETE ON a BEGIN DELETE FROM b WHERE v = OLD.id; END;\n";
+    let mut raw = Vec::new();
+    crate::models::sql_apply(&mut raw, "m.sql", src);
+    let models = crate::models::finalize(raw);
+    let objs = crate::dbobjects::extract(&[("m.sql".into(), src.into())], &models);
+    assert_eq!(objs.len(), 2, "{objs:?}");
+    let bi = objs.iter().find(|o| o.name == "bi").unwrap();
+    assert_eq!(bi.timing.as_deref(), Some("BEFORE"));
+    assert!(bi.writes.iter().any(|w| w.ends_with("#b")));
+    let lite = objs.iter().find(|o| o.name == "lite").unwrap();
+    assert_eq!(lite.events, vec!["DELETE"]);
+    assert!(lite.writes.iter().any(|w| w.ends_with("#b")));
+}
+
+#[test]
+fn drop_table_and_drizzle() {
+    let mut raw = Vec::new();
+    crate::models::sql_apply(
+        &mut raw,
+        "1.sql",
+        "CREATE TABLE gone (id INT);\nCREATE TABLE kept (id INT);\n",
+    );
+    crate::models::sql_apply(&mut raw, "2.sql", "DROP TABLE IF EXISTS gone;\n");
+    assert_eq!(raw.len(), 1);
+    let ts = "export const users = pgTable(\"users\", {\n  id: serial(\"id\").primaryKey(),\n  email: varchar(\"email\", { length: 255 }).notNull().unique(),\n});\nexport const posts = pgTable('posts', {\n  id: serial('id').primaryKey(),\n  authorId: integer('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),\n  bio: text('bio'),\n});\n";
+    let m = crate::models::finalize(crate::models::drizzle_models("db/schema.ts", ts));
+    assert_eq!(m.len(), 2);
+    let posts = m.iter().find(|x| x.name == "posts").unwrap();
+    assert_eq!(posts.relations.len(), 1);
+    assert_eq!(posts.fields[1].on_delete.as_deref(), Some("cascade"));
+    assert!(posts.fields.iter().any(|f| f.name == "bio" && f.nullable));
+}

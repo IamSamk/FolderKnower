@@ -844,6 +844,91 @@
       ]
     }
   ],
+  "footprint": {
+    "processes": [
+      {
+        "id": "svc:api",
+        "name": "api",
+        "runtime": "Python 3",
+        "parts": [
+          {
+            "id": "svc:api#1",
+            "what": "fastapi",
+            "kind": "library",
+            "low": 20971520,
+            "high": 47185920,
+            "basis": "FastAPI, Starlette and Pydantic. Typical size once imported: 20 to 45 MB.",
+            "proof": [
+              "server/api.py:2"
+            ]
+          },
+          {
+            "id": "svc:api#0",
+            "what": "Python 3",
+            "kind": "runtime",
+            "low": 12582912,
+            "high": 31457280,
+            "basis": "A Python 3 interpreter with its standard library loaded sits around 12 to 30 MB before any imports.",
+            "proof": []
+          }
+        ],
+        "low": 33554432,
+        "high": 78643200,
+        "matchNames": [
+          "api",
+          "broken-shop",
+          "gunicorn",
+          "python",
+          "python3",
+          "uvicorn"
+        ]
+      }
+    ],
+    "stores": [
+      {
+        "id": "store:0",
+        "what": "JavaScript dependencies (node_modules)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/node_modules"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated by the package manager; often 200 MB to 1 GB. pnpm shares one store per computer.",
+        "proof": [
+          "package.json"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      },
+      {
+        "id": "store:1",
+        "what": "Python virtual environment (.venv)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/.venv"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated from requirements.txt; machine-learning stacks reach several GB.",
+        "proof": [
+          "requirements.txt"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      }
+    ],
+    "ramLow": 33554432,
+    "ramHigh": 78643200,
+    "vramLow": 0,
+    "vramHigh": 0
+  },
   "health": {
     "filesChecked": 5,
     "filesWithErrors": 1,

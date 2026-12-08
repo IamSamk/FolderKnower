@@ -13,9 +13,12 @@ use std::{
 
 pub mod export;
 mod features;
+pub mod footprint;
 mod health;
+pub mod integrity;
 mod memory;
 mod packages;
+pub mod proposal;
 mod rules;
 mod story;
 
@@ -274,6 +277,15 @@ pub fn analyze(
             && let Ok(s) = fs::read_to_string(root.join(&f.path))
         {
             schema_sources.push((f.path.clone(), s));
+        } else if (name.ends_with(".ts") || name.ends_with(".js") || name.ends_with(".mjs"))
+            && let Ok(s) = fs::read_to_string(root.join(&f.path))
+            && s.len() < 400_000
+            && ["pgTable(", "mysqlTable(", "sqliteTable("]
+                .iter()
+                .any(|k| s.contains(k))
+        {
+            // Drizzle declares tables as plain calls, not classes.
+            schema_sources.push((f.path.clone(), s));
         }
     }
     go_modules.sort_by(|a, b| b.1.len().cmp(&a.1.len()).then_with(|| a.cmp(b)));
@@ -519,6 +531,7 @@ pub fn analyze(
         non_code_nodes: non_code,
         summary: structure.summary,
         data_models: structure.data_models,
+        db_objects: structure.db_objects,
         routes: linked.routes.clone(),
         ui_elements: ui,
         questions: structure.questions,
@@ -526,6 +539,7 @@ pub fn analyze(
         example_runs: Vec::new(),
         features: Vec::new(),
         memory_map: Vec::new(),
+        footprint: None,
         rules: Vec::new(),
         health: None,
     };
@@ -554,6 +568,7 @@ pub fn analyze(
     graph.example_runs = story::example_runs(&graph);
     graph.features = features::build(&graph, &linked.externals, &app);
     graph.memory_map = memory::build(&graph, &app);
+    graph.footprint = footprint::build(root, &graph, &scanned.files, &app, &linked.externals);
     graph.rules = rules::extract(root, &scanned.files);
     let services = graph
         .insights

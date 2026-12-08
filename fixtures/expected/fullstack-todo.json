@@ -2026,9 +2026,10 @@
         ]
       },
       {
-        "text": "3 UI elements are wired to handlers you can follow into the code.",
+        "text": "4 UI elements are wired to handlers you can follow into the code.",
         "evidence": [
           "ui:web/src/components/LoginForm.tsx:14:4",
+          "ui:web/src/components/LoginForm.tsx:17:6",
           "ui:web/src/components/TodoList.tsx:21:6",
           "ui:web/src/components/TodoList.tsx:35:6"
         ]
@@ -2325,7 +2326,8 @@
       "fileId": "file:web/src/App.tsx",
       "line": 7,
       "component": "fn:web/src/App.tsx#App",
-      "event": "onDone"
+      "event": "onDone",
+      "action": "state:setToken"
     },
     {
       "id": "ui:web/src/components/LoginForm.tsx:14:4",
@@ -2343,7 +2345,8 @@
       "fileId": "file:web/src/components/LoginForm.tsx",
       "line": 15,
       "component": "fn:web/src/components/LoginForm.tsx#LoginForm",
-      "event": "onChange"
+      "event": "onChange",
+      "action": "state:setEmail"
     },
     {
       "id": "ui:web/src/components/LoginForm.tsx:16:6",
@@ -2352,7 +2355,8 @@
       "fileId": "file:web/src/components/LoginForm.tsx",
       "line": 16,
       "component": "fn:web/src/components/LoginForm.tsx#LoginForm",
-      "event": "onChange"
+      "event": "onChange",
+      "action": "state:setPassword"
     },
     {
       "id": "ui:web/src/components/LoginForm.tsx:17:6",
@@ -2360,7 +2364,9 @@
       "label": "Sign in",
       "fileId": "file:web/src/components/LoginForm.tsx",
       "line": 17,
-      "component": "fn:web/src/components/LoginForm.tsx#LoginForm"
+      "component": "fn:web/src/components/LoginForm.tsx#LoginForm",
+      "event": "onSubmit",
+      "handler": "fn:web/src/components/LoginForm.tsx#submit"
     },
     {
       "id": "ui:web/src/components/TodoList.tsx:20:6",
@@ -2369,7 +2375,8 @@
       "fileId": "file:web/src/components/TodoList.tsx",
       "line": 20,
       "component": "fn:web/src/components/TodoList.tsx#TodoList",
-      "event": "onChange"
+      "event": "onChange",
+      "action": "state:setTitle"
     },
     {
       "id": "ui:web/src/components/TodoList.tsx:21:6",
@@ -2579,6 +2586,106 @@
       ]
     },
     {
+      "id": "run:ui:web/src/components/LoginForm.tsx:17:6",
+      "title": "Sign in → POST /auth/login",
+      "start": "ui:web/src/components/LoginForm.tsx:17:6",
+      "sampleInput": "Email",
+      "hops": [
+        {
+          "node": "ui:web/src/components/LoginForm.tsx:15:6",
+          "kind": "ui",
+          "label": "type “Email”",
+          "via": "start",
+          "proof": [
+            "web/src/components/LoginForm.tsx:15"
+          ],
+          "confidence": 1.0,
+          "explain": "The user types a question into the input on this screen."
+        },
+        {
+          "node": "ui:web/src/components/LoginForm.tsx:17:6",
+          "kind": "ui",
+          "label": "<button> “Sign in”",
+          "via": "handler",
+          "proof": [
+            "web/src/components/LoginForm.tsx:17"
+          ],
+          "confidence": 1.0,
+          "explain": "The user submits this button."
+        },
+        {
+          "node": "fn:web/src/components/LoginForm.tsx#submit",
+          "kind": "function",
+          "label": "submit()",
+          "via": "handler",
+          "proof": [
+            "web/src/components/LoginForm.tsx:8"
+          ],
+          "confidence": 1.0,
+          "explain": "Its onSubmit handler runs in the browser."
+        },
+        {
+          "node": "fn:web/src/lib/api.ts#login",
+          "kind": "function",
+          "label": "login()",
+          "via": "call",
+          "proof": [
+            "web/src/lib/api.ts:24"
+          ],
+          "confidence": 0.85,
+          "explain": "A resolved call on the way to the network request."
+        },
+        {
+          "node": "route:POST /auth/login#api/app/routers/auth.py",
+          "kind": "route",
+          "label": "POST /auth/login",
+          "via": "http",
+          "proof": [
+            "xedge:fn:web/src/lib/api.ts#login->fn:api/app/routers/auth.py#login",
+            "api/app/routers/auth.py:11"
+          ],
+          "confidence": 1.0,
+          "explain": "The browser sends POST :param/api/auth/login; the backend route POST /auth/login receives it and runs login()."
+        },
+        {
+          "node": "file:api/app/core/security.py",
+          "kind": "function",
+          "label": "create_access_token(), verify_password() in api/app/core/security.py",
+          "via": "call",
+          "proof": [
+            "api/app/core/security.py:19",
+            "api/app/core/security.py:15"
+          ],
+          "confidence": 0.85,
+          "explain": "login() calls create_access_token(), verify_password() in api/app/core/security.py."
+        },
+        {
+          "node": "model:api/app/models.py#User",
+          "kind": "data",
+          "label": "User (users)",
+          "via": "sql",
+          "proof": [
+            "api/app/models.py:7",
+            "orm.query(User)",
+            "orm.sqlalchemy"
+          ],
+          "confidence": 0.85,
+          "explain": "login() reads or writes the users table through sqlalchemy (orm.query(User))."
+        },
+        {
+          "node": "ui:web/src/components/LoginForm.tsx:17:6",
+          "kind": "response",
+          "label": "answer shown on screen",
+          "via": "return",
+          "proof": [
+            "xedge:fn:web/src/lib/api.ts#login->fn:api/app/routers/auth.py#login"
+          ],
+          "confidence": 1.0,
+          "explain": "The response travels back the same way and the screen updates."
+        }
+      ]
+    },
+    {
       "id": "run:ui:web/src/components/TodoList.tsx:35:6",
       "title": "Done → PATCH /todos/:param/complete",
       "start": "ui:web/src/components/TodoList.tsx:35:6",
@@ -2691,7 +2798,8 @@
       "ui": [
         "ui:web/src/components/LoginForm.tsx:14:4",
         "ui:web/src/components/LoginForm.tsx:15:6",
-        "ui:web/src/components/LoginForm.tsx:16:6"
+        "ui:web/src/components/LoginForm.tsx:16:6",
+        "ui:web/src/components/LoginForm.tsx:17:6"
       ],
       "files": [
         "file:api/app/core/security.py",
@@ -2730,5 +2838,141 @@
       "explain": "Saved in the browser per site, up to about 5 MB; it stays after the tab closes until the user clears site data.",
       "source": "file:web/src/lib/api.ts"
     }
-  ]
+  ],
+  "footprint": {
+    "processes": [
+      {
+        "id": "proc:browser",
+        "name": "Browser tab",
+        "runtime": "Browser tab",
+        "parts": [
+          {
+            "id": "proc:browser#0",
+            "what": "Browser tab",
+            "kind": "runtime",
+            "low": 52428800,
+            "high": 157286400,
+            "basis": "One browser tab running a single-page app: its renderer process, the JS heap and the DOM, about 50 to 150 MB on top of the browser already open.",
+            "proof": []
+          }
+        ],
+        "low": 52428800,
+        "high": 157286400,
+        "matchNames": []
+      },
+      {
+        "id": "proc:python-3",
+        "name": "Python 3 process",
+        "runtime": "Python 3",
+        "parts": [
+          {
+            "id": "proc:python-3#2",
+            "what": "fastapi",
+            "kind": "library",
+            "low": 20971520,
+            "high": 47185920,
+            "basis": "FastAPI, Starlette and Pydantic. Typical size once imported: 20 to 45 MB.",
+            "proof": [
+              "api/app/core/security.py:3",
+              "api/app/main.py:1",
+              "api/app/routers/auth.py:1",
+              "api/app/routers/todos.py:1"
+            ]
+          },
+          {
+            "id": "proc:python-3#1",
+            "what": "sqlalchemy",
+            "kind": "library",
+            "low": 15728640,
+            "high": 36700160,
+            "basis": "SQLAlchemy's core and ORM. Typical size once imported: 15 to 35 MB.",
+            "proof": [
+              "api/app/core/db.py:3",
+              "api/app/models.py:1"
+            ]
+          },
+          {
+            "id": "proc:python-3#0",
+            "what": "Python 3",
+            "kind": "runtime",
+            "low": 12582912,
+            "high": 31457280,
+            "basis": "A Python 3 interpreter with its standard library loaded sits around 12 to 30 MB before any imports.",
+            "proof": []
+          }
+        ],
+        "low": 49283072,
+        "high": 115343360,
+        "matchNames": [
+          "fullstack-todo",
+          "gunicorn",
+          "python",
+          "python3",
+          "uvicorn"
+        ]
+      }
+    ],
+    "stores": [
+      {
+        "id": "store:0",
+        "what": "localStorage \"token\"",
+        "kind": "browser",
+        "holder": "browser",
+        "paths": [
+          {
+            "os": "any",
+            "path": "inside the browser profile, per site"
+          }
+        ],
+        "lifetime": "persistent",
+        "cleanup": "Up to about 5 MB per site, kept until site data is cleared.",
+        "proof": [
+          "web/src/lib/api.ts:30"
+        ],
+        "explain": "Kept by the browser engine for this site, not by the program."
+      },
+      {
+        "id": "store:1",
+        "what": "JavaScript dependencies (node_modules)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/node_modules"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated by the package manager; often 200 MB to 1 GB. pnpm shares one store per computer.",
+        "proof": [
+          "package.json"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      },
+      {
+        "id": "store:2",
+        "what": "Python virtual environment (.venv)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/.venv"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated from the lock file; machine-learning stacks reach several GB.",
+        "proof": [
+          "pyproject.toml"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      }
+    ],
+    "ramLow": 101711872,
+    "ramHigh": 272629760,
+    "vramLow": 0,
+    "vramHigh": 0
+  }
 }

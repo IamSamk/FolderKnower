@@ -1,24 +1,33 @@
-// "How it works" view: the recognized AI system, the data structures used, the memory
-// tricks configured, and the named libraries. Everything shown comes from the static
-// analysis; each card links back to the line that proved it.
+// Concepts view (was "How it works"): the recognized AI system, the data structures used
+// (in the code and hidden inside its tools), the memory tricks configured, and the named
+// libraries. Everything shown comes from the static analysis; each card opens the function
+// that proved it in Code map.
 
-import { ArrowRight, Brain, Cpu, Library, Network } from "lucide-react";
+import { ArrowRight, Brain, ChevronDown, Cpu, ExternalLink, Library, Network } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import type { AiArchitecture, DsaFinding, Insights } from "../../gen";
+import { openExternal } from "../../lib/backend";
 import { DSA_EXPLAIN, DSA_LABEL } from "../../lib/insights";
+import { libLinks } from "../../lib/libDocs";
 import { appProfile } from "../../lib/profile";
 import { useStore } from "../../store";
 import { AiPipeline } from "./AiPipeline";
 import { DsaAnim } from "./DsaAnim";
-import { KvCalculator } from "./KvCache";
+import { HiddenStructures, RealLifeProblems, SlowSpots } from "./DsaTools";
+import { FootprintView } from "./Footprint";
 
 type Tab = "ai" | "dsa" | "memory" | "libs";
 
 function GoCode({ id, line }: { id: string; line?: number }) {
   const reveal = useStore((s) => s.reveal);
   return (
-    <button type="button" className="ak-link-btn" onClick={() => reveal(id)}>
+    <button
+      type="button"
+      className="ak-link-btn"
+      onClick={() => reveal(id)}
+      title="Open in Code map"
+    >
       {line ? `line ${line}` : "open"} <ArrowRight size={12} />
     </button>
   );
@@ -26,6 +35,7 @@ function GoCode({ id, line }: { id: string; line?: number }) {
 
 function DsaCard({ f }: { f: DsaFinding }) {
   const ix = useStore((s) => s.ix);
+  const reveal = useStore((s) => s.reveal);
   return (
     <motion.div layout className="ak-card ak-dsa-card">
       <div className="flex items-baseline gap-2">
@@ -46,6 +56,9 @@ function DsaCard({ f }: { f: DsaFinding }) {
           </span>
         ))}
       </div>
+      <button type="button" className="ak-btn ak-dsa-open" onClick={() => reveal(f.functionId)}>
+        Open {ix?.label(f.functionId)}() in Code map <ArrowRight size={13} />
+      </button>
     </motion.div>
   );
 }
@@ -75,6 +88,51 @@ function DsaGallery({ items }: { items: DsaFinding[] }) {
           ))}
         </AnimatePresence>
       </div>
+    </div>
+  );
+}
+
+const DSA_SECTIONS = [
+  { k: "code", label: "In your code" },
+  { k: "hidden", label: "Hidden inside tools" },
+  { k: "life", label: "Real-life problems" },
+  { k: "slow", label: "Slow spots" },
+] as const;
+
+/** Data structures: written in the code, hidden in the tools, real-life problems, slow spots. */
+function DsaSections({ items }: { items: DsaFinding[] }) {
+  const [sec, setSec] = useState<(typeof DSA_SECTIONS)[number]["k"]>("code");
+  return (
+    <div className="space-y-3">
+      <div className="ak-seg" role="radiogroup" aria-label="Data structures">
+        {DSA_SECTIONS.map((d) => (
+          <button
+            key={d.k}
+            type="button"
+            role="radio"
+            aria-checked={sec === d.k}
+            className={sec === d.k ? "on" : ""}
+            onClick={() => setSec(d.k)}
+          >
+            {d.label}
+          </button>
+        ))}
+      </div>
+      {sec === "code" &&
+        (items.length ? (
+          <DsaGallery items={items} />
+        ) : (
+          <p className="ak-muted">
+            No data structures were recognized. The scan looks for stacks, queues, heaps, hash maps
+            and sets, trees, graphs, linked lists, sorting, recursion and memoization, from how
+            variables are used. Plain lists and objects passed around a regular web app do not
+            count, so a project that only moves records between screens and a database can honestly
+            have none.
+          </p>
+        ))}
+      {sec === "hidden" && <HiddenStructures />}
+      {sec === "life" && <RealLifeProblems />}
+      {sec === "slow" && <SlowSpots />}
     </div>
   );
 }
@@ -161,7 +219,8 @@ function TransformerBlock({ ai }: { ai?: AiArchitecture }) {
 
 function MemoryTab({ insights }: { insights: Insights }) {
   const ix = useStore((s) => s.ix);
-  const llm = insights.ai?.stages.some((s) => s.role === "llm" || s.role === "neuralLayer");
+  const fp = useStore((s) => s.ix?.g.footprint);
+  if (fp) return <FootprintView fp={fp} />;
   return (
     <div className="space-y-4">
       {insights.memoryTechniques.length > 0 ? (
@@ -181,45 +240,101 @@ function MemoryTab({ insights }: { insights: Insights }) {
           ))}
         </div>
       ) : (
-        <p className="ak-muted">No caching or memory-saving settings were found in the code.</p>
+        <p className="ak-muted">
+          Nothing about memory was found. Analyze the project again to get its footprint.
+        </p>
       )}
-      {llm && <TransformerBlock ai={insights.ai} />}
-      <div className="ak-card">
-        <div className="ak-section-title">How much memory does a model need? Try it</div>
-        <KvCalculator />
-      </div>
+    </div>
+  );
+}
+
+function LibCard({ l }: { l: Insights["libraries"][number] }) {
+  const [open, setOpen] = useState(false);
+  const links = libLinks(l);
+  const id = `lib-${l.name.replace(/\W+/g, "-")}`;
+  return (
+    <div className={`ak-lib${open ? " open" : ""}`}>
+      <button
+        type="button"
+        className="ak-lib-head"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+      >
+        <span className="ak-lib-name">{l.name}</span>
+        <span className="ak-lib-cat">{l.category}</span>
+        <ChevronDown size={16} strokeWidth={2.4} className="ak-lib-chev" />
+        <span className="ak-lib-line">{l.explain}</span>
+      </button>
+      {open && (
+        <div id={id} className="ak-lib-body">
+          <div className="ak-lib-sec">What it does here</div>
+          <p>{l.explain}</p>
+          <div className="ak-lib-sec">Proof it is used ({l.evidence.length})</div>
+          <div className="flex flex-wrap gap-1">
+            {l.evidence.map((e) => (
+              <span key={e} className="ak-ev ak-mono">
+                {e}
+              </span>
+            ))}
+          </div>
+          {links.length > 0 && (
+            <>
+              <div className="ak-lib-sec">Learn more</div>
+              <div className="ak-lib-links">
+                {links.map((k) => (
+                  <button
+                    key={k.url}
+                    type="button"
+                    className="ak-link-btn"
+                    title={k.url}
+                    onClick={() => void openExternal(k.url)}
+                  >
+                    <ExternalLink size={12} strokeWidth={2.4} /> {k.label}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }
 
 function LibsTab({ insights }: { insights: Insights }) {
-  const groups = useMemo(() => {
-    const m = new Map<string, Insights["libraries"]>();
-    for (const l of insights.libraries) m.set(l.category, [...(m.get(l.category) ?? []), l]);
-    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [insights.libraries]);
+  const [cat, setCat] = useState<string>("all");
+  const cats = useMemo(
+    () =>
+      [...new Set(insights.libraries.map((l) => l.category))].sort((a, b) => a.localeCompare(b)),
+    [insights.libraries],
+  );
+  const shown = insights.libraries.filter((l) => cat === "all" || l.category === cat);
   return (
-    <div className="space-y-5">
-      {groups.map(([cat, libs]) => (
-        <div key={cat}>
-          <div className="ak-section-title capitalize">{cat}</div>
-          <div className="ak-grid">
-            {libs.map((l) => (
-              <div key={l.name} className="ak-card">
-                <div className="text-[15px] font-bold">{l.name}</div>
-                <p className="mt-1 text-[13px] leading-relaxed">{l.explain}</p>
-                <div className="mt-1.5 flex flex-wrap gap-1">
-                  {l.evidence.slice(0, 3).map((e) => (
-                    <span key={e} className="ak-ev ak-mono">
-                      {e}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
+    <div className="ak-libs">
+      <p className="ak-muted ak-libs-intro">
+        {insights.libraries.length} libraries were found by their imports. Open one to see what it
+        does, the files that prove it, and its official documentation.
+      </p>
+      <div className="ak-libs-filter" role="radiogroup" aria-label="Library category">
+        {["all", ...cats].map((c) => (
+          <button
+            key={c}
+            type="button"
+            role="radio"
+            aria-checked={cat === c}
+            className={cat === c ? "on" : ""}
+            onClick={() => setCat(c)}
+          >
+            {c}
+          </button>
+        ))}
+      </div>
+      <div className="ak-libs-grid">
+        {shown.map((l) => (
+          <LibCard key={l.name} l={l} />
+        ))}
+      </div>
     </div>
   );
 }
@@ -240,8 +355,7 @@ export function InsightsView() {
     });
     t.push({
       k: "memory",
-      label: "Memory and caching",
-      n: insights.memoryTechniques.length,
+      label: "Memory and storage",
       icon: <Cpu size={15} />,
     });
     t.push({
@@ -293,19 +407,15 @@ export function InsightsView() {
         ))}
       </nav>
       <div className="ak-insights-body">
-        {tab === "ai" && insights.ai && <AiPipeline ai={insights.ai} />}
-        {tab === "dsa" &&
-          (insights.dataStructures.length ? (
-            <DsaGallery items={insights.dataStructures} />
-          ) : (
-            <p className="ak-muted">
-              No data structures were recognized. The scan looks for stacks, queues, heaps, hash
-              maps and sets, trees, graphs, linked lists, sorting, recursion and memoization, from
-              how variables are used. Plain lists and objects passed around a regular web app do not
-              count, so a project that only moves records between screens and a database can
-              honestly have none.
-            </p>
-          ))}
+        {tab === "ai" && insights.ai && (
+          <div className="space-y-4">
+            <AiPipeline ai={insights.ai} />
+            {insights.ai.stages.some((x) => x.role === "llm" || x.role === "neuralLayer") && (
+              <TransformerBlock ai={insights.ai} />
+            )}
+          </div>
+        )}
+        {tab === "dsa" && <DsaSections items={insights.dataStructures} />}
         {tab === "memory" && <MemoryTab insights={insights} />}
         {tab === "libs" && <LibsTab insights={insights} />}
       </div>

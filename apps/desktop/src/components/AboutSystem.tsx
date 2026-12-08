@@ -1,5 +1,5 @@
-// "Your computer": facts about this machine and what it can run. Separate from Live,
-// which only follows the project's own processes while it runs.
+// "Know your computer" (Settings menu): facts about this machine and what it can run.
+// Separate from Live, which only follows the project's own processes while it runs.
 
 import { Cpu, HardDrive, MemoryStick } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -16,6 +16,7 @@ export function AboutSystem() {
   }, []);
   return (
     <div className="ak-insights-body ak-about">
+      <h2 className="text-lg font-bold">Know your computer</h2>
       <section className="ak-card">
         <div className="ak-section-title">This computer</div>
         {snap ? (

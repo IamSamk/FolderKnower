@@ -52,7 +52,10 @@ export const DEMO_ROOT = "demo:fullstack-todo";
 export const DEMO_AI_ROOT = "demo:rag-agent";
 /** A deliberately broken shop: shows the Problems drawer. */
 export const DEMO_BROKEN_ROOT = "demo:broken-shop";
+/** A shop database: 34 tables, views, triggers and procedures for the Data view. */
+export const DEMO_SHOP_ROOT = "demo:shop-erp";
 export const isDemo = (root: string | null) =>
+  root === DEMO_SHOP_ROOT ||
   root === DEMO_SELF_ROOT ||
   root === DEMO_ROOT ||
   root === DEMO_AI_ROOT ||
@@ -60,6 +63,8 @@ export const isDemo = (root: string | null) =>
 const DEMO_GRAPHS: Record<string, () => Promise<unknown>> = {
   // About 3 MB, so it loads only when opened. Regenerate with `pnpm example:self`.
   [DEMO_SELF_ROOT]: () => import("../examples/folderknower.json").then((m) => m.default),
+  [DEMO_SHOP_ROOT]: () =>
+    import("../../../../fixtures/expected/shop-erp.json").then((m) => m.default),
   [DEMO_ROOT]: async () => demoGraph,
   [DEMO_AI_ROOT]: async () => aiDemoGraph,
   [DEMO_BROKEN_ROOT]: async () => brokenDemoGraph,
@@ -89,6 +94,11 @@ const demoSources = {
     eager: true,
   }),
   ...import.meta.glob("../../../../fixtures/repos/broken-shop/**/*", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+  ...import.meta.glob("../../../../fixtures/repos/shop-erp/**/*", {
     query: "?raw",
     import: "default",
     eager: true,
@@ -305,13 +315,45 @@ export interface Sentence {
   cites: string[];
 }
 
+/** How one sentence was checked against the static graph. */
+export interface SentenceCheck {
+  /** verified: every code name is in the facts and any stated call is a real edge. */
+  status: "verified" | "partial";
+  /** Code names the facts do not contain. */
+  unknown: string[];
+  /** Says one cited part calls another, and no edge shows it. */
+  unprovenCall: boolean;
+  checked: number;
+}
+
+export interface CheckedSentence extends Sentence {
+  /** Geometric-mean token probability, 0..1, when the server reports it. */
+  confidence: number | null;
+  citeConfidence: number | null;
+  check: SentenceCheck;
+}
+
+export interface Explanation {
+  sentences: CheckedSentence[];
+  dropped: number;
+  removed: { badCite: number; empty: number; duplicate: number };
+  generated: number;
+  verified: number;
+  confidence: number | null;
+  facts: number;
+  promptTokens: number | null;
+  completionTokens: number | null;
+  ms: number;
+  model: string;
+}
+
 export async function slmExplain(req: {
   baseUrl: string;
   model: string;
   question: string;
   nodes: { id: string; kind: string; label: string; facts: unknown }[];
   edges: unknown[];
-}): Promise<{ sentences: Sentence[]; dropped: number; model: string }> {
+}): Promise<Explanation> {
   return invoke("slm_explain", { req });
 }
 
@@ -322,8 +364,8 @@ export async function slmChoose(req: {
   question: string;
   seen: string[];
   moves: string[];
-}): Promise<string | null> {
-  return invoke<string | null>("slm_choose", { req });
+}): Promise<{ pick: string | null; confidence: number | null }> {
+  return invoke("slm_choose", { req });
 }
 
 export async function slmClassify(req: {
@@ -470,4 +512,11 @@ export async function aiDecide(
     questions: { q: { type: "choice", instructions, criteria } },
   });
   return r.answers.q;
+}
+
+/** Open a documentation link: the system browser in the desktop app, a new tab on the web. */
+export async function openExternal(url: string): Promise<void> {
+  if (!/^https:\/\//.test(url)) return;
+  if (checkIsTauri()) await invoke("open_url", { url });
+  else window.open(url, "_blank", "noopener,noreferrer");
 }

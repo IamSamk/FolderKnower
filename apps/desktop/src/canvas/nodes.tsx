@@ -2,7 +2,9 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { motion } from "motion/react";
 import type { DataModel, FunctionNode, SourceFileNode, SubsystemCluster, TierLabel } from "../gen";
 import { CONCEPT_BY_ID } from "../lib/backend";
+import { healthOf, issuesOf, SURFACE_TEXT, surfaceOf } from "../lib/surface";
 import { BIGO_COLOR, LAYER_COLOR, ROLE_ICON, TIER_BLURB, TIER_COLOR } from "../lib/theme";
+import { useStore } from "../store";
 
 type Common = { _i?: number; dir?: "RIGHT" | "DOWN"; dim?: boolean; hot?: boolean };
 
@@ -48,6 +50,32 @@ function Shell({
       {children}
     </motion.div>
   );
+}
+
+/** Border classes and a badge for code that draws on screen, serves an API, or has problems. */
+function useMarks(id: string) {
+  const ix = useStore((st) => st.ix);
+  if (!ix) return { cls: "", badge: null };
+  const surface = surfaceOf(ix, id);
+  const health = healthOf(ix, id);
+  const issues = health ? issuesOf(ix, id) : [];
+  const cls = `${surface ? `ak-surf-${surface}` : ""} ${health ? `ak-health-${health}` : ""}`;
+  const badge =
+    surface || health ? (
+      <div className="ak-marks">
+        {surface && <span className={`ak-mark ak-mark-${surface}`}>{SURFACE_TEXT[surface]}</span>}
+        {health && (
+          <span
+            className={`ak-mark ak-mark-${health}`}
+            title={issues.map((i) => `line ${i.line}: ${i.message}`).join("\n")}
+          >
+            {issues.length} {health === "error" ? "error" : "warning"}
+            {issues.length > 1 ? "s" : ""}
+          </span>
+        )}
+      </div>
+    ) : null;
+  return { cls, badge };
 }
 
 export function TierNodeView({ data, selected }: NodeProps) {
@@ -123,14 +151,16 @@ export function ClusterNodeView({ data, selected }: NodeProps) {
   );
 }
 
-export function FileNodeView({ data, selected }: NodeProps) {
+export function FileNodeView({ id, data, selected }: NodeProps) {
   const d = data as Common & { file: SourceFileNode; tier: TierLabel; ghost?: boolean };
   const f = d.file;
+  const marks = useMarks(id);
   const c = TIER_COLOR[d.tier];
   const name = f.path.split("/").pop();
   const dir = f.path.split("/").slice(0, -1).join("/");
   return (
-    <Shell color={c} data={d} selected={selected} ghost={d.ghost}>
+    <Shell color={c} data={d} selected={selected} ghost={d.ghost} className={marks.cls}>
+      {marks.badge}
       <div className="flex items-center gap-2">
         <span className="ak-role text-[14px]">{ROLE_ICON[f.role ?? ""] ?? "◇"}</span>
         <span className="ak-title truncate">{name}</span>
@@ -152,7 +182,7 @@ export function FileNodeView({ data, selected }: NodeProps) {
   );
 }
 
-export function FnNodeView({ data, selected }: NodeProps) {
+export function FnNodeView({ id, data, selected }: NodeProps) {
   const d = data as Common & {
     fn: FunctionNode;
     file: SourceFileNode;
@@ -162,6 +192,7 @@ export function FnNodeView({ data, selected }: NodeProps) {
   };
   const f = d.fn;
   const c = TIER_COLOR[d.tier];
+  const marks = useMarks(id);
   if (d.ghost) {
     return (
       <Shell color={c} data={d} selected={selected} ghost>
@@ -175,7 +206,13 @@ export function FnNodeView({ data, selected }: NodeProps) {
   const params = f.signature.parameters.map((p) => p.name).join(", ");
   const layers = [...new Set(f.ontologyTags.map((t) => t.layer))];
   return (
-    <Shell color={c} data={d} selected={selected} className={d.center ? "ak-center" : ""}>
+    <Shell
+      color={c}
+      data={d}
+      selected={selected}
+      className={`${d.center ? "ak-center" : ""} ${marks.cls}`}
+    >
+      {marks.badge}
       <div className="ak-mono truncate text-[13px] font-semibold">
         {f.name}
         <span className="ak-muted font-normal">({params})</span>

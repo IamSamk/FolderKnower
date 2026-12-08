@@ -1,0 +1,23 @@
+[package]
+name = "ark-preview"
+description = "FolderKnower live UI: find a viewable frontend, render it in a headless browser, crop each element and link it to its source line"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+regex = { workspace = true }
+ignore = { workspace = true }
+tungstenite = { version = "0.30.0", default-features = false, features = ["handshake"] }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

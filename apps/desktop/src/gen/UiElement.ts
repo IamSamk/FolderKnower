@@ -15,4 +15,9 @@ event?: string,
 /**
  * Function id the event handler resolves to.
  */
-handler?: string, };
+handler?: string, 
+/**
+ * What the element does when no project function is its handler: `navigate:/feed`,
+ * `state:setMode` (local UI state), `submit` (its form's handler) or `prop:onClose`.
+ */
+action?: string, };

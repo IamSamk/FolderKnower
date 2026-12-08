@@ -14,6 +14,16 @@ struct X<'a, 'f> {
     fn_stack: Vec<usize>,
     class_stack: Vec<String>,
     exported: std::collections::BTreeSet<String>,
+    /// Enclosing JSX elements that decide what their children do (links, forms).
+    jsx_ctx: Vec<JsxCtx>,
+}
+
+#[derive(Default)]
+struct JsxCtx {
+    /// `href`/`to` of an enclosing link: a button inside it navigates.
+    href: Option<String>,
+    /// `<form onSubmit>`: handler, action. A submit button inside it runs this.
+    form: Option<(Option<String>, Option<String>)>,
 }
 
 pub fn extract(lang: Language, root: Node, src: &[u8], _path: &str, facts: &mut FileFacts) {
@@ -24,6 +34,7 @@ pub fn extract(lang: Language, root: Node, src: &[u8], _path: &str, facts: &mut 
         fn_stack: Vec::new(),
         class_stack: Vec::new(),
         exported: Default::default(),
+        jsx_ctx: Vec::new(),
     };
     x.visit(root);
     let exported = std::mem::take(&mut x.exported);
@@ -77,7 +88,17 @@ impl X<'_, '_> {
                 self.trpc_router(node);
             }
             "call_expression" => self.call(node),
-            "jsx_element" | "jsx_self_closing_element" => self.jsx(node),
+            "jsx_element" | "jsx_self_closing_element" => {
+                let ctx = self.jsx(node);
+                if node.kind() == "jsx_element" {
+                    self.jsx_ctx.push(ctx);
+                    for c in named_children(node) {
+                        self.visit(c);
+                    }
+                    self.jsx_ctx.pop();
+                    return;
+                }
+            }
             "string" => self.verb_check(node),
             _ => {}
         }
@@ -140,6 +161,23 @@ impl X<'_, '_> {
             }
             // `export default function () {}` / `export default () => ...`
             "export_statement" => Some("default".to_owned()),
+            // `const go = useCallback((i) => ..., [])`: the wrapper keeps the function's name.
+            "arguments" => {
+                let call = parent.parent()?;
+                let callee = call.child_by_field_name("function").map(|f| self.t(f))?;
+                if !matches!(
+                    callee.rsplit('.').next().unwrap_or(callee),
+                    "useCallback" | "memo" | "forwardRef" | "useEvent" | "useEffectEvent"
+                ) {
+                    return None;
+                }
+                let decl = call
+                    .parent()
+                    .filter(|p| p.kind() == "variable_declarator")?;
+                decl.child_by_field_name("name")
+                    .filter(|n| n.kind() == "identifier")
+                    .map(|n| self.t(n).to_owned())
+            }
             _ => None,
         }
     }
@@ -720,7 +758,7 @@ impl X<'_, '_> {
         None
     }
 
-    fn jsx(&mut self, node: Node) {
+    fn jsx(&mut self, node: Node) -> JsxCtx {
         if let Some(&i) = self.fn_stack.last() {
             let f = &mut self.facts.functions[i];
             if f.name
@@ -736,9 +774,11 @@ impl X<'_, '_> {
         } else {
             Some(node)
         };
-        let Some(open) = open else { return };
+        let Some(open) = open else {
+            return JsxCtx::default();
+        };
         let Some(tag_node) = open.child_by_field_name("name") else {
-            return;
+            return JsxCtx::default();
         };
         let tag = self.t(tag_node).to_owned();
         // Rendering a component is a dependency on it: <TodoList /> -> TodoList.
@@ -760,7 +800,11 @@ impl X<'_, '_> {
         }
         let mut event = None;
         let mut handler = None;
+        let mut action = None;
+        let mut callbacks = Vec::new();
         let mut label_attr = None;
+        let mut href = None;
+        let mut type_attr = None;
         for a in named_children(open) {
             if a.kind() != "jsx_attribute" {
                 continue;
@@ -774,10 +818,26 @@ impl X<'_, '_> {
                 && name.starts_with("on")
                 && name[2..].starts_with(|c: char| c.is_ascii_uppercase())
             {
+                let (h, a) = value.map_or((None, None), |v| self.handler_of(v));
+                callbacks.push((name.clone(), h.clone(), a.clone()));
                 if event.is_none() {
                     event = Some(name);
-                    handler = value.and_then(|v| self.handler_of(v));
+                    (handler, action) = (h, a);
                 }
+            } else if matches!(name.as_str(), "href" | "to") && href.is_none() {
+                href = value.map(|v| {
+                    let raw = self.t(v).trim();
+                    let raw = raw
+                        .strip_prefix('{')
+                        .and_then(|r| r.strip_suffix('}'))
+                        .unwrap_or(raw);
+                    clip(raw.trim().trim_matches(['"', '\'', '`']), 60)
+                });
+                if label_attr.is_none() {
+                    label_attr = value.and_then(|v| unquote(self.t(v)));
+                }
+            } else if name == "type" {
+                type_attr = value.and_then(|v| unquote(self.t(v)));
             } else if matches!(
                 name.as_str(),
                 "aria-label"
@@ -793,12 +853,41 @@ impl X<'_, '_> {
                 label_attr = value.and_then(|v| unquote(self.t(v)));
             }
         }
+        let ctx = JsxCtx {
+            href: if matches!(tag.as_str(), "a" | "Link") {
+                href.clone()
+            } else {
+                None
+            },
+            form: (tag == "form" && event.as_deref() == Some("onSubmit"))
+                .then(|| (handler.clone(), action.clone())),
+        };
+        if action.is_none() && handler.is_none() {
+            if let Some(h) = &ctx.href {
+                action = Some(format!("navigate:{h}"));
+            } else if event.is_none() && matches!(tag.as_str(), "button" | "Button" | "input") {
+                // Inherit from the closest link or form this element sits in.
+                if let Some(h) = self.jsx_ctx.iter().rev().find_map(|c| c.href.as_ref()) {
+                    action = Some(format!("navigate:{h}"));
+                } else if type_attr.as_deref() != Some("button")
+                    && (tag != "input" || type_attr.as_deref() == Some("submit"))
+                    && let Some((fh, fa)) = self.jsx_ctx.iter().rev().find_map(|c| c.form.clone())
+                {
+                    event = Some("onSubmit".to_owned());
+                    handler = fh;
+                    action = match (&handler, fa) {
+                        (Some(_), _) => None,
+                        (None, a) => a.or_else(|| Some("submit".to_owned())),
+                    };
+                }
+            }
+        }
         let interactive = matches!(
             tag.as_str(),
             "button" | "a" | "form" | "input" | "select" | "textarea" | "Link" | "Button"
         );
-        if event.is_none() && !interactive {
-            return;
+        if event.is_none() && action.is_none() && !interactive {
+            return ctx;
         }
         let label = if node.kind() == "jsx_element" {
             let t: Vec<String> = named_children(node)
@@ -820,42 +909,166 @@ impl X<'_, '_> {
             label,
             event,
             handler,
+            action,
+            callbacks,
             line: line(node),
             column: node.start_position().column as u32,
             in_fn: self.cur_fn(),
         });
+        ctx
     }
 
-    /// `{handleAdd}` -> `handleAdd`; `{() => save(id)}` -> `save`.
-    fn handler_of(&self, v: Node) -> Option<String> {
+    /// `{handleAdd}` -> `handleAdd`; `{() => save(id)}` -> `save`. Calls that are only
+    /// plumbing (`e.preventDefault()`, `setOpen(false)`, `router.push(..)`) never win over a
+    /// real call; when nothing else is called they become the element's `action`.
+    fn handler_of(&self, v: Node) -> (Option<String>, Option<String>) {
         let inner = if v.kind() == "jsx_expression" {
-            named_children(v).into_iter().next()?
+            match named_children(v).into_iter().next() {
+                Some(n) => n,
+                None => return (None, None),
+            }
         } else {
             v
         };
         match inner.kind() {
-            "identifier" | "member_expression" => Some(clip(self.t(inner), 60)),
-            "call_expression" => inner
-                .child_by_field_name("function")
-                .map(|f| clip(self.t(f), 60)),
-            "arrow_function" | "function_expression" => {
-                fn first_call(n: Node, src: &[u8]) -> Option<String> {
-                    if n.kind() == "call_expression" {
-                        return n
-                            .child_by_field_name("function")
-                            .map(|f| clip(text(f, src), 60));
-                    }
-                    for c in named_children(n) {
-                        if let Some(s) = first_call(c, src) {
-                            return Some(s);
-                        }
-                    }
-                    None
+            "identifier" | "member_expression" => {
+                let name = clip(self.t(inner), 60);
+                match self.classify(&name) {
+                    Callee::State => (None, Some(format!("state:{name}"))),
+                    Callee::Prop => (
+                        None,
+                        Some(format!("prop:{}", name.trim_start_matches("props."))),
+                    ),
+                    _ => (Some(name), None),
                 }
-                first_call(inner.child_by_field_name("body")?, self.src)
             }
-            _ => None,
+            "call_expression" => match inner.child_by_field_name("function") {
+                Some(f) => self.pick_call(&[(clip(self.t(f), 60), first_arg(inner, self.src))]),
+                None => (None, None),
+            },
+            "arrow_function" | "function_expression" => {
+                let Some(body) = inner.child_by_field_name("body") else {
+                    return (None, None);
+                };
+                let mut calls = Vec::new();
+                collect_calls(body, self.src, &mut calls);
+                match self.pick_call(&calls) {
+                    // Logic written inline (or an intentional no-op): not a missing handler.
+                    (None, None) => (None, Some("inline".to_owned())),
+                    r => r,
+                }
+            }
+            _ => (None, None),
         }
+    }
+
+    /// `onSave` is a forwarded prop unless the component defines a function of that name.
+    fn classify(&self, name: &str) -> Callee {
+        match classify_callee(name) {
+            Callee::Prop if self.facts.functions.iter().any(|f| f.name == name) => Callee::Fn,
+            c => c,
+        }
+    }
+
+    fn pick_call(&self, calls: &[(String, Option<String>)]) -> (Option<String>, Option<String>) {
+        let mut action = None;
+        for (name, arg) in calls {
+            match self.classify(name) {
+                Callee::Noise => {}
+                Callee::Nav => {
+                    action.get_or_insert(format!("navigate:{}", arg.as_deref().unwrap_or("")));
+                }
+                Callee::State | Callee::Prop => {
+                    action.get_or_insert(if matches!(self.classify(name), Callee::Prop) {
+                        format!("prop:{}", name.trim_start_matches("props."))
+                    } else {
+                        format!("state:{name}")
+                    });
+                }
+                Callee::Fn => return (Some(name.clone()), None),
+            }
+        }
+        (None, action)
+    }
+}
+
+enum Callee {
+    /// `e.preventDefault()`, `console.log(..)`: says nothing about what the element does.
+    Noise,
+    /// `router.push("/x")`, `navigate("/x")`.
+    Nav,
+    /// A React state setter: `setOpen`, `dispatch`.
+    State,
+    /// A callback prop forwarded as-is: `onClose`, `props.onSave`.
+    Prop,
+    Fn,
+}
+
+fn classify_callee(name: &str) -> Callee {
+    let last = name.rsplit('.').next().unwrap_or(name);
+    if matches!(
+        last,
+        "preventDefault"
+            | "stopPropagation"
+            | "stopImmediatePropagation"
+            | "log"
+            | "warn"
+            | "error"
+            | "focus"
+            | "blur"
+            | "select"
+            | "click"
+            | "reset"
+            | "persist"
+    ) {
+        return Callee::Noise;
+    }
+    if matches!(
+        name,
+        "router.push"
+            | "router.replace"
+            | "router.back"
+            | "navigate"
+            | "window.open"
+            | "window.location.assign"
+            | "history.push"
+            | "redirect"
+    ) {
+        return Callee::Nav;
+    }
+    let is_cap = |s: &str, p: &str| {
+        s.len() > p.len()
+            && s.starts_with(p)
+            && s[p.len()..].starts_with(|c: char| c.is_ascii_uppercase())
+    };
+    if !name.contains('.') && (is_cap(name, "set") || name == "dispatch") {
+        return Callee::State;
+    }
+    if is_cap(last, "on") && (!name.contains('.') || name.starts_with("props.")) {
+        return Callee::Prop;
+    }
+    Callee::Fn
+}
+
+fn first_arg(call: Node, src: &[u8]) -> Option<String> {
+    let args = call.child_by_field_name("arguments")?;
+    let a = named_children(args).into_iter().next()?;
+    Some(clip(text(a, src).trim_matches(['"', '\'', '`']), 60))
+}
+
+/// Every call in a handler body, in source order, with its first argument.
+fn collect_calls(n: Node, src: &[u8], out: &mut Vec<(String, Option<String>)>) {
+    if n.kind() == "call_expression"
+        && let Some(f) = n.child_by_field_name("function")
+    {
+        // `a(..).then(..)` is reached again through its inner call; skip the chain text.
+        let callee = text(f, src);
+        if !callee.contains('(') {
+            out.push((clip(callee, 60), first_arg(n, src)));
+        }
+    }
+    for c in named_children(n) {
+        collect_calls(c, src, out);
     }
 }
 

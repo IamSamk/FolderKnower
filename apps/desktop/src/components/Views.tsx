@@ -1,11 +1,13 @@
 import type { Node } from "@xyflow/react";
-import { useMemo } from "react";
-import { buildEr, buildFocus } from "../canvas/build";
+import { Play } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { buildFocus } from "../canvas/build";
 import { Canvas, type NavOrigin } from "../canvas/Canvas";
 import type { TierLabel } from "../gen";
 import { TIER_COLOR } from "../lib/theme";
 import { type Focus, useStore } from "../store";
 import { originOf, PortalScene } from "./Portal";
+import { Walkthrough } from "./walk/Walkthrough";
 
 export function focusKey(f: Focus): string {
   switch (f.level) {
@@ -40,7 +42,35 @@ export function ArchitectureView() {
   const go = useStore((s) => s.go);
   const focus = stack[stack.length - 1];
   const built = useMemo(() => (ix ? buildFocus(ix, focus) : null), [ix, focus]);
+  const runs = ix?.g.exampleRuns ?? [];
+  const asked = useStore((s) => s.walkthroughRun);
+  const [walk, setWalk] = useState<string | null>(null);
+  // Play from anywhere (UI map, Diagrams) lands here: take the request and clear it.
+  useEffect(() => {
+    if (!asked) return;
+    setWalk(asked);
+    useStore.setState({ walkthroughRun: null });
+  }, [asked]);
+  const walking = !!walk && runs.some((r) => r.id === walk);
+  useEffect(() => {
+    useStore.setState({ walking });
+    return () => useStore.setState({ walking: false });
+  }, [walking]);
   if (!ix || !built) return null;
+
+  if (walk && walking)
+    return (
+      <PortalScene sceneKey={`walk:${walk}`}>
+        <Walkthrough
+          runs={runs}
+          initial={walk}
+          onExit={(id) => {
+            setWalk(null);
+            if (id) useStore.getState().reveal(id);
+          }}
+        />
+      </PortalScene>
+    );
 
   const push = (f: Focus) => useStore.setState((s) => ({ stack: [...s.stack, f] }));
 
@@ -118,34 +148,16 @@ export function ArchitectureView() {
   return (
     <PortalScene sceneKey={focusKey(focus)}>
       <Canvas built={built} onOpen={open} onNavigate={navigate} />
+      {runs.length > 0 && (
+        <button
+          type="button"
+          className="ak-btn ak-walk-launch"
+          onClick={() => setWalk(runs[0].id)}
+          title="Play an example run step by step, function to function, with captions"
+        >
+          <Play size={14} /> Walk through a run
+        </button>
+      )}
     </PortalScene>
-  );
-}
-
-export function ErView() {
-  const ix = useStore((s) => s.ix);
-  const reveal = useStore((s) => s.reveal);
-  const go = useStore((s) => s.go);
-  const built = useMemo(() => (ix ? buildEr(ix) : null), [ix]);
-  if (!ix || !built) return null;
-  if (built.nodes.length === 0)
-    return (
-      <div className="ak-empty">
-        <h2>No data models found</h2>
-        <p>
-          FolderKnower reads SQLAlchemy, Django, SQLModel, Pydantic, Prisma, SQL DDL, TypeORM,
-          Sequelize, zod, sqlx, Diesel and GORM models. Open a repository that uses one of them.
-        </p>
-      </div>
-    );
-  return (
-    <Canvas
-      built={built}
-      onOpen={(n, el) => {
-        const m = ix.models.get(n.id);
-        if (m) go(originOf(el, m.name, TIER_COLOR.Storage), "in", () => reveal(m.fileId));
-      }}
-      onNavigate={(t) => useStore.getState().select(t)}
-    />
   );
 }

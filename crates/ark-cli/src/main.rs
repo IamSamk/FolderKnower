@@ -5,6 +5,8 @@ use std::{collections::BTreeMap, path::PathBuf, process::ExitCode};
 use ark_core::{Options, analyze, ark_schema};
 use clap::{Parser, Subcommand};
 
+mod mcp;
+
 #[derive(Parser)]
 #[command(
     name = "fknow",
@@ -77,6 +79,40 @@ enum Cmd {
         #[arg(short, long, default_value = "-")]
         out: String,
     },
+    /// Integrity rating: a 0-100 score and A-E grade over correctness, complexity, size,
+    /// modularity and tests, with the worst offenders and the files to fix first.
+    Integrity {
+        /// Repository root, or an architecture.json written by `index`.
+        path: PathBuf,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+        /// Exit 1 when the score is below this (for CI).
+        #[arg(long)]
+        min: Option<u32>,
+    },
+    /// MCP server over stdio for IDEs and AI agents: read the architecture, rate it, and
+    /// propose changes that FolderKnower shows as green/red boxes. Never writes source files.
+    Mcp {
+        /// Repository root.
+        path: PathBuf,
+    },
+    /// Live UI: find the viewable frontend, or, with `--url`, open its pages in a headless
+    /// Chrome/Edge, crop each button, field and link, and link each crop to its source line.
+    /// Start the dev server yourself first; only localhost pages are opened.
+    Preview {
+        /// Repository root.
+        path: PathBuf,
+        /// Running dev server, e.g. http://localhost:5173. Without it, only detect.
+        #[arg(long)]
+        url: Option<String>,
+        /// Pages to open (default: `/` plus static client routes found in the code).
+        #[arg(long = "page")]
+        pages: Vec<String>,
+        /// Output file ("-" for stdout).
+        #[arg(short, long, default_value = "-")]
+        out: String,
+    },
     /// Print the JSON Schema of architecture.json.
     Schema,
     /// Print the Systems Ontology catalogue (concepts + teaching text) as JSON.
@@ -102,6 +138,38 @@ fn main() -> ExitCode {
             text,
         } => run_cmd(&path, from.as_deref(), list, text),
         Cmd::Check { path, json } => check_cmd(&path, json),
+        Cmd::Mcp { path } => mcp::serve(&path),
+        Cmd::Integrity { path, json, min } => {
+            let graph = match load_graph(&path) {
+                Ok(g) => g,
+                Err(code) => return code,
+            };
+            let r = if path.is_dir() {
+                ark_core::integrity::rate_at(&graph, &path)
+            } else {
+                ark_core::integrity::rate(&graph)
+            };
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r).expect("json"));
+            } else {
+                print!("{}", ark_core::integrity::text(&r));
+            }
+            if min.is_some_and(|m| r.score < m) {
+                eprintln!(
+                    "integrity {} is below --min {}",
+                    r.score,
+                    min.unwrap_or_default()
+                );
+                return ExitCode::FAILURE;
+            }
+            ExitCode::SUCCESS
+        }
+        Cmd::Preview {
+            path,
+            url,
+            pages,
+            out,
+        } => preview_cmd(&path, url.as_deref(), pages, &out),
         Cmd::Export { path, out } => {
             let graph = match load_graph(&path) {
                 Ok(g) => g,
@@ -301,6 +369,53 @@ fn run_cmd(path: &std::path::Path, from: Option<&str>, list: bool, text: bool) -
         }
     } else {
         println!("{}", serde_json::to_string_pretty(run).expect("json"));
+    }
+    ExitCode::SUCCESS
+}
+
+fn preview_cmd(
+    path: &std::path::Path,
+    url: Option<&str>,
+    pages: Vec<String>,
+    out: &str,
+) -> ExitCode {
+    let targets = ark_preview::detect(path);
+    let json = match url {
+        None => serde_json::to_string_pretty(&targets).expect("json"),
+        Some(url) => {
+            let graph = match load_graph(path) {
+                Ok(g) => g,
+                Err(code) => return code,
+            };
+            let ui = ark_preview::ui_refs_from_graph(&serde_json::to_value(&graph).expect("json"));
+            let pages = if pages.is_empty() {
+                targets
+                    .first()
+                    .map(|t| ark_preview::client_routes(path, t, 12))
+                    .unwrap_or_else(|| vec!["/".into()])
+            } else {
+                pages
+            };
+            match ark_preview::capture(url, &pages, &ui, |i, n| {
+                eprintln!("page {}/{n}: {}", i + 1, pages[i]);
+            }) {
+                Ok(set) => {
+                    let linked = set.crops.iter().filter(|c| c.ui_id.is_some()).count();
+                    eprintln!("{} crops, {linked} linked to source", set.crops.len());
+                    serde_json::to_string_pretty(&set).expect("json")
+                }
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    return ExitCode::FAILURE;
+                }
+            }
+        }
+    };
+    if out == "-" {
+        println!("{json}");
+    } else if let Err(e) = std::fs::write(out, json) {
+        eprintln!("cannot write {out}: {e}");
+        return ExitCode::FAILURE;
     }
     ExitCode::SUCCESS
 }

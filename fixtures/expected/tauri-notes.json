@@ -1146,10 +1146,11 @@
         ]
       },
       {
-        "text": "3 UI elements are wired to handlers you can follow into the code.",
+        "text": "4 UI elements are wired to handlers you can follow into the code.",
         "evidence": [
           "ui:src/App.tsx:19:6",
           "ui:src/App.tsx:22:6",
+          "ui:src/App.tsx:25:6",
           "ui:src/App.tsx:29:8"
         ]
       }
@@ -1210,7 +1211,8 @@
       "fileId": "file:src/App.tsx",
       "line": 18,
       "component": "fn:src/App.tsx#App",
-      "event": "onChange"
+      "event": "onChange",
+      "action": "state:setText"
     },
     {
       "id": "ui:src/App.tsx:19:6",
@@ -1239,7 +1241,8 @@
       "fileId": "file:src/App.tsx",
       "line": 25,
       "component": "fn:src/App.tsx#App",
-      "event": "onClick"
+      "event": "onClick",
+      "handler": "fn:src/api.ts#appVersion"
     },
     {
       "id": "ui:src/App.tsx:29:8",
@@ -1446,6 +1449,58 @@
           "explain": "The response travels back the same way and the screen updates."
         }
       ]
+    },
+    {
+      "id": "run:ui:src/App.tsx:25:6",
+      "title": "About → IPC app_version",
+      "start": "ui:src/App.tsx:25:6",
+      "hops": [
+        {
+          "node": "ui:src/App.tsx:25:6",
+          "kind": "ui",
+          "label": "<button> “About”",
+          "via": "start",
+          "proof": [
+            "src/App.tsx:25"
+          ],
+          "confidence": 1.0,
+          "explain": "The user clicks this button."
+        },
+        {
+          "node": "fn:src/api.ts#appVersion",
+          "kind": "function",
+          "label": "appVersion()",
+          "via": "handler",
+          "proof": [
+            "src/api.ts:16"
+          ],
+          "confidence": 1.0,
+          "explain": "Its onClick handler runs in the browser."
+        },
+        {
+          "node": "route:IPC app_version#src-tauri/src/lib.rs",
+          "kind": "route",
+          "label": "IPC app_version",
+          "via": "http",
+          "proof": [
+            "xedge:fn:src/api.ts#appVersion->fn:src-tauri/src/lib.rs#app_version",
+            "src-tauri/src/lib.rs:29"
+          ],
+          "confidence": 1.0,
+          "explain": "The browser sends HTTP; the backend route IPC app_version receives it and runs app_version()."
+        },
+        {
+          "node": "ui:src/App.tsx:25:6",
+          "kind": "response",
+          "label": "answer shown on screen",
+          "via": "return",
+          "proof": [
+            "xedge:fn:src/api.ts#appVersion->fn:src-tauri/src/lib.rs#app_version"
+          ],
+          "confidence": 1.0,
+          "explain": "The response travels back the same way and the screen updates."
+        }
+      ]
     }
   ],
   "features": [
@@ -1465,11 +1520,11 @@
         "ui:src/App.tsx:22:6"
       ],
       "files": [
-        "file:crates/notes-core/src/lib.rs",
-        "file:src/App.tsx"
+        "file:crates/notes-core/src/lib.rs"
       ],
       "sharedFiles": [
         "file:src-tauri/src/lib.rs",
+        "file:src/App.tsx",
         "file:src/api.ts"
       ],
       "tables": [],
@@ -1486,15 +1541,19 @@
     {
       "id": "feature:app-version",
       "name": "App Version",
-      "explain": "1 native command; the window calls app_version.",
+      "explain": "1 native command, 1 screen; the window calls app_version.",
       "basis": "routes",
       "routes": [
         "route:IPC app_version#src-tauri/src/lib.rs"
       ],
-      "ui": [],
+      "ui": [
+        "ui:src/App.tsx:18:6",
+        "ui:src/App.tsx:25:6"
+      ],
       "files": [],
       "sharedFiles": [
         "file:src-tauri/src/lib.rs",
+        "file:src/App.tsx",
         "file:src/api.ts"
       ],
       "tables": [],
@@ -1502,7 +1561,8 @@
       "aiStages": [],
       "stack": [
         "tauri",
-        "@tauri-apps/api"
+        "@tauri-apps/api",
+        "React"
       ]
     }
   ],
@@ -1560,6 +1620,220 @@
       "source": "file:src/App.tsx"
     }
   ],
+  "footprint": {
+    "processes": [
+      {
+        "id": "proc:window",
+        "name": "App window (web view)",
+        "runtime": "System web view (WebView2 / WKWebView / WebKitGTK)",
+        "parts": [
+          {
+            "id": "proc:window#0",
+            "what": "System web view (WebView2 / WKWebView / WebKitGTK)",
+            "kind": "runtime",
+            "low": 83886080,
+            "high": 262144000,
+            "basis": "Tauri draws the window with the system web view. On Windows WebView2 runs as several msedgewebview2 processes (browser, renderer, GPU) totalling about 80 to 250 MB; WKWebView on macOS is lighter.",
+            "proof": []
+          }
+        ],
+        "low": 83886080,
+        "high": 262144000,
+        "matchNames": [
+          "WebKitWebProcess",
+          "com.apple.WebKit",
+          "msedgewebview2"
+        ]
+      },
+      {
+        "id": "proc:app",
+        "name": "App native process",
+        "runtime": "Rust (native)",
+        "parts": [
+          {
+            "id": "proc:app#0",
+            "what": "Rust (native)",
+            "kind": "runtime",
+            "low": 3145728,
+            "high": 15728640,
+            "basis": "A compiled Rust program has no runtime to load: a few MB of code and stack before its own data.",
+            "proof": []
+          },
+          {
+            "id": "proc:app#1",
+            "what": "rusqlite",
+            "kind": "library",
+            "low": 2097152,
+            "high": 10485760,
+            "basis": "SQLite linked in, with its page cache (2 MB by default). Typical size once imported: 2 to 10 MB.",
+            "proof": [
+              "crates/notes-core/src/lib.rs:3"
+            ]
+          },
+          {
+            "id": "proc:app#2",
+            "what": "Shared app state",
+            "kind": "cache",
+            "low": 0,
+            "high": 0,
+            "basis": "State the native side keeps for the whole run and hands to every command, such as running servers or caches. Its size depends on what the program puts in it.",
+            "proof": [
+              "src-tauri/src/lib.rs:34"
+            ]
+          }
+        ],
+        "low": 5242880,
+        "high": 26214400,
+        "matchNames": [
+          "tauri-notes"
+        ]
+      }
+    ],
+    "stores": [
+      {
+        "id": "store:0",
+        "what": "App data folder",
+        "kind": "appData",
+        "holder": "proc:app",
+        "paths": [
+          {
+            "os": "windows",
+            "path": "%APPDATA%\\tauri-notes"
+          },
+          {
+            "os": "macos",
+            "path": "~/Library/Application Support/tauri-notes"
+          },
+          {
+            "os": "linux",
+            "path": "~/.local/share/tauri-notes"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Kept between runs; usually left behind when the app is uninstalled.",
+        "proof": [
+          "src-tauri/src/lib.rs:37"
+        ],
+        "explain": "app_data_dir() returns this folder; what the app writes inside lives here."
+      },
+      {
+        "id": "store:1",
+        "what": "Web view profile (HTTP cache, GPU cache, storage)",
+        "kind": "cache",
+        "holder": "proc:window",
+        "paths": [
+          {
+            "os": "windows",
+            "path": "%LOCALAPPDATA%\\tauri-notes\\EBWebView"
+          },
+          {
+            "os": "macos",
+            "path": "~/Library/WebKit/tauri-notes"
+          },
+          {
+            "os": "linux",
+            "path": "~/.local/share/tauri-notes"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "size": "usually 20 to 150 MB",
+        "cleanup": "Kept between runs and usually left behind on uninstall; deleting it only resets the window's saved state.",
+        "proof": [],
+        "explain": "The system web view writes its cache, cookies, localStorage and IndexedDB for this app here."
+      },
+      {
+        "id": "store:2",
+        "what": "localStorage \"draft\"",
+        "kind": "browser",
+        "holder": "browser",
+        "paths": [
+          {
+            "os": "windows",
+            "path": "%LOCALAPPDATA%\\tauri-notes\\EBWebView"
+          },
+          {
+            "os": "macos",
+            "path": "~/Library/WebKit/tauri-notes"
+          },
+          {
+            "os": "linux",
+            "path": "~/.local/share/tauri-notes"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Up to about 5 MB per site, kept until site data is cleared.",
+        "proof": [
+          "src/App.tsx:11"
+        ],
+        "explain": "Kept by the browser engine for this site, not by the program."
+      },
+      {
+        "id": "store:3",
+        "what": "SQLite database (a path built at runtime)",
+        "kind": "database",
+        "holder": "proc:app",
+        "paths": [
+          {
+            "os": "any",
+            "path": "set at runtime"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Grows with the rows written; SQLite never shrinks the file unless VACUUM runs.",
+        "unbounded": true,
+        "proof": [
+          "crates/notes-core/src/lib.rs:18"
+        ],
+        "explain": "An embedded database in one file, plus -wal and -shm files next to it while open."
+      },
+      {
+        "id": "store:4",
+        "what": "JavaScript dependencies (node_modules)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/node_modules"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated by the package manager; often 200 MB to 1 GB. pnpm shares one store per computer.",
+        "proof": [
+          "package.json"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      },
+      {
+        "id": "store:5",
+        "what": "Rust build output (target)",
+        "kind": "dev",
+        "holder": "dev",
+        "paths": [
+          {
+            "os": "any",
+            "path": "<project>/target"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Recreated by cargo build; debug builds commonly reach several GB.",
+        "proof": [
+          "Cargo.toml"
+        ],
+        "explain": "Made on your disk while you install and build; not part of the running program."
+      }
+    ],
+    "ramLow": 89128960,
+    "ramHigh": 288358400,
+    "vramLow": 0,
+    "vramHigh": 0
+  },
   "health": {
     "filesChecked": 6,
     "filesWithErrors": 0,

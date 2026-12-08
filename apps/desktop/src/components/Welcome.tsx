@@ -7,6 +7,7 @@ import {
   DEMO_BROKEN_ROOT,
   DEMO_ROOT,
   DEMO_SELF_ROOT,
+  DEMO_SHOP_ROOT,
   isTauri,
   onFolderDrop,
   pickFolder,
@@ -168,6 +169,9 @@ export function Welcome() {
             </button>
             <button type="button" onClick={() => void start(DEMO_AI_ROOT)}>
               AI app
+            </button>
+            <button type="button" onClick={() => void start(DEMO_SHOP_ROOT)}>
+              database app
             </button>
             <button type="button" onClick={() => void start(DEMO_BROKEN_ROOT)}>
               broken project

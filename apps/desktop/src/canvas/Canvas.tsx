@@ -12,8 +12,10 @@ import {
 } from "@xyflow/react";
 import { Maximize2, Minus, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { ScreenPeek } from "../components/walk/ScreenPeek";
 import type { TierLabel } from "../gen";
 import { layout } from "../lib/layout";
+import { surfaceOf, uiElementsOf } from "../lib/surface";
 import { TIER_COLOR } from "../lib/theme";
 import { useTheme } from "../lib/themeMode";
 import { useStore } from "../store";
@@ -36,7 +38,7 @@ interface Props {
 
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-function ZoomBar() {
+export function ZoomBar() {
   const rf = useReactFlow();
   const { zoom } = useViewport();
   return (
@@ -74,6 +76,25 @@ function Inner({ built, onOpen, onNavigate }: Props) {
   const dark = useTheme((s) => s.resolved === "dark");
   const box = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
+  const ix = useStore((s) => s.ix);
+  // Hovering code that draws on screen shows what it draws (live preview or a sketch).
+  const [peek, setPeek] = useState<{ id: string; fileId: string; x: number; y: number } | null>(
+    null,
+  );
+  const peekTimer = useRef<number | undefined>(undefined);
+  const peekAt = (ev: React.MouseEvent, n: Node) => {
+    window.clearTimeout(peekTimer.current);
+    if (!ix || surfaceOf(ix, n.id) !== "screen") return setPeek(null);
+    const r = box.current?.getBoundingClientRect();
+    const el = (ev.target as Element).closest(".react-flow__node")?.getBoundingClientRect();
+    if (!r || !el) return;
+    const fileId = ix.fns.get(n.id)?.file.id ?? n.id;
+    const id = n.id;
+    const x = el.right - r.left + 10;
+    const y = el.top - r.top;
+    peekTimer.current = window.setTimeout(() => setPeek({ id, fileId, x, y }), 260);
+  };
+  const peekEls = useMemo(() => (ix && peek ? uiElementsOf(ix, peek.id) : []), [ix, peek]);
 
   useEffect(() => {
     const my = ++seq.current;
@@ -183,7 +204,7 @@ function Inner({ built, onOpen, onNavigate }: Props) {
     edges.find((e) => e.target === nodeId) ?? edges.find((e) => e.source === nodeId);
 
   return (
-    <div ref={box} className="h-full w-full">
+    <div ref={box} className="relative h-full w-full">
       <ReactFlow
         nodes={view.nodes}
         edges={view.edges}
@@ -215,11 +236,17 @@ function Inner({ built, onOpen, onNavigate }: Props) {
           if (d?.to) journey(e, d.to, d.to === e.source);
         }}
         onPaneClick={() => select(null)}
+        onNodeMouseEnter={peekAt}
+        onNodeMouseLeave={() => {
+          window.clearTimeout(peekTimer.current);
+          setPeek(null);
+        }}
+        onMoveStart={() => setPeek(null)}
       >
         <Background
           variant={BackgroundVariant.Dots}
           gap={24}
-          size={1.6}
+          size={1.5}
           color={dark ? "oklch(36.0% 0.070 286)" : "oklch(83.0% 0.027 279)"}
         />
         <ZoomBar />
@@ -241,6 +268,21 @@ function Inner({ built, onOpen, onNavigate }: Props) {
           nodeStrokeWidth={0}
         />
       </ReactFlow>
+      {peek && peekEls.length > 0 && (
+        <div
+          className="ak-peek ak-card"
+          style={{
+            left: Math.min(peek.x, (box.current?.clientWidth ?? 9999) - 300),
+            top: Math.max(8, peek.y),
+          }}
+        >
+          <div className="ak-peek-head">
+            <span className="ak-mark ak-mark-screen">Draws on screen</span>
+            <span className="ak-muted ak-mono truncate text-[11px]">{ix?.label(peek.fileId)}</span>
+          </div>
+          <ScreenPeek id={peek.id} fileId={peek.fileId} elements={peekEls} />
+        </div>
+      )}
     </div>
   );
 }
