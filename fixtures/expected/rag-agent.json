@@ -5045,6 +5045,27 @@
     "stores": [
       {
         "id": "store:0",
+        "what": "Downloaded model files",
+        "kind": "models",
+        "holder": "svc:ollama",
+        "paths": [
+          {
+            "os": "any",
+            "path": "Docker volume \"models\", at /root/.ollama in ollama"
+          }
+        ],
+        "own": true,
+        "lifetime": "persistent",
+        "cleanup": "Grows with what is stored; nothing caps it. Kept until the volume or folder is deleted (`docker compose down -v` removes volumes).",
+        "unbounded": true,
+        "proof": [
+          "docker-compose.yml:39",
+          "volume models:/root/.ollama"
+        ],
+        "explain": "Model files are kept on a volume so they are not downloaded again after a restart."
+      },
+      {
+        "id": "store:1",
         "what": "Model download: BAAI/bge-small-en-v1.5",
         "kind": "models",
         "holder": "svc:api",
@@ -5073,7 +5094,7 @@
         "explain": "Downloaded the first time the model is loaded, then read from here on every start."
       },
       {
-        "id": "store:1",
+        "id": "store:2",
         "what": "Model download: Qwen/Qwen3-4B",
         "kind": "models",
         "holder": "svc:api",
@@ -5102,7 +5123,7 @@
         "explain": "Downloaded the first time the model is loaded, then read from here on every start."
       },
       {
-        "id": "store:2",
+        "id": "store:3",
         "what": "Model download: cross-encoder/ms-marco-MiniLM-L-6-v2",
         "kind": "models",
         "holder": "svc:api",
@@ -5131,7 +5152,7 @@
         "explain": "Downloaded the first time the model is loaded, then read from here on every start."
       },
       {
-        "id": "store:3",
+        "id": "store:4",
         "what": "localStorage \"lastQuestion\"",
         "kind": "browser",
         "holder": "browser",
@@ -5149,27 +5170,6 @@
         "explain": "Kept by the browser engine for this site, not by the program."
       },
       {
-        "id": "store:4",
-        "what": "Downloaded model files",
-        "kind": "database",
-        "holder": "svc:ollama",
-        "paths": [
-          {
-            "os": "any",
-            "path": "inside ollama"
-          }
-        ],
-        "own": true,
-        "lifetime": "persistent",
-        "cleanup": "Kept on the volume or folder until it is removed.",
-        "unbounded": true,
-        "proof": [
-          "docker-compose.yml:39",
-          "volume models:/root/.ollama"
-        ],
-        "explain": "Model files are kept on a volume so they are not downloaded again after a restart."
-      },
-      {
         "id": "store:5",
         "what": "Stored collections (vectors, chunks, metadata)",
         "kind": "database",
@@ -5177,12 +5177,12 @@
         "paths": [
           {
             "os": "any",
-            "path": "inside chroma"
+            "path": "Docker volume \"index\", at /data in chroma"
           }
         ],
         "own": true,
         "lifetime": "persistent",
-        "cleanup": "Kept on the volume or folder until it is removed.",
+        "cleanup": "Grows with what is stored; nothing caps it. Kept until the volume or folder is deleted (`docker compose down -v` removes volumes).",
         "unbounded": true,
         "proof": [
           "docker-compose.yml:56",
@@ -5203,7 +5203,7 @@
         ],
         "own": true,
         "lifetime": "persistent",
-        "cleanup": "Kept on the volume or folder until it is removed.",
+        "cleanup": "Grows with what is stored; nothing caps it. Kept until the volume or folder is deleted (`docker compose down -v` removes volumes).",
         "unbounded": true,
         "proof": [
           "app/ingest.py:19"

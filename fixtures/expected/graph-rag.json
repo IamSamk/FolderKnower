@@ -2485,7 +2485,7 @@
         ],
         "own": true,
         "lifetime": "process",
-        "cleanup": "Kept on the volume or folder until it is removed.",
+        "cleanup": "Grows with what is stored; nothing caps it. Kept until the volume or folder is deleted (`docker compose down -v` removes volumes).",
         "unbounded": true,
         "proof": [
           "docker-compose.yml:2"
