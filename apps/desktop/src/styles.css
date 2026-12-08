@@ -4721,7 +4721,8 @@ button.ak-sys-row:hover {
   background: var(--surface-2);
 }
 .ak-walk-list li.on button {
-  background: color-mix(in oklch, var(--accent) 12%, var(--surface));
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 .ak-walk-list li.done {
   opacity: 0.7;

@@ -16,8 +16,8 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { ExampleRun, RunHop } from "../../gen";
-import { shortPath } from "../../lib/graph";
+import type { ExampleRun, RunHop, UiElement } from "../../gen";
+import { type Indexed, shortPath } from "../../lib/graph";
 import { healthOf, issuesOf, SURFACE_TEXT, surfaceOf, uiElementsOf } from "../../lib/surface";
 import { proofTarget } from "../../lib/system";
 import { BIGO_COLOR, TIER_COLOR } from "../../lib/theme";
@@ -92,7 +92,8 @@ function stepsFor(run: ExampleRun, depth: WalkDepth, isUi: (id: string) => boole
 const CARD_W: Record<WalkDepth, number> = { simple: 230, standard: 260, deep: 290 };
 const CARD_H: Record<WalkDepth, number> = { simple: 96, standard: 132, deep: 168 };
 const GAP_X = 96;
-const LANE_H: Record<WalkDepth, number> = { simple: 170, standard: 210, deep: 250 };
+const LANE_GAP = 70;
+const PEEK_H = 70;
 const PAD = 60;
 const STEP_MS: Record<WalkDepth, number> = { simple: 3400, standard: 4200, deep: 5400 };
 const PULL_MS = 900;
@@ -123,6 +124,13 @@ function readDepth(): WalkDepth {
 }
 
 const locOf = (h: RunHop) => h.proof.find((p) => /:\d+$/.test(p));
+
+/** Only what this step draws: the element itself, or a component's first couple of elements. */
+function peekElements(ix: Indexed, h: RunHop): UiElement[] {
+  const ui = ix.ui.get(h.node);
+  if (ui) return [ui];
+  return surfaceOf(ix, h.node) === "screen" ? uiElementsOf(ix, h.node).slice(0, 2) : [];
+}
 
 export function Walkthrough({
   runs,
@@ -156,12 +164,24 @@ export function Walkthrough({
   const row = (lane: number) => usedLanes.indexOf(lane);
   const W = CARD_W[depth];
   const H = CARD_H[depth];
+  // each lane is as tall as its tallest card (cards that draw on screen carry a peek)
+  const laneTop = useMemo(() => {
+    const tops: number[] = [];
+    let y = PAD;
+    for (const l of usedLanes) {
+      tops.push(y);
+      const peek = !!ix && steps.some((s) => s.lane === l && peekElements(ix, s.hop).length > 0);
+      y += H + (peek ? PEEK_H : 0) + LANE_GAP;
+    }
+    tops.push(y);
+    return tops;
+  }, [usedLanes, steps, ix, H]);
   const pos = (i: number) => ({
     x: PAD + 120 + i * (W + GAP_X),
-    y: PAD + row(steps[i].lane) * LANE_H[depth],
+    y: laneTop[row(steps[i].lane)],
   });
   const width = PAD * 2 + 120 + steps.length * (W + GAP_X);
-  const height = PAD * 2 + usedLanes.length * LANE_H[depth];
+  const height = laneTop[laneTop.length - 1] + PAD - LANE_GAP;
 
   // keep the same moment of the run when the detail level changes
   const atRef = useRef(0);
@@ -331,8 +351,8 @@ export function Walkthrough({
               className="ak-walk-lane"
               style={
                 {
-                  top: PAD + r * LANE_H[depth] - 26,
-                  height: LANE_H[depth] - 8,
+                  top: laneTop[r] - 30,
+                  height: laneTop[r + 1] - laneTop[r] - 8,
                   width,
                   "--c": LANES[l].color,
                 } as React.CSSProperties
@@ -736,11 +756,7 @@ function StepCard({
   const surface = surfaceOf(ix, surfaceId);
   const health = healthOf(ix, h.node);
   const loc = locOf(h);
-  const els = ui
-    ? uiElementsOf(ix, ui.component ?? ui.fileId).filter((u) => u.fileId === ui.fileId)
-    : surface === "screen"
-      ? uiElementsOf(ix, h.node)
-      : [];
+  const els = peekElements(ix, h);
   return (
     <motion.button
       type="button"
@@ -800,7 +816,7 @@ function StepCard({
             fileId={ui?.fileId ?? h.node}
             elements={els}
             activeId={ui?.id}
-            max={depth === "simple" ? 2 : 3}
+            max={2}
           />
         </div>
       )}
