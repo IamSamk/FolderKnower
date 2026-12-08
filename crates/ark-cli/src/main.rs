@@ -5,6 +5,8 @@ use std::{collections::BTreeMap, path::PathBuf, process::ExitCode};
 use ark_core::{Options, analyze, ark_schema};
 use clap::{Parser, Subcommand};
 
+mod mcp;
+
 #[derive(Parser)]
 #[command(
     name = "fknow",
@@ -77,6 +79,24 @@ enum Cmd {
         #[arg(short, long, default_value = "-")]
         out: String,
     },
+    /// Integrity rating: a 0-100 score and A-E grade over correctness, complexity, size,
+    /// modularity and tests, with the worst offenders and the files to fix first.
+    Integrity {
+        /// Repository root, or an architecture.json written by `index`.
+        path: PathBuf,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+        /// Exit 1 when the score is below this (for CI).
+        #[arg(long)]
+        min: Option<u32>,
+    },
+    /// MCP server over stdio for IDEs and AI agents: read the architecture, rate it, and
+    /// propose changes that FolderKnower shows as green/red boxes. Never writes source files.
+    Mcp {
+        /// Repository root.
+        path: PathBuf,
+    },
     /// Print the JSON Schema of architecture.json.
     Schema,
     /// Print the Systems Ontology catalogue (concepts + teaching text) as JSON.
@@ -102,6 +122,32 @@ fn main() -> ExitCode {
             text,
         } => run_cmd(&path, from.as_deref(), list, text),
         Cmd::Check { path, json } => check_cmd(&path, json),
+        Cmd::Mcp { path } => mcp::serve(&path),
+        Cmd::Integrity { path, json, min } => {
+            let graph = match load_graph(&path) {
+                Ok(g) => g,
+                Err(code) => return code,
+            };
+            let r = if path.is_dir() {
+                ark_core::integrity::rate_at(&graph, &path)
+            } else {
+                ark_core::integrity::rate(&graph)
+            };
+            if json {
+                println!("{}", serde_json::to_string_pretty(&r).expect("json"));
+            } else {
+                print!("{}", ark_core::integrity::text(&r));
+            }
+            if min.is_some_and(|m| r.score < m) {
+                eprintln!(
+                    "integrity {} is below --min {}",
+                    r.score,
+                    min.unwrap_or_default()
+                );
+                return ExitCode::FAILURE;
+            }
+            ExitCode::SUCCESS
+        }
         Cmd::Export { path, out } => {
             let graph = match load_graph(&path) {
                 Ok(g) => g,
