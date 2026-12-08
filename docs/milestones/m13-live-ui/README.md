@@ -40,9 +40,16 @@ it in Code map). When the frontend cannot run, the current mock UI map stays.
 
 - [x] Research
 - [x] Design
-- [ ] `ark-preview` crate: detect, browser find, CDP client, probe, matcher, capture
-- [ ] `fknow preview` CLI (used for tests)
-- [ ] Desktop commands: `preview_detect`, `preview_capture`, `preview_load`, `inspect_open`
-- [ ] UI map Live bar, crops, Ctrl-click inspect, fallback
-- [ ] `lib/preview.ts` for Code map
-- [ ] Test against Vite+React 19 fixture in headless Chromium
+- [x] `ark-preview` crate: detect, browser find, CDP client, probe, matcher, capture
+- [x] `fknow preview` CLI (used for tests)
+- [x] Desktop commands: `preview_detect`, `preview_capture`, `preview_load`, `inspect_open`
+- [x] UI map Live bar, crops, Ctrl-click inspect, fallback
+- [x] `lib/preview.ts` for Code map
+- [x] Test against Vite+React 19 fixture in headless Chromium
+
+## Status (2026-12-08)
+
+Verified in headless Chromium: Vite 8 + React 19 fixture, 3/3 elements cropped and linked to
+the exact JSX line; FolderKnower's own UI, 6 of 7 linked by source line. Inspect overlay hover
+and pick verified in Playwright. Not yet verified on a real Windows/WebView2 inspect window,
+Next.js (webpack/turbopack stack URLs) or Gradio.
