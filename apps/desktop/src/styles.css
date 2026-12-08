@@ -4767,6 +4767,8 @@ button.ak-sys-row:hover {
 }
 .ak-walk-open {
   align-self: flex-start;
+}
+
 /* ---------------- Library tab ---------------- */
 .ak-libs {
   max-width: 1080px;
