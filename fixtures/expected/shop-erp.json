@@ -1998,5 +1998,50 @@
       }
     ],
     "memoryTechniques": []
+  },
+  "footprint": {
+    "processes": [
+      {
+        "id": "proc:python-3",
+        "name": "Python 3 process",
+        "runtime": "Python 3",
+        "parts": [
+          {
+            "id": "proc:python-3#1",
+            "what": "fastapi",
+            "kind": "library",
+            "low": 20971520,
+            "high": 47185920,
+            "basis": "FastAPI, Starlette and Pydantic. Typical size once imported: 20 to 45 MB.",
+            "proof": [
+              "api/main.py:1"
+            ]
+          },
+          {
+            "id": "proc:python-3#0",
+            "what": "Python 3",
+            "kind": "runtime",
+            "low": 12582912,
+            "high": 31457280,
+            "basis": "A Python 3 interpreter with its standard library loaded sits around 12 to 30 MB before any imports.",
+            "proof": []
+          }
+        ],
+        "low": 33554432,
+        "high": 78643200,
+        "matchNames": [
+          "gunicorn",
+          "python",
+          "python3",
+          "shop-erp",
+          "uvicorn"
+        ]
+      }
+    ],
+    "stores": [],
+    "ramLow": 33554432,
+    "ramHigh": 78643200,
+    "vramLow": 0,
+    "vramHigh": 0
   }
 }
