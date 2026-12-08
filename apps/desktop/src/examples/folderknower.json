@@ -13,7 +13,7 @@
       "tree-sitter-typescript": "0.23.2"
     }
   },
-  "contentRoot": "5f0dc23826592708607acebeb15e16a183207627d2b13ea6d0af4845c817846c",
+  "contentRoot": "49b9470e45af6d618b9d91358249779c89b0650490d9a4e5396c8aedcdae607f",
   "tiers": [
     {
       "id": "tier:frontend",
@@ -66264,8 +66264,8 @@
               "id": "file:crates/ark-core/src/footprint.rs",
               "path": "crates/ark-core/src/footprint.rs",
               "language": "rust",
-              "contentHash": "cf5081e3666498d966d7a3414b80d248264e53f0f33eaefd93c52d800efb4980",
-              "lines": 2552,
+              "contentHash": "b833b1203c4732db4592c1cf351749aa7e66841baaa401b48d9db1e316a500e3",
+              "lines": 2620,
               "tierConfidence": 0.6,
               "imports": [
                 {
@@ -67623,11 +67623,11 @@
                   "visibility": "private",
                   "lineRange": [
                     833,
-                    841
+                    842
                   ],
                   "byteRange": [
                     24512,
-                    24857
+                    24881
                   ],
                   "signature": {
                     "parameters": [
@@ -67639,7 +67639,7 @@
                     "returnType": "bool"
                   },
                   "complexity": {
-                    "cyclomatic": 4,
+                    "cyclomatic": 3,
                     "cognitive": 1,
                     "maxNesting": 0,
                     "timeBigO": "O(1)",
@@ -67659,6 +67659,7 @@
                   ],
                   "calls": [],
                   "calledBy": [
+                    "fn:crates/ark-core/src/footprint.rs#build",
                     "fn:crates/ark-core/src/footprint.rs#calls"
                   ]
                 },
@@ -67667,12 +67668,12 @@
                   "name": "is_test_file",
                   "visibility": "private",
                   "lineRange": [
-                    843,
-                    854
+                    844,
+                    855
                   ],
                   "byteRange": [
-                    24859,
-                    25270
+                    24883,
+                    25294
                   ],
                   "signature": {
                     "parameters": [
@@ -67698,12 +67699,12 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 844,
+                      "line": 845,
                       "label": "let name = path.rsplit('/').next().unwrap_or(path);"
                     },
                     {
                       "kind": "call",
-                      "line": 845,
+                      "line": 846,
                       "label": "name == \"tests.rs\""
                     }
                   ],
@@ -67717,12 +67718,12 @@
                   "name": "calls",
                   "visibility": "private",
                   "lineRange": [
-                    856,
-                    863
+                    857,
+                    864
                   ],
                   "byteRange": [
-                    25272,
-                    25497
+                    25296,
+                    25521
                   ],
                   "signature": {
                     "parameters": [
@@ -67748,7 +67749,7 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 857,
+                      "line": 858,
                       "label": "f.facts"
                     }
                   ],
@@ -67768,12 +67769,12 @@
                   "name": "gguf_names",
                   "visibility": "private",
                   "lineRange": [
-                    866,
-                    891
+                    867,
+                    892
                   ],
                   "byteRange": [
-                    25587,
-                    26553
+                    25611,
+                    26577
                   ],
                   "signature": {
                     "parameters": [
@@ -67812,57 +67813,57 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 867,
+                      "line": 868,
                       "label": "let Ok(t) = std::fs::read_to_string(root.join(path)) else"
                     },
                     {
                       "kind": "call",
-                      "line": 870,
+                      "line": 871,
                       "label": "let mut out: Vec<(String, u32)> = Vec::new();"
                     },
                     {
                       "kind": "loop",
-                      "line": 871,
+                      "line": 872,
                       "label": "for (i, line) in t.lines().enumerate()",
                       "children": [
                         {
                           "kind": "branch",
-                          "line": 872,
+                          "line": 873,
                           "label": "if line.trim_start().starts_with(\"//\") || line.contains(\"assert…"
                         },
                         {
                           "kind": "call",
-                          "line": 875,
+                          "line": 876,
                           "label": "let low = line.to_ascii_lowercase();"
                         },
                         {
                           "kind": "call",
-                          "line": 876,
+                          "line": 877,
                           "label": "let mut rest = low.as_str();"
                         },
                         {
                           "kind": "loop",
-                          "line": 877,
+                          "line": 878,
                           "label": "while let Some(k) = rest.find(\".gguf\")",
                           "children": [
                             {
                               "kind": "call",
-                              "line": 879,
+                              "line": 880,
                               "label": "let start = head"
                             },
                             {
                               "kind": "call",
-                              "line": 883,
+                              "line": 884,
                               "label": "let name = format!(\"{}.gguf\", &head[start..]);"
                             },
                             {
                               "kind": "branch",
-                              "line": 884,
+                              "line": 885,
                               "label": "if name.len() > 8 && !out.iter().any(|o| o.0 == name",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 885,
+                                  "line": 886,
                                   "label": "out.push((name, i as u32 + 1));"
                                 }
                               ]
@@ -67882,12 +67883,12 @@
                   "name": "recv",
                   "visibility": "private",
                   "lineRange": [
-                    893,
-                    895
+                    894,
+                    896
                   ],
                   "byteRange": [
-                    26555,
-                    26628
+                    26579,
+                    26652
                   ],
                   "signature": {
                     "parameters": [
@@ -67913,7 +67914,7 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 894,
+                      "line": 895,
                       "label": "c.receiver.as_deref().unwrap_or(\"\")"
                     }
                   ],
@@ -67928,12 +67929,12 @@
                   "name": "kw",
                   "visibility": "private",
                   "lineRange": [
-                    897,
-                    902
+                    898,
+                    903
                   ],
                   "byteRange": [
-                    26630,
-                    26799
+                    26654,
+                    26823
                   ],
                   "signature": {
                     "parameters": [
@@ -67963,7 +67964,7 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 898,
+                      "line": 899,
                       "label": "c.kwargs"
                     }
                   ],
@@ -67977,12 +67978,12 @@
                   "name": "num",
                   "visibility": "private",
                   "lineRange": [
-                    905,
-                    911
+                    906,
+                    912
                   ],
                   "byteRange": [
-                    26853,
-                    27051
+                    26877,
+                    27075
                   ],
                   "signature": {
                     "parameters": [
@@ -68008,19 +68009,19 @@
                   "flow": [
                     {
                       "kind": "loop",
-                      "line": 907,
+                      "line": 908,
                       "label": "for t in v.split('*')",
                       "children": [
                         {
                           "kind": "call",
-                          "line": 908,
+                          "line": 909,
                           "label": "acc *= t.trim().replace('_', \"\").parse::<f64>().ok()?;  (may return early with ?)"
                         }
                       ]
                     },
                     {
                       "kind": "call",
-                      "line": 910,
+                      "line": 911,
                       "label": "(acc >= 0.0).then_some(acc as u64)"
                     }
                   ],
@@ -68034,12 +68035,12 @@
                   "name": "read_app_id",
                   "visibility": "private",
                   "lineRange": [
-                    914,
-                    924
+                    915,
+                    925
                   ],
                   "byteRange": [
-                    27143,
-                    27594
+                    27167,
+                    27618
                   ],
                   "signature": {
                     "parameters": [
@@ -68080,7 +68081,7 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 920,
+                      "line": 921,
                       "label": "files"
                     }
                   ],
@@ -68094,12 +68095,12 @@
                   "name": "electron_name",
                   "visibility": "private",
                   "lineRange": [
-                    926,
-                    933
+                    927,
+                    934
                   ],
                   "byteRange": [
-                    27596,
-                    27887
+                    27620,
+                    27911
                   ],
                   "signature": {
                     "parameters": [
@@ -68136,17 +68137,17 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 927,
+                      "line": 928,
                       "label": "let t = std::fs::read_to_string(root.join(\"package.json\")).o…  (may return early with ?)"
                     },
                     {
                       "kind": "call",
-                      "line": 928,
+                      "line": 929,
                       "label": "let v: serde_json::Value = serde_json::from_str(&t).ok()?;  (may return early with ?)"
                     },
                     {
                       "kind": "call",
-                      "line": 929,
+                      "line": 930,
                       "label": "v.get(\"productName\")  (may return early with ?)"
                     }
                   ],
@@ -68160,12 +68161,12 @@
                   "name": "build",
                   "visibility": "public",
                   "lineRange": [
-                    935,
-                    2414
+                    936,
+                    2482
                   ],
                   "byteRange": [
-                    27889,
-                    90194
+                    27913,
+                    92671
                   ],
                   "signature": {
                     "parameters": [
@@ -68193,8 +68194,8 @@
                     "returnType": "Option<Footprint>"
                   },
                   "complexity": {
-                    "cyclomatic": 251,
-                    "cognitive": 563,
+                    "cyclomatic": 253,
+                    "cognitive": 567,
                     "maxNesting": 7,
                     "timeBigO": "O(N^k)",
                     "spaceBigO": "O(N)",
@@ -68223,49 +68224,49 @@
                   "flow": [
                     {
                       "kind": "branch",
-                      "line": 942,
+                      "line": 943,
                       "label": "if app.is_empty",
                       "children": [
                         {
                           "kind": "return",
-                          "line": 943,
+                          "line": 944,
                           "label": "return None"
                         }
                       ]
                     },
                     {
                       "kind": "call",
-                      "line": 945,
+                      "line": 946,
                       "label": "let services: &[Service] = g"
                     },
                     {
                       "kind": "call",
-                      "line": 951,
+                      "line": 952,
                       "label": "let mut tier_of = BTreeMap::new();"
                     },
                     {
                       "kind": "loop",
-                      "line": 952,
+                      "line": 953,
                       "label": "for t in &g.tiers",
                       "children": [
                         {
                           "kind": "call",
-                          "line": 953,
+                          "line": 954,
                           "label": "let name = format!(\"{:?}\", t.label).to_ascii_lowercase();"
                         },
                         {
                           "kind": "loop",
-                          "line": 954,
+                          "line": 955,
                           "label": "for cl in &t.clusters",
                           "children": [
                             {
                               "kind": "loop",
-                              "line": 955,
+                              "line": 956,
                               "label": "for f in &cl.files",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 956,
+                                  "line": 957,
                                   "label": "tier_of.insert(f.path.as_str(), name.clone());"
                                 }
                               ]
@@ -68276,119 +68277,119 @@
                     },
                     {
                       "kind": "call",
-                      "line": 960,
+                      "line": 961,
                       "label": "let all_ext: BTreeSet<&str> = externals.values().flatten().m…"
                     },
                     {
                       "kind": "call",
-                      "line": 961,
+                      "line": 962,
                       "label": "let tauri = all_ext.contains(\"tauri\") || all_ext.contains(\"@…"
                     },
                     {
                       "kind": "call",
-                      "line": 962,
+                      "line": 963,
                       "label": "let electron = all_ext.contains(\"electron\");"
                     },
                     {
                       "kind": "call",
-                      "line": 963,
+                      "line": 964,
                       "label": "let mut c = Ctx"
                     },
                     {
                       "kind": "call",
-                      "line": 985,
+                      "line": 986,
                       "label": "let ui_file = externals.iter().find_map(|(path, pk)|"
                     },
                     {
                       "kind": "branch",
-                      "line": 988,
+                      "line": 989,
                       "label": "if let Some(uf) = ui_file",
                       "children": [
                         {
                           "kind": "call",
-                          "line": 989,
+                          "line": 990,
                           "label": "c.ui_root = c"
                         }
                       ]
                     },
                     {
                       "kind": "loop",
-                      "line": 998,
+                      "line": 999,
                       "label": "for s in services",
                       "children": [
                         {
                           "kind": "call",
-                          "line": 999,
+                          "line": 1000,
                           "label": "let img = s.image.as_deref().unwrap_or(\"\").to_ascii_lowercas…"
                         },
                         {
                           "kind": "call",
-                          "line": 1000,
+                          "line": 1001,
                           "label": "let hit = IMAGES"
                         },
                         {
                           "kind": "call",
-                          "line": 1003,
+                          "line": 1004,
                           "label": "let built = s.build_context.is_some() && s.code_files > 0;"
                         },
                         {
                           "kind": "call",
-                          "line": 1004,
+                          "line": 1005,
                           "label": "let pr = c.proc(&s.id, &s.name);"
                         },
                         {
                           "kind": "call",
-                          "line": 1006,
+                          "line": 1007,
                           "label": "pr.procs.push(s.name.clone());"
                         },
                         {
                           "kind": "branch",
-                          "line": 1007,
+                          "line": 1008,
                           "label": "if built"
                         },
                         {
                           "kind": "call",
-                          "line": 1010,
+                          "line": 1011,
                           "label": "pr.runtime = s.image.clone().unwrap_or_else(|| \"container\".i…"
                         },
                         {
                           "kind": "branch",
-                          "line": 1011,
+                          "line": 1012,
                           "label": "if let Some((k, lo, hi, basis)) = hit",
                           "children": [
                             {
                               "kind": "call",
-                              "line": 1012,
+                              "line": 1013,
                               "label": "let (mut lo, mut hi) = (mb(*lo), mb(*hi));"
                             },
                             {
                               "kind": "call",
-                              "line": 1013,
+                              "line": 1014,
                               "label": "let mut basis = (*basis).to_owned();"
                             },
                             {
                               "kind": "branch",
-                              "line": 1014,
+                              "line": 1015,
                               "label": "if *k == \"redis\" || *k == \"valkey\"",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 1015,
+                                  "line": 1016,
                                   "label": "let cmd = s.command.as_deref().unwrap_or(\"\");"
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1016,
+                                  "line": 1017,
                                   "label": "let toks: Vec<&str> = cmd.split_whitespace().collect();"
                                 },
                                 {
                                   "kind": "branch",
-                                  "line": 1017,
+                                  "line": 1018,
                                   "label": "if let Some(m) = toks .iter() .position(|t| *t == \"--maxmemory\"…",
                                   "children": [
                                     {
                                       "kind": "call",
-                                      "line": 1025,
+                                      "line": 1026,
                                       "label": "basis.push_str(&format!(\" maxmemory caps the data at {}.\", f…"
                                     }
                                   ]
@@ -68397,24 +68398,24 @@
                             },
                             {
                               "kind": "branch",
-                              "line": 1028,
+                              "line": 1029,
                               "label": "if let Some(l) = s.memory_limit",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 1029,
+                                  "line": 1030,
                                   "label": "hi = hi.min(l);"
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1030,
+                                  "line": 1031,
                                   "label": "lo = lo.min(hi);"
                                 }
                               ]
                             },
                             {
                               "kind": "call",
-                              "line": 1032,
+                              "line": 1033,
                               "label": "c.part("
                             }
                           ]
@@ -68423,121 +68424,121 @@
                     },
                     {
                       "kind": "loop",
-                      "line": 1047,
+                      "line": 1048,
                       "label": "for f in app",
                       "children": [
                         {
                           "kind": "branch",
-                          "line": 1048,
+                          "line": 1049,
                           "label": "if is_test_file(&f.scan.path"
                         },
                         {
                           "kind": "call",
-                          "line": 1054,
+                          "line": 1055,
                           "label": "let (hid, hname) = c.holder(f);"
                         },
                         {
                           "kind": "call",
-                          "line": 1055,
+                          "line": 1056,
                           "label": "let path = f.scan.path.as_str();"
                         },
                         {
                           "kind": "call",
-                          "line": 1057,
+                          "line": 1058,
                           "label": "let rt_set = c.procs.get(&hid).is_some_and(|p| !p.runtime.is…"
                         },
                         {
                           "kind": "branch",
-                          "line": 1058,
+                          "line": 1059,
                           "label": "if !rt_set",
                           "children": [
                             {
                               "kind": "call",
-                              "line": 1059,
+                              "line": 1060,
                               "label": "let (rname, lo, hi, basis, names): (String, u64, u64, String…"
                             },
                             {
                               "kind": "call",
-                              "line": 1102,
+                              "line": 1103,
                               "label": "let pr = c.proc(&hid, &hname);"
                             },
                             {
                               "kind": "call",
-                              "line": 1103,
+                              "line": 1104,
                               "label": "pr.runtime = rname.clone();"
                             },
                             {
                               "kind": "call",
-                              "line": 1104,
+                              "line": 1105,
                               "label": "pr.procs.extend(names);"
                             },
                             {
                               "kind": "call",
-                              "line": 1105,
+                              "line": 1106,
                               "label": "c.part("
                             }
                           ]
                         },
                         {
                           "kind": "branch",
-                          "line": 1118,
+                          "line": 1119,
                           "label": "if let Some(pkgs) = externals.get(path",
                           "children": [
                             {
                               "kind": "loop",
-                              "line": 1119,
+                              "line": 1120,
                               "label": "for pkg in pkgs",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 1120,
+                                  "line": 1121,
                                   "label": "let line = f"
                                 },
                                 {
                                   "kind": "branch",
-                                  "line": 1127,
+                                  "line": 1128,
                                   "label": "if let Some((_, lo, hi, note)) = LIBS.iter().find(|(n, ..)| n =…",
                                   "children": [
                                     {
                                       "kind": "call",
-                                      "line": 1129,
+                                      "line": 1130,
                                       "label": "let (lid, lname) = if pkg == \"next\" && hid.starts_with(\"proc…"
                                     },
                                     {
                                       "kind": "call",
-                                      "line": 1159,
+                                      "line": 1160,
                                       "label": "c.part("
                                     }
                                   ]
                                 },
                                 {
                                   "kind": "branch",
-                                  "line": 1171,
+                                  "line": 1172,
                                   "label": "if let Some((_, label)) = CHILD_BROWSER.iter().find(|(n, _)| pk…",
                                   "children": [
                                     {
                                       "kind": "call",
-                                      "line": 1173,
+                                      "line": 1174,
                                       "label": "let name = format!(\"Headless browser ({label})\");"
                                     },
                                     {
                                       "kind": "call",
-                                      "line": 1174,
+                                      "line": 1175,
                                       "label": "c.proc(id, &name).runtime = \"Chromium\".into();"
                                     },
                                     {
                                       "kind": "call",
-                                      "line": 1175,
+                                      "line": 1176,
                                       "label": "c.proc(id, &name).procs.push(\"chrome\".into());"
                                     },
                                     {
                                       "kind": "call",
-                                      "line": 1176,
+                                      "line": 1177,
                                       "label": "c.part("
                                     },
                                     {
                                       "kind": "call",
-                                      "line": 1187,
+                                      "line": 1188,
                                       "label": "c.store("
                                     }
                                   ]
@@ -68550,87 +68551,87 @@
                     },
                     {
                       "kind": "call",
-                      "line": 1219,
+                      "line": 1220,
                       "label": "let mut svc_models: Vec<String> = Vec::new();"
                     },
                     {
                       "kind": "loop",
-                      "line": 1220,
+                      "line": 1221,
                       "label": "for sv in services",
                       "children": [
                         {
                           "kind": "call",
-                          "line": 1221,
+                          "line": 1222,
                           "label": "let cmd = sv.command.as_deref().unwrap_or(\"\");"
                         },
                         {
                           "kind": "call",
-                          "line": 1222,
+                          "line": 1223,
                           "label": "let toks: Vec<String> = cmd"
                         },
                         {
                           "kind": "call",
-                          "line": 1227,
+                          "line": 1228,
                           "label": "let Some(model) = toks"
                         },
                         {
                           "kind": "call",
-                          "line": 1234,
+                          "line": 1235,
                           "label": "let name = model.rsplit('/').next().unwrap_or(model).to_owne…"
                         },
                         {
                           "kind": "call",
-                          "line": 1235,
+                          "line": 1236,
                           "label": "svc_models.push(name.to_ascii_lowercase());"
                         },
                         {
                           "kind": "call",
-                          "line": 1236,
+                          "line": 1237,
                           "label": "let gpu = sv.gpu || toks.iter().any(|t| t == \"-ngl\" || t == …"
                         },
                         {
                           "kind": "call",
-                          "line": 1237,
+                          "line": 1238,
                           "label": "let ctx = toks"
                         },
                         {
                           "kind": "call",
-                          "line": 1242,
+                          "line": 1243,
                           "label": "let proof = vec![sv.declared_in.clone()];"
                         },
                         {
                           "kind": "call",
-                          "line": 1243,
+                          "line": 1244,
                           "label": "let Some((pb, src)) = params_of(&name) else"
                         },
                         {
                           "kind": "call",
-                          "line": 1247,
+                          "line": 1248,
                           "label": "let (bpp, pl) = precision(&name, (0.58, \"4-bit quantized\"));"
                         },
                         {
                           "kind": "call",
-                          "line": 1249,
+                          "line": 1250,
                           "label": "c.part("
                         },
                         {
                           "kind": "call",
-                          "line": 1260,
+                          "line": 1261,
                           "label": "let embed = toks"
                         },
                         {
                           "kind": "branch",
-                          "line": 1263,
+                          "line": 1264,
                           "label": "if !embed",
                           "children": [
                             {
                               "kind": "call",
-                              "line": 1264,
+                              "line": 1265,
                               "label": "let n = ctx.unwrap_or(4096);"
                             },
                             {
                               "kind": "call",
-                              "line": 1265,
+                              "line": 1266,
                               "label": "c.part("
                             }
                           ]
@@ -68639,208 +68640,208 @@
                     },
                     {
                       "kind": "branch",
-                      "line": 1280,
+                      "line": 1281,
                       "label": "if let Some(ai) = g.insights.as_ref().and_then(|i| i.ai.as_ref",
                       "children": [
                         {
                           "kind": "loop",
-                          "line": 1281,
+                          "line": 1282,
                           "label": "for st in &ai.stages",
                           "children": [
                             {
                               "kind": "branch",
-                              "line": 1282,
+                              "line": 1283,
                               "label": "if !matches!( st.role, AiRole::Embedder | AiRole::Llm | AiRole:…"
                             },
                             {
                               "kind": "call",
-                              "line": 1288,
+                              "line": 1289,
                               "label": "let base = st.name.split('.').next().unwrap_or(&st.name);"
                             },
                             {
                               "kind": "branch",
-                              "line": 1289,
+                              "line": 1290,
                               "label": "if REMOTE.contains(&base"
                             },
                             {
                               "kind": "call",
-                              "line": 1292,
+                              "line": 1293,
                               "label": "let lname = st"
                             },
                             {
                               "kind": "branch",
-                              "line": 1297,
+                              "line": 1298,
                               "label": "if !lname.is_empty() && svc_models .iter() .any(|m| m.contains(…"
                             },
                             {
                               "kind": "call",
-                              "line": 1309,
+                              "line": 1310,
                               "label": "let Some(model) = get(&["
                             },
                             {
                               "kind": "call",
-                              "line": 1319,
+                              "line": 1320,
                               "label": "let path = st.file_id.strip_prefix(\"file:\").unwrap_or(&st.fi…"
                             },
                             {
                               "kind": "call",
-                              "line": 1320,
+                              "line": 1321,
                               "label": "let Some(pf) = app.iter().find(|f| f.scan.path == path) else"
                             },
                             {
                               "kind": "call",
-                              "line": 1323,
+                              "line": 1324,
                               "label": "let lib = st.library.to_ascii_lowercase();"
                             },
                             {
                               "kind": "call",
-                              "line": 1324,
+                              "line": 1325,
                               "label": "let vllm = lib.contains(\"vllm\")"
                             },
                             {
                               "kind": "call",
-                              "line": 1327,
+                              "line": 1328,
                               "label": "let ollama = lib.contains(\"ollama\") || st.name.contains(\"Oll…"
                             },
                             {
                               "kind": "call",
-                              "line": 1328,
+                              "line": 1329,
                               "label": "let (hid, hname) = if ollama"
                             },
                             {
                               "kind": "branch",
-                              "line": 1340,
+                              "line": 1341,
                               "label": "if hid == \"proc:ollama\" && !c.procs.contains_key(\"proc:ollama\"",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 1341,
+                                  "line": 1342,
                                   "label": "c.proc(\"proc:ollama\", \"Ollama server\").runtime = \"Ollama\".in…"
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1342,
+                                  "line": 1343,
                                   "label": "c.proc(\"proc:ollama\", \"Ollama server\")"
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1345,
+                                  "line": 1346,
                                   "label": "c.part("
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1356,
+                                  "line": 1357,
                                   "label": "c.store("
                                 }
                               ]
                             },
                             {
                               "kind": "call",
-                              "line": 1371,
+                              "line": 1372,
                               "label": "let gpu = st.params.iter().any(|(k, v)|"
                             },
                             {
                               "kind": "call",
-                              "line": 1376,
+                              "line": 1377,
                               "label": "let settings: String = st.params.values().cloned().collect::…"
                             },
                             {
                               "kind": "call",
-                              "line": 1377,
+                              "line": 1378,
                               "label": "let default = if ollama || model.contains(':') || model.ends…"
                             },
                             {
                               "kind": "call",
-                              "line": 1384,
+                              "line": 1385,
                               "label": "let (bpp, plabel) = precision(&format!(\"{model} {settings}\")…"
                             },
                             {
                               "kind": "call",
-                              "line": 1385,
+                              "line": 1386,
                               "label": "let proof = vec![at(path, st.line)];"
                             },
                             {
                               "kind": "call",
-                              "line": 1386,
+                              "line": 1387,
                               "label": "let Some((pb, src)) = params_of(&model) else"
                             },
                             {
                               "kind": "call",
-                              "line": 1402,
+                              "line": 1403,
                               "label": "c.part("
                             },
                             {
                               "kind": "branch",
-                              "line": 1417,
+                              "line": 1418,
                               "label": "if st.role == AiRole::Llm",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 1418,
+                                  "line": 1419,
                                   "label": "let (ctx, csrc) = match get(&["
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1431,
+                                  "line": 1432,
                                   "label": "let kv8 = get(&[\"kv_cache_dtype\", \"cache_type_k\"]).is_some_a…"
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1435,
+                                  "line": 1436,
                                   "label": "c.part("
                                 }
                               ]
                             },
                             {
                               "kind": "else",
-                              "line": 1446,
+                              "line": 1447,
                               "label": "else",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 1447,
+                                  "line": 1448,
                                   "label": "let lo = mb(20).max((pb * 1e9 * 0.2) as u64);"
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1448,
+                                  "line": 1449,
                                   "label": "c.part("
                                 }
                               ]
                             },
                             {
                               "kind": "branch",
-                              "line": 1461,
+                              "line": 1462,
                               "label": "if !ollama",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 1462,
+                                  "line": 1463,
                                   "label": "let repo = model.replace('/', \"--\");"
                                 },
                                 {
                                   "kind": "call",
-                                  "line": 1463,
+                                  "line": 1464,
                                   "label": "let hf = model.contains('/')"
                                 },
                                 {
                                   "kind": "branch",
-                                  "line": 1467,
+                                  "line": 1468,
                                   "label": "if hf",
                                   "children": [
                                     {
                                       "kind": "call",
-                                      "line": 1468,
+                                      "line": 1469,
                                       "label": "let full = if model.contains('/')"
                                     },
                                     {
                                       "kind": "call",
-                                      "line": 1475,
+                                      "line": 1476,
                                       "label": "let dir = format!(\".cache/huggingface/hub/models--{}\", full.…"
                                     },
                                     {
                                       "kind": "call",
-                                      "line": 1477,
+                                      "line": 1478,
                                       "label": "c.store("
                                     }
                                   ]
@@ -68885,6 +68886,11 @@
                     },
                     {
                       "target": "fn:crates/ark-core/src/footprint.rs#is_test_file",
+                      "provenance": "ts_resolved",
+                      "confidence": 0.9
+                    },
+                    {
+                      "target": "fn:crates/ark-core/src/footprint.rs#is_test_fn",
                       "provenance": "ts_resolved",
                       "confidence": 0.9
                     },
@@ -68972,12 +68978,12 @@
                   "name": "parse_size",
                   "visibility": "private",
                   "lineRange": [
-                    2417,
-                    2429
+                    2485,
+                    2497
                   ],
                   "byteRange": [
-                    90233,
-                    90630
+                    92710,
+                    93107
                   ],
                   "signature": {
                     "parameters": [
@@ -69003,27 +69009,27 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 2418,
+                      "line": 2486,
                       "label": "let l = v.to_ascii_lowercase();"
                     },
                     {
                       "kind": "call",
-                      "line": 2419,
+                      "line": 2487,
                       "label": "let digits: String = l.chars().take_while(|c| c.is_ascii_dig…"
                     },
                     {
                       "kind": "call",
-                      "line": 2420,
+                      "line": 2488,
                       "label": "let n: u64 = digits.parse().ok()?;  (may return early with ?)"
                     },
                     {
                       "kind": "call",
-                      "line": 2421,
+                      "line": 2489,
                       "label": "let unit = l[digits.len()..].trim_end_matches('b');"
                     },
                     {
                       "kind": "call",
-                      "line": 2422,
+                      "line": 2490,
                       "label": "Some(match unit"
                     }
                   ],
@@ -69037,12 +69043,12 @@
                   "name": "model_sizes_from_names",
                   "visibility": "private",
                   "lineRange": [
-                    2436,
-                    2448
+                    2504,
+                    2516
                   ],
                   "byteRange": [
-                    90692,
-                    91324
+                    93169,
+                    93801
                   ],
                   "signature": {
                     "parameters": []
@@ -69062,42 +69068,42 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 2437,
+                      "line": 2505,
                       "label": "assert_eq!(params_of(\"qwen3:4b\").map(|x| x.0), Some(4.0));"
                     },
                     {
                       "kind": "call",
-                      "line": 2438,
+                      "line": 2506,
                       "label": "assert_eq!(params_of(\"Llama-3.1-8B-Instruct\").map(|x| x.0), …"
                     },
                     {
                       "kind": "call",
-                      "line": 2439,
+                      "line": 2507,
                       "label": "assert_eq!("
                     },
                     {
                       "kind": "call",
-                      "line": 2443,
+                      "line": 2511,
                       "label": "assert_eq!(params_of(\"SmolLM2-135M\").map(|x| x.0), Some(0.13…"
                     },
                     {
                       "kind": "call",
-                      "line": 2444,
+                      "line": 2512,
                       "label": "assert_eq!(params_of(\"all-MiniLM-L6-v2\").map(|x| x.0), Some(…"
                     },
                     {
                       "kind": "call",
-                      "line": 2445,
+                      "line": 2513,
                       "label": "assert_eq!(params_of(\"llama3\").map(|x| x.0), Some(8.0));"
                     },
                     {
                       "kind": "call",
-                      "line": 2446,
+                      "line": 2514,
                       "label": "assert!(params_of(\"text-embedding-3-small\").is_none());"
                     },
                     {
                       "kind": "call",
-                      "line": 2447,
+                      "line": 2515,
                       "label": "assert!(params_of(\"v2\").is_none());"
                     }
                   ],
@@ -69109,12 +69115,12 @@
                   "name": "precision_from_names",
                   "visibility": "private",
                   "lineRange": [
-                    2451,
-                    2455
+                    2519,
+                    2523
                   ],
                   "byteRange": [
-                    91342,
-                    91579
+                    93819,
+                    94056
                   ],
                   "signature": {
                     "parameters": []
@@ -69134,17 +69140,17 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 2452,
+                      "line": 2520,
                       "label": "assert_eq!(precision(\"x-Q4_K_M.gguf\", (4.0, \"\")).0, 0.58);"
                     },
                     {
                       "kind": "call",
-                      "line": 2453,
+                      "line": 2521,
                       "label": "assert_eq!(precision(\"torch_dtype=torch.float16\", (4.0, \"\"))…"
                     },
                     {
                       "kind": "call",
-                      "line": 2454,
+                      "line": 2522,
                       "label": "assert_eq!(precision(\"plain\", (4.0, \"d\")).1, \"d\");"
                     }
                   ],
@@ -69156,12 +69162,12 @@
                   "name": "sizes",
                   "visibility": "private",
                   "lineRange": [
-                    2458,
-                    2461
+                    2526,
+                    2529
                   ],
                   "byteRange": [
-                    91597,
-                    91734
+                    94074,
+                    94211
                   ],
                   "signature": {
                     "parameters": []
@@ -69181,12 +69187,12 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 2459,
+                      "line": 2527,
                       "label": "assert_eq!(parse_size(\"256mb\"), Some(256 << 20));"
                     },
                     {
                       "kind": "call",
-                      "line": 2460,
+                      "line": 2528,
                       "label": "assert_eq!(num(\"10 * 1024 * 1024\"), Some(10 << 20));"
                     }
                   ],
@@ -69198,12 +69204,12 @@
                   "name": "resolve_path",
                   "visibility": "public",
                   "lineRange": [
-                    2467,
-                    2503
+                    2535,
+                    2571
                   ],
                   "byteRange": [
-                    91972,
-                    93431
+                    94449,
+                    95908
                   ],
                   "signature": {
                     "parameters": [
@@ -69236,58 +69242,58 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 2468,
+                      "line": 2536,
                       "label": "let t = template.trim();"
                     },
                     {
                       "kind": "branch",
-                      "line": 2469,
+                      "line": 2537,
                       "label": "if t.is_empty() || t.starts_with(\"inside \") || t.contains(\"runt…",
                       "children": [
                         {
                           "kind": "return",
-                          "line": 2470,
+                          "line": 2538,
                           "label": "return None"
                         }
                       ]
                     },
                     {
                       "kind": "call",
-                      "line": 2473,
+                      "line": 2541,
                       "label": "let home = dirs::home_dir();"
                     },
                     {
                       "kind": "call",
-                      "line": 2474,
+                      "line": 2542,
                       "label": "let (base, rest): (Option<std::path::PathBuf>, &str) ="
                     },
                     {
                       "kind": "loop",
-                      "line": 2496,
+                      "line": 2564,
                       "label": "for seg in rest.split(['/', '\\\\']).filter(|s| !s.is_empty())",
                       "children": [
                         {
                           "kind": "branch",
-                          "line": 2497,
+                          "line": 2565,
                           "label": "if seg == \"..\"",
                           "children": [
                             {
                               "kind": "return",
-                              "line": 2498,
+                              "line": 2566,
                               "label": "return None"
                             }
                           ]
                         },
                         {
                           "kind": "call",
-                          "line": 2500,
+                          "line": 2568,
                           "label": "p.push(seg);"
                         }
                       ]
                     },
                     {
                       "kind": "call",
-                      "line": 2502,
+                      "line": 2570,
                       "label": "Some(p)"
                     }
                   ],
@@ -69322,12 +69328,12 @@
                   "name": "measure",
                   "visibility": "public",
                   "lineRange": [
-                    2507,
-                    2533
+                    2575,
+                    2601
                   ],
                   "byteRange": [
-                    93587,
-                    94445
+                    96064,
+                    96922
                   ],
                   "signature": {
                     "parameters": [
@@ -69361,78 +69367,78 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 2508,
+                      "line": 2576,
                       "label": "let meta = std::fs::symlink_metadata(path).ok()?;  (may return early with ?)"
                     },
                     {
                       "kind": "branch",
-                      "line": 2509,
+                      "line": 2577,
                       "label": "if meta.is_file",
                       "children": [
                         {
                           "kind": "return",
-                          "line": 2510,
+                          "line": 2578,
                           "label": "return Some((meta.len(), false))"
                         }
                       ]
                     },
                     {
                       "kind": "call",
-                      "line": 2514,
+                      "line": 2582,
                       "label": "let mut stack = vec![path.to_path_buf()];"
                     },
                     {
                       "kind": "loop",
-                      "line": 2515,
+                      "line": 2583,
                       "label": "while let Some(dir) = stack.pop()",
                       "children": [
                         {
                           "kind": "call",
-                          "line": 2516,
+                          "line": 2584,
                           "label": "let Ok(rd) = std::fs::read_dir(&dir) else"
                         },
                         {
                           "kind": "loop",
-                          "line": 2519,
+                          "line": 2587,
                           "label": "for e in rd.flatten()",
                           "children": [
                             {
                               "kind": "branch",
-                              "line": 2521,
+                              "line": 2589,
                               "label": "if seen > budget",
                               "children": [
                                 {
                                   "kind": "return",
-                                  "line": 2522,
+                                  "line": 2590,
                                   "label": "return Some((total, true))"
                                 }
                               ]
                             },
                             {
                               "kind": "call",
-                              "line": 2524,
+                              "line": 2592,
                               "label": "let Ok(m) = e.metadata() else { continue };"
                             },
                             {
                               "kind": "branch",
-                              "line": 2525,
+                              "line": 2593,
                               "label": "if m.is_dir() && !e.file_type().is_ok_and(|t| t.is_symlink",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 2526,
+                                  "line": 2594,
                                   "label": "stack.push(e.path());"
                                 }
                               ]
                             },
                             {
                               "kind": "else",
-                              "line": 2527,
+                              "line": 2595,
                               "label": "else if m.is_file",
                               "children": [
                                 {
                                   "kind": "call",
-                                  "line": 2528,
+                                  "line": 2596,
                                   "label": "total += m.len();"
                                 }
                               ]
@@ -69443,7 +69449,7 @@
                     },
                     {
                       "kind": "call",
-                      "line": 2532,
+                      "line": 2600,
                       "label": "Some((total, false))"
                     }
                   ],
@@ -69463,12 +69469,12 @@
                   "name": "resolves_and_measures",
                   "visibility": "private",
                   "lineRange": [
-                    2540,
-                    2551
+                    2608,
+                    2619
                   ],
                   "byteRange": [
-                    94515,
-                    95195
+                    96992,
+                    97672
                   ],
                   "signature": {
                     "parameters": []
@@ -69488,52 +69494,52 @@
                   "flow": [
                     {
                       "kind": "call",
-                      "line": 2541,
+                      "line": 2609,
                       "label": "let dir = std::env::temp_dir().join(format!(\"fk-measure-{}\",…"
                     },
                     {
                       "kind": "call",
-                      "line": 2542,
+                      "line": 2610,
                       "label": "std::fs::create_dir_all(dir.join(\"a\")).unwrap();"
                     },
                     {
                       "kind": "call",
-                      "line": 2543,
+                      "line": 2611,
                       "label": "std::fs::write(dir.join(\"a/x.bin\"), vec![0u8; 1000]).unwrap(…"
                     },
                     {
                       "kind": "call",
-                      "line": 2544,
+                      "line": 2612,
                       "label": "std::fs::write(dir.join(\"y.bin\"), vec![0u8; 24]).unwrap();"
                     },
                     {
                       "kind": "call",
-                      "line": 2545,
+                      "line": 2613,
                       "label": "let p = resolve_path(\"<project>/a\", &dir).unwrap();"
                     },
                     {
                       "kind": "call",
-                      "line": 2546,
+                      "line": 2614,
                       "label": "assert_eq!(measure(&p, 100), Some((1000, false)));"
                     },
                     {
                       "kind": "call",
-                      "line": 2547,
+                      "line": 2615,
                       "label": "assert_eq!(measure(&dir, 100), Some((1024, false)));"
                     },
                     {
                       "kind": "call",
-                      "line": 2548,
+                      "line": 2616,
                       "label": "assert!(resolve_path(\"set at runtime\", &dir).is_none());"
                     },
                     {
                       "kind": "call",
-                      "line": 2549,
+                      "line": 2617,
                       "label": "assert!(resolve_path(\"<project>/../etc\", &dir).is_none());"
                     },
                     {
                       "kind": "call",
-                      "line": 2550,
+                      "line": 2618,
                       "label": "std::fs::remove_dir_all(&dir).unwrap();"
                     }
                   ],
@@ -109461,7 +109467,7 @@
         ]
       },
       {
-        "text": "Most complex function: build (cyclomatic 251, Polynomial).",
+        "text": "Most complex function: build (cyclomatic 253, Polynomial).",
         "evidence": [
           "fn:crates/ark-core/src/footprint.rs#build"
         ]
@@ -109470,7 +109476,7 @@
     "stats": {
       "files": 212,
       "functions": 1044,
-      "lines": 44599,
+      "lines": 44667,
       "languages": {
         "javascript": 3,
         "rust": 56,
@@ -115006,7 +115012,7 @@
         "kind": "hashMap",
         "fileId": "file:crates/ark-core/src/footprint.rs",
         "functionId": "fn:crates/ark-core/src/footprint.rs#build",
-        "line": 935,
+        "line": 936,
         "subject": "BTreeMap",
         "ruleId": "dsa.map.typed",
         "confidence": 0.7,
@@ -115020,7 +115026,7 @@
         "kind": "hashSet",
         "fileId": "file:crates/ark-core/src/footprint.rs",
         "functionId": "fn:crates/ark-core/src/footprint.rs#build",
-        "line": 935,
+        "line": 936,
         "subject": "BTreeSet",
         "ruleId": "dsa.set.typed",
         "confidence": 0.7,
@@ -115034,12 +115040,12 @@
         "kind": "sorting",
         "fileId": "file:crates/ark-core/src/footprint.rs",
         "functionId": "fn:crates/ark-core/src/footprint.rs#build",
-        "line": 935,
+        "line": 936,
         "subject": "sort_by",
         "ruleId": "dsa.sort.library",
         "confidence": 0.8,
         "evidence": [
-          "pr.parts.sort_by (line 2359)"
+          "pr.parts.sort_by (line 2427)"
         ],
         "ops": []
       },
@@ -115048,23 +115054,23 @@
         "kind": "stack",
         "fileId": "file:crates/ark-core/src/footprint.rs",
         "functionId": "fn:crates/ark-core/src/footprint.rs#measure",
-        "line": 2515,
+        "line": 2583,
         "subject": "stack",
         "ruleId": "dsa.stack.lifo",
         "confidence": 0.85,
         "evidence": [
-          "stack.pop (line 2515)",
-          "stack.push (line 2526)"
+          "stack.pop (line 2583)",
+          "stack.push (line 2594)"
         ],
         "ops": [
           {
             "op": "pop",
-            "line": 2515,
+            "line": 2583,
             "call": "stack.pop"
           },
           {
             "op": "push",
-            "line": 2526,
+            "line": 2594,
             "call": "stack.push"
           }
         ]
@@ -118617,7 +118623,7 @@
         "root": "crates/ark-core",
         "ecosystem": "cargo",
         "files": 12,
-        "lines": 9173,
+        "lines": 9241,
         "tiers": {
           "Backend": 12
         },
@@ -120187,41 +120193,13 @@
         "high": 68157440,
         "matchNames": [
           "app",
-          "fk"
+          "folderknower"
         ]
       }
     ],
     "stores": [
       {
         "id": "store:0",
-        "what": "Temporary files (footprint.rs)",
-        "kind": "temp",
-        "holder": "proc:app",
-        "paths": [
-          {
-            "os": "windows",
-            "path": "%TEMP%"
-          },
-          {
-            "os": "macos",
-            "path": "$TMPDIR"
-          },
-          {
-            "os": "linux",
-            "path": "/tmp"
-          }
-        ],
-        "lifetime": "session",
-        "cleanup": "Nothing in this file deletes it, so it stays until the OS or a disk-cleanup tool empties the temp folder. Windows does not clear %TEMP% on its own.",
-        "env": "TMPDIR / TEMP",
-        "unbounded": true,
-        "proof": [
-          "crates/ark-core/src/footprint.rs:2489"
-        ],
-        "explain": "temp_dir() writes scratch files to the system temp folder."
-      },
-      {
-        "id": "store:1",
         "what": "App data folder",
         "kind": "appData",
         "holder": "proc:app",
@@ -120248,7 +120226,7 @@
         "explain": "app_data_dir() returns this folder; what the app writes inside lives here."
       },
       {
-        "id": "store:2",
+        "id": "store:1",
         "what": "Cache folder",
         "kind": "cache",
         "holder": "proc:app",
@@ -120275,7 +120253,7 @@
         "explain": "cache_dir() returns this folder; what the app writes inside lives here."
       },
       {
-        "id": "store:3",
+        "id": "store:2",
         "what": "Web view profile (HTTP cache, GPU cache, storage)",
         "kind": "cache",
         "holder": "proc:window",
@@ -120301,7 +120279,7 @@
         "explain": "The system web view writes its cache, cookies, localStorage and IndexedDB for this app here."
       },
       {
-        "id": "store:4",
+        "id": "store:3",
         "what": "localStorage",
         "kind": "browser",
         "holder": "browser",
@@ -120331,7 +120309,7 @@
         "explain": "Kept by the browser engine for this site, not by the program."
       },
       {
-        "id": "store:5",
+        "id": "store:4",
         "what": "localStorage \"ak-theme\"",
         "kind": "browser",
         "holder": "browser",
@@ -120358,7 +120336,7 @@
         "explain": "Kept by the browser engine for this site, not by the program."
       },
       {
-        "id": "store:6",
+        "id": "store:5",
         "what": "localStorage \"ak.walk.depth\"",
         "kind": "browser",
         "holder": "browser",
@@ -120385,7 +120363,7 @@
         "explain": "Kept by the browser engine for this site, not by the program."
       },
       {
-        "id": "store:7",
+        "id": "store:6",
         "what": "SQLite database (a path built at runtime)",
         "kind": "database",
         "holder": "proc:app",
@@ -120405,7 +120383,7 @@
         "explain": "An embedded database in one file, plus -wal and -shm files next to it while open."
       },
       {
-        "id": "store:8",
+        "id": "store:7",
         "what": "JavaScript dependencies (node_modules)",
         "kind": "dev",
         "holder": "dev",
@@ -120424,7 +120402,7 @@
         "explain": "Made on your disk while you install and build; not part of the running program."
       },
       {
-        "id": "store:9",
+        "id": "store:8",
         "what": "Rust build output (target)",
         "kind": "dev",
         "holder": "dev",
