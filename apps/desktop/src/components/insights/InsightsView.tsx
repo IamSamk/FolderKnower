@@ -15,6 +15,7 @@ import { useStore } from "../../store";
 import { AiPipeline } from "./AiPipeline";
 import { DsaAnim } from "./DsaAnim";
 import { HiddenStructures, RealLifeProblems, SlowSpots } from "./DsaTools";
+import { FootprintView } from "./Footprint";
 
 type Tab = "ai" | "dsa" | "memory" | "libs";
 
@@ -218,7 +219,8 @@ function TransformerBlock({ ai }: { ai?: AiArchitecture }) {
 
 function MemoryTab({ insights }: { insights: Insights }) {
   const ix = useStore((s) => s.ix);
-  const llm = insights.ai?.stages.some((s) => s.role === "llm" || s.role === "neuralLayer");
+  const fp = useStore((s) => s.ix?.g.footprint);
+  if (fp) return <FootprintView fp={fp} />;
   return (
     <div className="space-y-4">
       {insights.memoryTechniques.length > 0 ? (
@@ -238,9 +240,10 @@ function MemoryTab({ insights }: { insights: Insights }) {
           ))}
         </div>
       ) : (
-        <p className="ak-muted">No caching or memory-saving settings were found in the code.</p>
+        <p className="ak-muted">
+          Nothing about memory was found. Analyze the project again to get its footprint.
+        </p>
       )}
-      {llm && <TransformerBlock ai={insights.ai} />}
     </div>
   );
 }
@@ -352,8 +355,7 @@ export function InsightsView() {
     });
     t.push({
       k: "memory",
-      label: "Memory and caching",
-      n: insights.memoryTechniques.length,
+      label: "Memory and storage",
       icon: <Cpu size={15} />,
     });
     t.push({
@@ -405,7 +407,14 @@ export function InsightsView() {
         ))}
       </nav>
       <div className="ak-insights-body">
-        {tab === "ai" && insights.ai && <AiPipeline ai={insights.ai} />}
+        {tab === "ai" && insights.ai && (
+          <div className="space-y-4">
+            <AiPipeline ai={insights.ai} />
+            {insights.ai.stages.some((x) => x.role === "llm" || x.role === "neuralLayer") && (
+              <TransformerBlock ai={insights.ai} />
+            )}
+          </div>
+        )}
         {tab === "dsa" && <DsaSections items={insights.dataStructures} />}
         {tab === "memory" && <MemoryTab insights={insights} />}
         {tab === "libs" && <LibsTab insights={insights} />}
