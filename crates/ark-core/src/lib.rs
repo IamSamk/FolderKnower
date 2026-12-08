@@ -13,7 +13,7 @@ use std::{
 
 pub mod export;
 mod features;
-mod footprint;
+pub mod footprint;
 mod health;
 pub mod integrity;
 mod memory;

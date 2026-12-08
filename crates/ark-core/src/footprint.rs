@@ -2460,3 +2460,93 @@ mod tests {
         assert_eq!(num("10 * 1024 * 1024"), Some(10 << 20));
     }
 }
+
+/// Expand the tokens of a [`StorePath`] for this computer: `~`, `%APPDATA%`,
+/// `%LOCALAPPDATA%`, `%USERPROFILE%`, `%TEMP%`, `$TMPDIR`, `<project>`. `None` when the
+/// path is not a concrete folder (`set at runtime`, `inside db`).
+pub fn resolve_path(template: &str, project: &Path) -> Option<std::path::PathBuf> {
+    let t = template.trim();
+    if t.is_empty() || t.starts_with("inside ") || t.contains("runtime") || t.contains("<working") {
+        return None;
+    }
+    let env = |k: &str| std::env::var_os(k).map(std::path::PathBuf::from);
+    let home = dirs::home_dir();
+    let (base, rest): (Option<std::path::PathBuf>, &str) =
+        if let Some(r) = t.strip_prefix("<project>") {
+            (Some(project.to_path_buf()), r)
+        } else if let Some(r) = t.strip_prefix("~") {
+            (home, r)
+        } else if let Some(r) = t.strip_prefix("%USERPROFILE%") {
+            (env("USERPROFILE").or(home), r)
+        } else if let Some(r) = t.strip_prefix("%APPDATA%") {
+            (env("APPDATA").or_else(dirs::config_dir), r)
+        } else if let Some(r) = t.strip_prefix("%LOCALAPPDATA%") {
+            (env("LOCALAPPDATA").or_else(dirs::data_local_dir), r)
+        } else if let Some(r) = t
+            .strip_prefix("%TEMP%")
+            .or_else(|| t.strip_prefix("$TMPDIR"))
+        {
+            (Some(std::env::temp_dir()), r)
+        } else if t.starts_with('/') {
+            (Some(std::path::PathBuf::from("/")), t)
+        } else {
+            return None;
+        };
+    let mut p = base?;
+    for seg in rest.split(['/', '\\']).filter(|s| !s.is_empty()) {
+        if seg == ".." {
+            return None;
+        }
+        p.push(seg);
+    }
+    Some(p)
+}
+
+/// Bytes under a folder (or one file), walking at most `budget` entries. The flag is
+/// true when the walk stopped early, so the size is a lower bound.
+pub fn measure(path: &Path, budget: usize) -> Option<(u64, bool)> {
+    let meta = std::fs::symlink_metadata(path).ok()?;
+    if meta.is_file() {
+        return Some((meta.len(), false));
+    }
+    let mut total = 0u64;
+    let mut seen = 0usize;
+    let mut stack = vec![path.to_path_buf()];
+    while let Some(dir) = stack.pop() {
+        let Ok(rd) = std::fs::read_dir(&dir) else {
+            continue;
+        };
+        for e in rd.flatten() {
+            seen += 1;
+            if seen > budget {
+                return Some((total, true));
+            }
+            let Ok(m) = e.metadata() else { continue };
+            if m.is_dir() && !e.file_type().is_ok_and(|t| t.is_symlink()) {
+                stack.push(e.path());
+            } else if m.is_file() {
+                total += m.len();
+            }
+        }
+    }
+    Some((total, false))
+}
+
+#[cfg(test)]
+mod measure_tests {
+    use super::*;
+
+    #[test]
+    fn resolves_and_measures() {
+        let dir = std::env::temp_dir().join(format!("fk-measure-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("a")).unwrap();
+        std::fs::write(dir.join("a/x.bin"), vec![0u8; 1000]).unwrap();
+        std::fs::write(dir.join("y.bin"), vec![0u8; 24]).unwrap();
+        let p = resolve_path("<project>/a", &dir).unwrap();
+        assert_eq!(measure(&p, 100), Some((1000, false)));
+        assert_eq!(measure(&dir, 100), Some((1024, false)));
+        assert!(resolve_path("set at runtime", &dir).is_none());
+        assert!(resolve_path("<project>/../etc", &dir).is_none());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+}
