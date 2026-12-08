@@ -4,6 +4,11 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- UI map shows the real thing: when a frontend that runs in a browser is found (Vite, Next.js, Remix, SvelteKit, Nuxt, Astro, Angular, CRA, Gradio, Streamlit, plain HTML), a Live bar offers to start it (you confirm the exact command) or capture a page already running. Each button, field and link is cropped tightly from the rendered page and replaces its sketch, linked to its source line (React 19 dev stacks and source maps, React 18, Vue and Svelte dev info, else the label).
+- Ctrl-click a part in the UI map to open its page in an inspect window: hover shows tag, size in px and `file:line`; click jumps to its handler in Code map. The page gets no app permissions.
+- Code map peeks show the captured crop when there is one.
+- `fknow preview <repo>` lists viewable frontends; `--url http://localhost:5173` crops a running one into JSON. Uses Chrome, Edge, Chromium or Brave already on the computer (`FOLDERKNOWER_BROWSER` to pick one); only localhost pages open.
+
 - Navigation: each idea has one home. "System" is now **Diagrams** (diagrams to read and download), "How it works" is now **Concepts**. Example runs play in **Code map** ("Walk through in Code map").
 - The Workflow button moved from the top bar into the Code map zoom bar; the Workflow panel only shows in Code map.
 - The DSA tools drawer is gone: its parts (in your code, hidden inside tools, real-life problems, slow spots) are now sections of Concepts > Data structures. Every data-structure card has an "Open in Code map" button.
