@@ -1370,6 +1370,7 @@ version = "0.14.1"
 dependencies = [
  "ark-core",
  "ark-ontology",
+ "ark-preview",
  "ark-telemetry",
  "flate2",
  "listeners",
