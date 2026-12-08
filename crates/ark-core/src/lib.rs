@@ -14,8 +14,10 @@ use std::{
 pub mod export;
 mod features;
 mod health;
+pub mod integrity;
 mod memory;
 mod packages;
+pub mod proposal;
 mod rules;
 mod story;
 
