@@ -1,0 +1,87 @@
+/* Live UI map: the status bar and real rendered crops. */
+.ak-livebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  border: var(--b) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 13px;
+  box-shadow: var(--sh);
+}
+.ak-livebar-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  flex: none;
+}
+.ak-livebar-dot.on {
+  background: oklch(72.3% 0.191 149);
+  box-shadow: 0 0 0 3px oklch(72.3% 0.191 149 / 0.25);
+}
+.ak-livebar-dot.off {
+  background: var(--surface-2);
+}
+.ak-livebar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ak-livebar-actions .ak-btn,
+.ak-livebar-actions .ak-btn-primary,
+.ak-livebar-row .ak-btn,
+.ak-livebar-row .ak-btn-primary {
+  height: 32px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+.ak-livebar-row {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.ak-livebar-row .ak-input {
+  height: 32px;
+  width: 220px;
+}
+.ak-livebar-warn {
+  color: oklch(55% 0.19 30);
+  font-weight: 600;
+}
+
+/* A real crop of the rendered element. Natural size: the PNG is captured at 2x. */
+.ak-mock-live {
+  display: block;
+  padding: 3px;
+  border-radius: 8px;
+  border: 1.5px solid oklch(72.3% 0.191 149);
+  background: oklch(100% 0 0);
+  line-height: 0;
+}
+.ak-mock-live img {
+  display: block;
+  image-rendering: auto;
+}
+.ak-mock-live-tag {
+  position: absolute;
+  top: -9px;
+  right: -6px;
+  font: 700 9.5px / 1 var(--mono);
+  padding: 2px 5px;
+  border-radius: 999px;
+  background: oklch(72.3% 0.191 149);
+  color: oklch(20% 0.03 150);
+  border: 1px solid var(--line);
+  line-height: 1;
+}
+.ak-uicard-unlinked .ak-uicard-bar {
+  background: var(--surface-2);
+}
