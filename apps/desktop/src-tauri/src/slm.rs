@@ -16,6 +16,8 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use ark_xai::{ExplainResponse, Fact, Reply, Sentence, grade, tokens_of, value_prob};
+
 const CANDIDATES: &[(&str, &str)] = &[
     ("ollama", "http://127.0.0.1:11434"),
     ("llama.cpp", "http://127.0.0.1:8080"),
@@ -116,21 +118,7 @@ pub struct ExplainRequest {
     edges: Vec<Value>,
 }
 
-#[derive(Serialize, Deserialize, Clone)]
-pub struct Sentence {
-    text: String,
-    cites: Vec<String>,
-}
-
-#[derive(Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ExplainResponse {
-    sentences: Vec<Sentence>,
-    dropped: usize,
-    model: String,
-}
-
-fn chat(base: &str, model: &str, system: &str, user: &str, schema: Value) -> Result<Value, String> {
+fn chat(base: &str, model: &str, system: &str, user: &str, schema: Value) -> Result<Reply, String> {
     if !is_loopback(base) {
         return Err("only local (loopback) model servers are allowed".to_owned());
     }
@@ -140,6 +128,13 @@ fn chat(base: &str, model: &str, system: &str, user: &str, schema: Value) -> Res
         "seed": 7,
         // A small model can loop on one sentence; this ends the reply.
         "max_tokens": 900,
+        // Token probabilities are how the app shows how sure the model was.
+        // Servers that do not support them ignore the fields.
+        "logprobs": true,
+        "top_logprobs": 1,
+        // llama.cpp: a reused cached prefix can change logits, so the same facts could
+        // give another answer on a second run. Determinism wins over speed here.
+        "cache_prompt": false,
         "messages": [
             {"role": "system", "content": system},
             {"role": "user", "content": user}
@@ -149,18 +144,30 @@ fn chat(base: &str, model: &str, system: &str, user: &str, schema: Value) -> Res
             "json_schema": {"name": "answer", "strict": true, "schema": schema}
         }
     });
+    let t0 = std::time::Instant::now();
     let mut resp = agent(300)
         .post(format!("{base}/v1/chat/completions"))
         .send_json(&body)
         .map_err(|e| format!("model server: {e}"))?;
     let v: Value = resp.body_mut().read_json().map_err(|e| e.to_string())?;
+    let ms = u64::try_from(t0.elapsed().as_millis()).unwrap_or(u64::MAX);
     let content = v["choices"][0]["message"]["content"]
         .as_str()
-        .ok_or("model returned no content")?;
+        .ok_or("model returned no content")?
+        .to_owned();
     // Some servers wrap JSON in prose or fences; take the outermost object.
     let start = content.find('{').ok_or("model returned no JSON")?;
     let end = content.rfind('}').ok_or("model returned no JSON")?;
-    serde_json::from_str(&content[start..=end]).map_err(|e| format!("bad JSON from model: {e}"))
+    let json = serde_json::from_str(&content[start..=end])
+        .map_err(|e| format!("bad JSON from model: {e}"))?;
+    Ok(Reply {
+        json,
+        tokens: tokens_of(&v),
+        prompt_tokens: v["usage"]["prompt_tokens"].as_u64(),
+        completion_tokens: v["usage"]["completion_tokens"].as_u64(),
+        content,
+        ms,
+    })
 }
 
 #[tauri::command]
@@ -200,23 +207,19 @@ pub async fn slm_explain(req: ExplainRequest) -> Result<ExplainResponse, String>
             Say first what the selected part does, then its significance in this part of the codebase: \
             who relies on it, what it hands on, and what would stop working without it. \
             Mention operating system, network, database or cloud mechanics only when the facts show them. \
+            Put code names in backticks. \
             Never invent functions, files, tables or calls that are not in the facts. Be concise.";
         // Facts first, task last: the 0.5B narrator otherwise repeats the question back.
         let user = format!("Facts (JSON):\n{}\n\nTask: {}", facts, req.question);
-        let v = chat(&req.base_url, &req.model, system, &user, schema)?;
-        let raw: Vec<Sentence> = serde_json::from_value(v["sentences"].clone()).unwrap_or_default();
-        let total = raw.len();
-        let mut said = std::collections::BTreeSet::new();
-        let kept: Vec<Sentence> = raw
-            .into_iter()
-            .filter(|s| !s.cites.is_empty() && s.cites.iter().all(|c| ids.contains(c)) && !s.text.trim().is_empty())
-            .filter(|s| said.insert(s.text.trim().to_owned()))
+        let reply = chat(&req.base_url, &req.model, system, &user, schema)?;
+        let raw: Vec<Sentence> =
+            serde_json::from_value(reply.json["sentences"].clone()).unwrap_or_default();
+        let facts: Vec<Fact> = req
+            .nodes
+            .iter()
+            .map(|n| Fact { id: &n.id, label: &n.label, facts: &n.facts })
             .collect();
-        Ok(ExplainResponse {
-            dropped: total - kept.len(),
-            sentences: kept,
-            model: req.model,
-        })
+        Ok(grade(&facts, &req.edges, &reply, raw, &req.model))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -232,12 +235,21 @@ pub struct ChooseRequest {
     moves: Vec<String>,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Choice {
+    /// `None` means the model chose to stop looking.
+    pick: Option<String>,
+    /// The model's certainty over the move it wrote, when the server reports it.
+    confidence: Option<f64>,
+}
+
 const ENOUGH: &str = "enough, explain now";
 
 /// Pick the next place to look. The schema's enum holds only real moves, so the model
-/// can steer the exploration but cannot make a target up. `None` means stop.
+/// can steer the exploration but cannot make a target up.
 #[tauri::command]
-pub async fn slm_choose(req: ChooseRequest) -> Result<Option<String>, String> {
+pub async fn slm_choose(req: ChooseRequest) -> Result<Choice, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut options = req.moves;
         options.push(ENOUGH.to_owned());
@@ -256,9 +268,13 @@ pub async fn slm_choose(req: ChooseRequest) -> Result<Option<String>, String> {
             req.seen.join(", "),
             options.join("\n")
         );
-        let v = chat(&req.base_url, &req.model, system, &user, schema)?;
-        let picked = v["move"].as_str().unwrap_or_default().to_owned();
-        Ok((picked != ENOUGH && options.contains(&picked)).then_some(picked))
+        let reply = chat(&req.base_url, &req.model, system, &user, schema)?;
+        let picked = reply.json["move"].as_str().unwrap_or_default().to_owned();
+        let confidence = value_prob(&reply, &picked);
+        Ok(Choice {
+            pick: (picked != ENOUGH && options.contains(&picked)).then_some(picked),
+            confidence,
+        })
     })
     .await
     .map_err(|e| e.to_string())?
@@ -305,7 +321,7 @@ pub async fn slm_classify(req: ClassifyRequest) -> Result<ClassifyResponse, Stri
             req.subject,
             serde_json::to_string(&req.files).unwrap_or_default()
         );
-        let v = chat(&req.base_url, &req.model, system, &user, schema)?;
+        let v = chat(&req.base_url, &req.model, system, &user, schema)?.json;
         let tier = v["tier"].as_str().unwrap_or_default().to_owned();
         if !req.options.contains(&tier) {
             return Err("model answered outside the allowed options".to_owned());

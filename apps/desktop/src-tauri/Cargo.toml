@@ -23,6 +23,7 @@ ark-core = { workspace = true }
 ark-ontology = { workspace = true }
 ark-telemetry = { workspace = true }
 ark-preview = { workspace = true }
+ark-xai = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 ureq = { version = "3.5.1", default-features = false, features = ["json", "rustls"] }
