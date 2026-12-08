@@ -508,3 +508,30 @@ fn scala_objects_traits_and_calls() {
     assert!(run.calls.iter().any(|c| c.callee == "bar"));
     assert!(run.calls.iter().any(|c| c.callee == "baz"));
 }
+
+#[test]
+fn jsx_handlers_skip_plumbing_and_classify_state() {
+    let src = r#"
+export function Panel({ onClose }) {
+  const [mode, setMode] = useState("a");
+  const submit = () => save();
+  return (
+    <div>
+      <button onClick={() => setMode("b")}>Tab</button>
+      <button onClick={(e) => { e.preventDefault(); setOpen(false); submit(); }}>Go</button>
+      <input onChange={(e) => setQuery(e.target.value)} />
+      <button onClick={() => router.push("/feed")}>Feed</button>
+      <button onClick={onClose}>Close</button>
+    </div>
+  );
+}
+"#;
+    let f = parse_file(Language::Tsx, "web/Panel.tsx", src);
+    let u = &f.ui_elements;
+    assert_eq!(u[0].action.as_deref(), Some("state:setMode"));
+    assert_eq!(u[0].handler, None);
+    assert_eq!(u[1].handler.as_deref(), Some("submit"));
+    assert_eq!(u[2].action.as_deref(), Some("state:setQuery"));
+    assert_eq!(u[3].action.as_deref(), Some("navigate:/feed"));
+    assert_eq!(u[4].action.as_deref(), Some("prop:onClose"));
+}

@@ -760,6 +760,7 @@ impl X<'_, '_> {
         }
         let mut event = None;
         let mut handler = None;
+        let mut action = None;
         let mut label_attr = None;
         for a in named_children(open) {
             if a.kind() != "jsx_attribute" {
@@ -776,7 +777,7 @@ impl X<'_, '_> {
             {
                 if event.is_none() {
                     event = Some(name);
-                    handler = value.and_then(|v| self.handler_of(v));
+                    (handler, action) = value.map_or((None, None), |v| self.handler_of(v));
                 }
             } else if matches!(
                 name.as_str(),
@@ -820,43 +821,148 @@ impl X<'_, '_> {
             label,
             event,
             handler,
-            action: None,
+            action,
             line: line(node),
             column: node.start_position().column as u32,
             in_fn: self.cur_fn(),
         });
     }
 
-    /// `{handleAdd}` -> `handleAdd`; `{() => save(id)}` -> `save`.
-    fn handler_of(&self, v: Node) -> Option<String> {
+    /// `{handleAdd}` -> `handleAdd`; `{() => save(id)}` -> `save`. Calls that are only
+    /// plumbing (`e.preventDefault()`, `setOpen(false)`, `router.push(..)`) never win over a
+    /// real call; when nothing else is called they become the element's `action`.
+    fn handler_of(&self, v: Node) -> (Option<String>, Option<String>) {
         let inner = if v.kind() == "jsx_expression" {
-            named_children(v).into_iter().next()?
+            match named_children(v).into_iter().next() {
+                Some(n) => n,
+                None => return (None, None),
+            }
         } else {
             v
         };
         match inner.kind() {
-            "identifier" | "member_expression" => Some(clip(self.t(inner), 60)),
-            "call_expression" => inner
-                .child_by_field_name("function")
-                .map(|f| clip(self.t(f), 60)),
-            "arrow_function" | "function_expression" => {
-                fn first_call(n: Node, src: &[u8]) -> Option<String> {
-                    if n.kind() == "call_expression" {
-                        return n
-                            .child_by_field_name("function")
-                            .map(|f| clip(text(f, src), 60));
-                    }
-                    for c in named_children(n) {
-                        if let Some(s) = first_call(c, src) {
-                            return Some(s);
-                        }
-                    }
-                    None
+            "identifier" | "member_expression" => {
+                let name = clip(self.t(inner), 60);
+                match classify_callee(&name) {
+                    Callee::State => (None, Some(format!("state:{name}"))),
+                    Callee::Prop => (
+                        None,
+                        Some(format!("prop:{}", name.trim_start_matches("props."))),
+                    ),
+                    _ => (Some(name), None),
                 }
-                first_call(inner.child_by_field_name("body")?, self.src)
             }
-            _ => None,
+            "call_expression" => match inner.child_by_field_name("function") {
+                Some(f) => self.pick_call(&[(clip(self.t(f), 60), first_arg(inner, self.src))]),
+                None => (None, None),
+            },
+            "arrow_function" | "function_expression" => {
+                let Some(body) = inner.child_by_field_name("body") else {
+                    return (None, None);
+                };
+                let mut calls = Vec::new();
+                collect_calls(body, self.src, &mut calls);
+                self.pick_call(&calls)
+            }
+            _ => (None, None),
         }
+    }
+
+    fn pick_call(&self, calls: &[(String, Option<String>)]) -> (Option<String>, Option<String>) {
+        let mut action = None;
+        for (name, arg) in calls {
+            match classify_callee(name) {
+                Callee::Noise => {}
+                Callee::Nav => {
+                    action.get_or_insert(format!("navigate:{}", arg.as_deref().unwrap_or("")));
+                }
+                Callee::State | Callee::Prop => {
+                    action.get_or_insert(if matches!(classify_callee(name), Callee::Prop) {
+                        format!("prop:{}", name.trim_start_matches("props."))
+                    } else {
+                        format!("state:{name}")
+                    });
+                }
+                Callee::Fn => return (Some(name.clone()), None),
+            }
+        }
+        (None, action)
+    }
+}
+
+enum Callee {
+    /// `e.preventDefault()`, `console.log(..)`: says nothing about what the element does.
+    Noise,
+    /// `router.push("/x")`, `navigate("/x")`.
+    Nav,
+    /// A React state setter: `setOpen`, `dispatch`.
+    State,
+    /// A callback prop forwarded as-is: `onClose`, `props.onSave`.
+    Prop,
+    Fn,
+}
+
+fn classify_callee(name: &str) -> Callee {
+    let last = name.rsplit('.').next().unwrap_or(name);
+    if matches!(
+        last,
+        "preventDefault"
+            | "stopPropagation"
+            | "stopImmediatePropagation"
+            | "log"
+            | "warn"
+            | "error"
+            | "focus"
+            | "blur"
+            | "select"
+            | "click"
+            | "reset"
+            | "persist"
+    ) {
+        return Callee::Noise;
+    }
+    if matches!(
+        name,
+        "router.push"
+            | "router.replace"
+            | "router.back"
+            | "navigate"
+            | "window.open"
+            | "window.location.assign"
+            | "history.push"
+            | "redirect"
+    ) {
+        return Callee::Nav;
+    }
+    let is_cap = |s: &str, p: &str| {
+        s.len() > p.len()
+            && s.starts_with(p)
+            && s[p.len()..].starts_with(|c: char| c.is_ascii_uppercase())
+    };
+    if !name.contains('.') && (is_cap(name, "set") || name == "dispatch") {
+        return Callee::State;
+    }
+    if is_cap(last, "on") && (!name.contains('.') || name.starts_with("props.")) {
+        return Callee::Prop;
+    }
+    Callee::Fn
+}
+
+fn first_arg(call: Node, src: &[u8]) -> Option<String> {
+    let args = call.child_by_field_name("arguments")?;
+    let a = named_children(args).into_iter().next()?;
+    Some(clip(text(a, src).trim_matches(['"', '\'', '`']), 60))
+}
+
+/// Every call in a handler body, in source order, with its first argument.
+fn collect_calls(n: Node, src: &[u8], out: &mut Vec<(String, Option<String>)>) {
+    if n.kind() == "call_expression"
+        && let Some(f) = n.child_by_field_name("function")
+    {
+        out.push((clip(text(f, src), 60), first_arg(n, src)));
+    }
+    for c in named_children(n) {
+        collect_calls(c, src, out);
     }
 }
 
