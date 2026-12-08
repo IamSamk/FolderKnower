@@ -4286,3 +4286,447 @@ button.ak-sys-row:hover {
 .ak-crumbs .ak-tool {
   margin-left: 8px;
 }
+
+/* ---- Code map marks: on-screen code, API endpoints, integrity problems ---- */
+:root {
+  --surf-screen: oklch(62.0% 0.15 258);
+  --surf-api: oklch(70.0% 0.15 75);
+}
+.ak-node.ak-surf-screen,
+.ak-node.ak-surf-api,
+.ak-node.ak-health-error,
+.ak-node.ak-health-warning {
+  padding-top: 24px;
+}
+.ak-node.ak-surf-screen {
+  border-color: var(--surf-screen);
+  box-shadow:
+    inset 0 0 0 2px color-mix(in oklch, var(--surf-screen) 30%, transparent),
+    var(--sh);
+}
+.ak-node.ak-surf-api {
+  border-style: dashed;
+  border-color: color-mix(in oklch, var(--surf-api) 80%, var(--line));
+}
+.ak-node.ak-health-warning {
+  outline: 3px solid color-mix(in oklch, var(--mark) 85%, transparent);
+  outline-offset: 2px;
+}
+.ak-node.ak-health-error {
+  outline: 3px solid color-mix(in oklch, var(--danger) 80%, transparent);
+  outline-offset: 2px;
+}
+.ak-marks {
+  position: absolute;
+  top: 0;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 4px;
+  pointer-events: auto;
+}
+.ak-mark {
+  font: 700 10px / 1 var(--font);
+  letter-spacing: 0.01em;
+  padding: 3px 6px 4px;
+  border-radius: 0 0 6px 6px;
+  border: 1.5px solid color-mix(in oklch, var(--line) 35%, transparent);
+  border-top: 0;
+  white-space: nowrap;
+}
+.ak-mark-screen {
+  background: color-mix(in oklch, var(--surf-screen) 18%, var(--surface));
+  color: var(--surf-screen);
+}
+.ak-mark-api {
+  background: color-mix(in oklch, var(--surf-api) 22%, var(--surface));
+  color: color-mix(in oklch, var(--surf-api) 70%, var(--ink));
+}
+.ak-mark-error {
+  background: color-mix(in oklch, var(--danger) 16%, var(--surface));
+  color: var(--danger);
+}
+.ak-mark-warning {
+  background: color-mix(in oklch, var(--mark) 40%, var(--surface));
+  color: var(--ink);
+}
+
+/* hover peek: only the element itself, not the page */
+.ak-peek {
+  position: absolute;
+  z-index: 20;
+  width: 280px;
+  padding: 10px 12px 12px;
+  pointer-events: none;
+}
+.ak-peek-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ak-peek-head .ak-mark {
+  border-radius: 6px;
+  border-top: 1.5px solid color-mix(in oklch, var(--line) 35%, transparent);
+}
+.ak-peek-img {
+  display: block;
+  max-width: 100%;
+  max-height: 160px;
+  border-radius: var(--r-sm);
+  mix-blend-mode: multiply;
+}
+:root[data-theme="dark"] .ak-peek-img {
+  mix-blend-mode: normal;
+}
+.ak-peek-frame {
+  width: 100%;
+  height: 150px;
+  border: 0;
+  border-radius: var(--r-sm);
+}
+.ak-peek-sketch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ak-peek-el {
+  font-size: 12px;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition:
+    transform 0.2s var(--spring),
+    box-shadow 0.2s;
+}
+.ak-peek-button {
+  padding: 5px 12px;
+  border-radius: 8px;
+  border: var(--b) solid var(--line);
+  background: var(--surface-2);
+  font-weight: 650;
+  box-shadow: var(--sh-sm);
+}
+.ak-peek-input {
+  flex: 1 1 100%;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1.5px solid color-mix(in oklch, var(--line) 45%, transparent);
+  background: var(--surface);
+  color: var(--ink-3);
+}
+.ak-peek-link {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.ak-peek-form {
+  padding: 4px 8px;
+  border: 1.5px dashed color-mix(in oklch, var(--line) 40%, transparent);
+  border-radius: 8px;
+  color: var(--ink-2);
+}
+.ak-peek-el.on {
+  transform: scale(1.06);
+  box-shadow:
+    0 0 0 3px color-mix(in oklch, var(--mark) 70%, transparent),
+    var(--sh-sm);
+}
+
+/* ---- Walkthrough player ---- */
+.ak-walk-launch {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  z-index: 6;
+}
+.ak-walk {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+.ak-walk-vp {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  overscroll-behavior: contain;
+  background-image: radial-gradient(var(--paper-dot) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+.ak-walk-vp.grabbing {
+  cursor: grabbing;
+}
+.ak-walk-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.ak-walk-lane {
+  position: absolute;
+  left: 0;
+  border-top: 1.5px dashed color-mix(in oklch, var(--c) 60%, transparent);
+  background: linear-gradient(
+    in oklch to bottom,
+    color-mix(in oklch, var(--c) 10%, transparent),
+    transparent 60%
+  );
+  pointer-events: none;
+}
+.ak-walk-lane span {
+  position: absolute;
+  left: 20px;
+  top: 8px;
+  font: 700 12px var(--font);
+  color: var(--ink-2);
+}
+.ak-walk-links {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+  color: color-mix(in oklch, var(--line) 35%, transparent);
+}
+.ak-walk-links path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+}
+.ak-walk-links text {
+  font: 600 11px var(--font);
+  fill: var(--ink-3);
+}
+.ak-walk-links g.done {
+  color: color-mix(in oklch, var(--line) 70%, transparent);
+}
+.ak-walk-links g.done path {
+  stroke-dasharray: none;
+}
+.ak-walk-links g.on {
+  color: var(--accent);
+}
+.ak-walk-links g.on path {
+  stroke-width: 3;
+  stroke-dasharray: none;
+}
+.ak-walk-links g.on text {
+  fill: var(--accent);
+}
+.ak-walk-card {
+  position: absolute;
+  height: auto;
+  text-align: left;
+  cursor: pointer;
+  font: inherit;
+  padding: 12px 14px;
+}
+.ak-walk-card.ak-surf-screen,
+.ak-walk-card.ak-surf-api,
+.ak-walk-card.ak-health-error,
+.ak-walk-card.ak-health-warning {
+  padding-top: 24px;
+}
+.ak-walk-card.on {
+  box-shadow:
+    0 0 0 4px color-mix(in oklch, var(--accent) 30%, transparent),
+    var(--sh-lg);
+  z-index: 2;
+}
+.ak-walk-card-plain {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-2);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ak-walk-peek {
+  margin-top: 8px;
+  padding: 8px;
+  border-radius: calc(var(--r) - 8px);
+  background: var(--surface-2);
+}
+.ak-walk-no {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 7px;
+  font: 800 11px var(--mono);
+  background: color-mix(in oklch, var(--c) 55%, var(--surface));
+  border: 1.5px solid color-mix(in oklch, var(--line) 40%, transparent);
+}
+.ak-walk-zoom {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  z-index: 5;
+}
+.ak-walk-hint {
+  position: absolute;
+  right: 18px;
+  top: 58px;
+  font-size: 11.5px;
+  pointer-events: none;
+}
+.ak-walk-bar {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  cursor: default;
+}
+.ak-walk-play {
+  white-space: nowrap;
+  min-width: 92px;
+}
+.ak-walk-track {
+  flex: 1;
+  display: flex;
+  gap: 3px;
+  min-width: 0;
+  padding: 0 6px;
+}
+.ak-walk-track button {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--line) 14%, transparent);
+  transition: height 0.15s;
+}
+.ak-walk-track button:hover {
+  height: 12px;
+}
+.ak-walk-track button.done {
+  background: color-mix(in oklch, var(--accent) 70%, transparent);
+}
+.ak-walk-track button i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent);
+}
+.ak-walk-speed {
+  width: auto;
+  gap: 4px;
+  padding: 0 8px;
+  font: 700 12px var(--mono);
+}
+.ak-walk-side {
+  width: 380px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  min-height: 0;
+  overflow: hidden;
+  border-left: var(--b) solid color-mix(in oklch, var(--line) 15%, transparent);
+  background: var(--surface);
+}
+.ak-walk-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  justify-content: space-between;
+}
+.ak-walk-kicker {
+  font: 700 11px var(--font);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+}
+.ak-walk-title {
+  font: 750 17px / 1.25 var(--font);
+}
+.ak-walk-runpick {
+  margin-top: 2px;
+  max-width: 290px;
+  font-weight: 700;
+}
+.ak-walk-depth {
+  align-self: flex-start;
+}
+.ak-walk-input {
+  font-size: 12.5px;
+}
+.ak-walk-now {
+  flex-shrink: 0;
+  max-height: 55%;
+  overflow: auto;
+}
+.ak-walk-explain {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.ak-walk-sig {
+  margin-top: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.ak-walk-issues {
+  margin-top: 8px;
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+}
+.ak-walk-issues > div {
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  border-left: 3px solid var(--mark);
+  background: color-mix(in oklch, var(--mark) 18%, var(--surface));
+}
+.ak-walk-issues > div.err {
+  border-left-color: var(--danger);
+  background: color-mix(in oklch, var(--danger) 10%, var(--surface));
+}
+.ak-walk-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.ak-walk-list button {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  width: 100%;
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: var(--r-sm);
+  font: inherit;
+  font-size: 13px;
+}
+.ak-walk-list button:hover {
+  background: var(--surface-2);
+}
+.ak-walk-list li.on button {
+  background: var(--surface-2);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+.ak-walk-list li.done {
+  opacity: 0.7;
+}
+.ak-walk-open {
+  align-self: flex-start;
+}
