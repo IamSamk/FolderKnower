@@ -307,6 +307,7 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
             if let Some(o) = out.as_object_mut() {
                 o.remove("result");
                 o.remove("input");
+                o.remove("before");
                 o.insert(
                     "savedTo".into(),
                     json!(
