@@ -560,13 +560,19 @@ pub fn reject(root: &Path, id: &str) -> bool {
         && std::fs::remove_file(root.join(PROPOSALS_DIR).join(format!("{id}.json"))).is_ok()
 }
 
-/// Create `<root>/<sub>` (under `.fknow`), keeping `.fknow` out of git.
+/// What `.fknow/.gitignore` keeps out of git: proposals and requests are local, while
+/// `expectations.json` is meant to be committed.
+const FKNOW_IGNORE: &str = "proposals/\nrequests/\n";
+
+/// Create `<root>/<sub>` (under `.fknow`), keeping proposals and requests out of git.
+/// An older ignore-everything file (`*`) is replaced so expectations can be committed.
 pub(crate) fn fknow_dir(root: &Path, sub: &str) -> std::io::Result<PathBuf> {
     let dir = root.join(sub);
     std::fs::create_dir_all(&dir)?;
     let ignore = root.join(".fknow/.gitignore");
-    if !ignore.exists() {
-        std::fs::write(&ignore, "*\n")?;
+    let old = std::fs::read_to_string(&ignore).ok();
+    if old.is_none() || old.as_deref() == Some("*\n") {
+        std::fs::write(&ignore, FKNOW_IGNORE)?;
     }
     Ok(dir)
 }
