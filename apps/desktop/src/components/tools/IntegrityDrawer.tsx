@@ -14,6 +14,11 @@ export function IntegrityDrawer() {
   const r = useStore((s) => s.ix?.g.integrity);
   const reveal = useStore((s) => s.reveal);
   const [dim, setDim] = useState<string | null>(null);
+  // Opening a box closes the drawer so the box is not hidden behind it.
+  const open_ = (id: string) => {
+    toggle();
+    reveal(id);
+  };
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && toggle();
@@ -95,7 +100,7 @@ export function IntegrityDrawer() {
                     key={o.nodeId}
                     type="button"
                     className="ak-health-row"
-                    onClick={() => reveal(o.nodeId)}
+                    onClick={() => open_(o.nodeId)}
                     title="Open in Code map"
                   >
                     <span className="ak-mono ak-muted text-[11.5px]">{o.proof}</span>
@@ -118,7 +123,7 @@ export function IntegrityDrawer() {
                     key={h.fileId}
                     type="button"
                     className="ak-tool-row"
-                    onClick={() => reveal(h.fileId)}
+                    onClick={() => open_(h.fileId)}
                   >
                     <span className="ak-mono">{h.path}</span>
                     <span className="ak-chip">-{h.cost.toFixed(2)}</span>
