@@ -5927,3 +5927,20 @@ button.ak-sys-row:hover {
   line-height: 1.5;
   color: var(--ink-2);
 }
+.ak-waiting {
+  border-style: dashed;
+}
+.ak-waiting p {
+  margin: 6px 0 8px;
+  font-size: 13px;
+  color: var(--ink-2);
+}
+.ak-prop-anchor {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  text-align: left;
+}
+.ak-prop-anchor:hover .ak-mono {
+  text-decoration: underline;
+}
