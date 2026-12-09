@@ -87,6 +87,75 @@ pub struct SystemArchitectureGraph {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub health: Option<CodeHealth>,
+    /// Integrity rating: a 0-100 score and A-E grade over correctness, complexity, size,
+    /// modularity and tests. Every lost point names a `path:line`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub integrity: Option<IntegrityRating>,
+}
+
+/// How sound the code is, as a deterministic 0-100 score.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct IntegrityRating {
+    /// 0..=100, the weighted mean of the dimension scores.
+    pub score: u32,
+    /// `A` (>= 90), `B` (>= 80), `C` (>= 70), `D` (>= 55) or `E`.
+    pub grade: String,
+    pub dimensions: Vec<IntegrityDimension>,
+    /// Files that cost the most points, worst first.
+    pub hotspots: Vec<IntegrityHotspot>,
+    pub files: u32,
+    pub functions: u32,
+}
+
+/// One rule the code is measured against.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct IntegrityDimension {
+    /// `correctness`, `complexity`, `size`, `modularity` or `tests`.
+    pub id: String,
+    pub label: String,
+    /// Weight in the total, out of 100.
+    pub weight: u32,
+    /// 0..=100.
+    pub score: u32,
+    /// The rule a unit must pass, in words.
+    pub rule: String,
+    pub passed: u32,
+    pub total: u32,
+    /// Worst first, at most ten.
+    pub offenders: Vec<IntegrityOffender>,
+}
+
+/// A function or file that fails a rule.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct IntegrityOffender {
+    /// `fn:` or `file:` id, the same ids Code map uses.
+    pub node_id: String,
+    /// `path:line`.
+    pub proof: String,
+    /// What was measured, e.g. `cyclomatic 23, cognitive 41`.
+    pub measured: String,
+    /// What to try, in one sentence.
+    pub fix: String,
+}
+
+/// A file that costs many points.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TS)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+#[ts(rename_all = "camelCase")]
+pub struct IntegrityHotspot {
+    pub file_id: String,
+    pub path: String,
+    /// Points of the total score this file costs, two decimals.
+    pub cost: f64,
+    /// Dimension ids it fails.
+    pub fails: Vec<String>,
 }
 
 /// A named number in the code that bounds behaviour: a size, count, limit or timeout.
