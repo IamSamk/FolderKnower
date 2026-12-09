@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use ark_core::{
     ark_schema::SystemArchitectureGraph,
-    history::{self, Commit, GraphDiff},
+    history::{self, Commit, GraphDiff, Score},
 };
 
 fn root_of(root: &str) -> Result<PathBuf, String> {
@@ -47,4 +47,19 @@ pub async fn graph_at(
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Scores already known for these commits; instant (small cache files only).
+#[tauri::command]
+pub fn git_scores(root: String, commits: Vec<Commit>) -> Result<Vec<Score>, String> {
+    Ok(history::known_scores(&root_of(&root)?, &commits))
+}
+
+/// Score one commit, analysing its version if needed.
+#[tauri::command]
+pub async fn score_at(root: String, sha: String) -> Result<Score, String> {
+    let root = root_of(&root)?;
+    tauri::async_runtime::spawn_blocking(move || history::score_at(&root, &sha))
+        .await
+        .map_err(|e| e.to_string())?
 }

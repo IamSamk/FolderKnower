@@ -284,6 +284,8 @@ pub fn run() {
             proposals::where_would_this_go,
             history::git_log,
             history::graph_at,
+            history::git_scores,
+            history::score_at,
         ])
         .build(tauri::generate_context!())
         .expect("error while building FolderKnower");
