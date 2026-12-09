@@ -91,6 +91,14 @@ enum Cmd {
         #[arg(long)]
         min: Option<u32>,
     },
+    /// Check the expectations in `.fknow/expectations.json`; exit 1 if any fails.
+    Expect {
+        /// Repository root.
+        path: PathBuf,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     /// MCP server over stdio for IDEs and AI agents: read the architecture, rate it, and
     /// propose changes that FolderKnower shows as green/red boxes. Never writes source files.
     Mcp {
@@ -163,6 +171,35 @@ fn main() -> ExitCode {
                 return ExitCode::FAILURE;
             }
             ExitCode::SUCCESS
+        }
+        Cmd::Expect { path, json } => {
+            let list = match ark_core::expect::load(&path) {
+                Ok(l) => l,
+                Err(e) => {
+                    eprintln!("{e}");
+                    return ExitCode::FAILURE;
+                }
+            };
+            let graph = match load_graph(&path) {
+                Ok(g) => g,
+                Err(code) => return code,
+            };
+            let out = ark_core::expect::check_all(&graph, &list);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&out).expect("json"));
+            } else if out.is_empty() {
+                println!("no expectations in {}", ark_core::expect::EXPECTATIONS_FILE);
+            } else {
+                for o in &out {
+                    let mark = if o.passed { "pass" } else { "FAIL" };
+                    println!("{mark}  {}\n      {}", o.text, o.reason);
+                }
+            }
+            if out.iter().all(|o| o.passed) {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::FAILURE
+            }
         }
         Cmd::Preview {
             path,
