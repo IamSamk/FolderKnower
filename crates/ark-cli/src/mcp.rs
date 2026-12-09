@@ -356,6 +356,13 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
                 o.remove("result");
                 o.remove("input");
                 o.remove("before");
+                // The agent wrote the code; do not send it back.
+                if let Some(fs) = o.get_mut("functions").and_then(Value::as_array_mut) {
+                    for f in fs.iter_mut().filter_map(Value::as_object_mut) {
+                        f.remove("codeBefore");
+                        f.remove("codeAfter");
+                    }
+                }
                 o.insert(
                     "savedTo".into(),
                     json!(

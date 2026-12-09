@@ -41,7 +41,8 @@ Every number here is deterministic. A model may write a proposal; it never score
   - [ ] Code map overlay: green fill for added boxes, red dashed ghost boxes for removed
         ones kept in place, amber rim for changed, new arrows drawn in green
         (done: green boxes for added functions in the file view, red / amber rims)
-  - [ ] Side panel: per-box before/after code, the callers at risk, the score change
+  - [x] Side panel: per-box before/after code, the callers at risk, the score change
+        (in the proposal card: click a function for its line diff)
   - [ ] Walkthrough thread hook: a proposal plays as a walkthrough over the new arrows
 - [ ] **Phase 4: Ctrl+K on a node (visual IDE mode)**
   - [x] Toggle "Edit" in Code map; Ctrl+K on a box opens a prompt anchored to that box

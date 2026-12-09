@@ -6095,3 +6095,30 @@ button.ak-sys-row:hover {
   border: var(--b) solid var(--line);
   box-shadow: 4px 4px 0 var(--shade);
 }
+
+/* M13 phase 3: before/after code in a proposal */
+.ak-prop-fn.open {
+  outline: 2px solid var(--line);
+}
+.ak-prop-code {
+  margin-top: 8px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 8px 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 11.5px;
+  line-height: 1.5;
+  border-radius: var(--r-sm);
+  border: 1px solid color-mix(in oklch, var(--line) 40%, transparent);
+  background: var(--paper);
+}
+.ak-prop-code > div {
+  padding: 0 10px;
+  white-space: pre;
+}
+.ak-prop-code > .add {
+  background: color-mix(in oklch, var(--prop-add) 22%, transparent);
+}
+.ak-prop-code > .del {
+  background: color-mix(in oklch, var(--prop-del) 22%, transparent);
+}

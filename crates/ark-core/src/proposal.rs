@@ -97,6 +97,26 @@ pub struct FnChange {
     /// Parameter list changed: callers may need editing too.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub signature_changed: bool,
+    /// The function's code before and after (cut at a fixed size), for the side panel.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_before: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code_after: Option<String>,
+}
+
+/// Longest function body kept for before/after viewing.
+const MAX_CODE: usize = 6000;
+
+fn snippet(src: &str, f: &FnFact) -> Option<String> {
+    let b = body(src, f);
+    if b.is_empty() {
+        return None;
+    }
+    let mut end = b.len().min(MAX_CODE);
+    while !b.is_char_boundary(end) {
+        end -= 1;
+    }
+    Some(b[..end].to_owned())
 }
 
 /// An expectation checked before and after a proposal.
@@ -372,6 +392,8 @@ pub fn check(
                     cyclomatic_before: None,
                     cyclomatic_after: Some(nf.complexity.cyclomatic),
                     signature_changed: false,
+                    code_before: None,
+                    code_after: snippet(new.as_deref().unwrap_or(""), nf),
                 }),
                 Some(of) => {
                     let same_body =
@@ -397,6 +419,8 @@ pub fn check(
                         cyclomatic_before: Some(of.complexity.cyclomatic),
                         cyclomatic_after: Some(nf.complexity.cyclomatic),
                         signature_changed,
+                        code_before: snippet(old.unwrap_or(""), of),
+                        code_after: snippet(new.as_deref().unwrap_or(""), nf),
                     });
                 }
             }
@@ -421,6 +445,8 @@ pub fn check(
                 cyclomatic_before: Some(of.complexity.cyclomatic),
                 cyclomatic_after: None,
                 signature_changed: false,
+                code_before: snippet(old.unwrap_or(""), of),
+                code_after: None,
             });
         }
 
@@ -689,6 +715,13 @@ mod tests {
             .collect();
         assert_eq!(st.get("fresh"), Some(&ChangeStatus::Added));
         assert_eq!(st.get("gone"), Some(&ChangeStatus::Removed));
+        let gone = p.functions.iter().find(|f| f.name == "gone").unwrap();
+        assert!(
+            gone.code_before
+                .as_deref()
+                .is_some_and(|c| c.contains("return 2"))
+        );
+        assert!(gone.code_after.is_none());
         assert_eq!(st.get("edit"), Some(&ChangeStatus::Changed));
         assert!(!st.contains_key("keep"));
         assert!(

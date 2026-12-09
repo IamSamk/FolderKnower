@@ -22,6 +22,8 @@ export interface FnChange {
   cyclomaticBefore?: number;
   cyclomaticAfter?: number;
   signatureChanged?: boolean;
+  codeBefore?: string;
+  codeAfter?: string;
 }
 
 export interface AtRisk {
