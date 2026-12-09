@@ -4,6 +4,9 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Refine a proposal: the Refine button in the Proposals drawer opens the Ctrl K box on the change's function. Say what should be different; your agent's answer replaces the old proposal.
+- Where would this go? In Edit mode on the Code map, press Ctrl K with nothing selected and describe a feature. FolderKnower lists the files it most likely belongs in, with the nearest function and the words that matched; pick one to ask for the change right there. Also `fknow where` and the MCP tool `where_would_this_go`.
+
 - Integrity gains an Expectations rule (weight 15) when your project has `.fknow/expectations.json`: the share of your sentences that hold. Without expectations the score is unchanged.
 - Proposals: click a function in a proposal to see its code before and after, with added lines in green and removed lines in red.
 - Git history in Diagrams: the History button opens a timeline of commits. Pick one to see the app as it was at that commit, in every tab (and download its diagrams); a banner says what changed since (files and functions added, removed, changed) and the integrity score then and now. "Back to now" returns. Read from Git on your computer only; your files are never touched. Each version is analysed once and cached.
