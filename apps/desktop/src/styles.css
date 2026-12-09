@@ -5982,3 +5982,116 @@ button.ak-sys-row:hover {
 .ak-mark-expect-fail {
   background: color-mix(in oklch, var(--prop-del) 25%, var(--surface));
 }
+
+/* M13 phase 6: Git history in Diagrams */
+.ak-history {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  pointer-events: none;
+}
+.ak-history > * {
+  pointer-events: auto;
+}
+.ak-history-strip {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  border: var(--b) solid var(--line);
+  box-shadow: 4px 4px 0 var(--shade);
+}
+.ak-history-label {
+  font-size: 12.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 6px;
+}
+.ak-history-dots {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 4px 2px;
+  mask-image: linear-gradient(to right, transparent, black 24px);
+}
+.ak-history-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-2, var(--paper));
+  transition: transform 120ms;
+}
+.ak-history-dot:hover,
+.ak-history-dot:focus-visible {
+  transform: scale(1.35);
+}
+.ak-history-dot.on {
+  background: var(--mark);
+  transform: scale(1.35);
+}
+.ak-history-dot.busy {
+  animation: ak-history-pulse 0.8s ease-in-out infinite alternate;
+}
+@keyframes ak-history-pulse {
+  to {
+    background: var(--mark);
+  }
+}
+.ak-history-now {
+  flex: none;
+  margin-left: 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  padding: 1px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+}
+.ak-history-now.on {
+  background: var(--mark);
+  color: oklch(24.6% 0.047 286);
+}
+.ak-version > span,
+.ak-version-inline > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ak-version > .ak-chip,
+.ak-version-inline > .ak-chip {
+  flex: none;
+}
+.ak-version-inline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  white-space: nowrap;
+  margin-bottom: 6px;
+}
+.ak-version {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 6px 14px;
+  font-size: 13px;
+  white-space: nowrap;
+  border-radius: var(--r-lg);
+  background: color-mix(in oklch, var(--mark) 35%, var(--surface));
+  border: var(--b) solid var(--line);
+  box-shadow: 4px 4px 0 var(--shade);
+}
