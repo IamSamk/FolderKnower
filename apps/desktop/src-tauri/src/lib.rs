@@ -113,6 +113,19 @@ fn export_json(path: String, graph: SystemArchitectureGraph) -> Result<(), Strin
     std::fs::write(path, json).map_err(|e| e.to_string())
 }
 
+/// Write a downloaded diagram (PNG or SVG bytes) to a path the user picked in the save dialog.
+#[tauri::command]
+fn save_bytes(path: String, data: Vec<u8>) -> Result<(), String> {
+    let ext = std::path::Path::new(&path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    if !matches!(ext.as_deref(), Some("png" | "svg")) {
+        return Err("only .png and .svg files can be saved".into());
+    }
+    std::fs::write(path, data).map_err(|e| e.to_string())
+}
+
 /// Open a documentation link in the default browser. Only plain https links are accepted.
 #[tauri::command]
 fn open_url(url: String) -> Result<(), String> {
@@ -225,6 +238,7 @@ pub fn run() {
             read_source,
             ontology_catalog,
             export_json,
+            save_bytes,
             open_url,
             export_markdown,
             check_update,
