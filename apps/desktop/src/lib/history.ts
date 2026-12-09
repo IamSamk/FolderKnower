@@ -67,3 +67,32 @@ export function diffSummary(d: GraphDiff): string {
     "no code changes"
   );
 }
+
+/** A commit's integrity score (mirrors `ark_core::history::Score`). */
+export interface Score {
+  sha: string;
+  score: number;
+  grade: string;
+}
+
+/** Scores already known for these commits; instant. */
+export async function gitScores(root: string | null, commits: Commit[]): Promise<Score[]> {
+  if (!canTravel(root) || commits.length === 0) return [];
+  return invoke<Score[]>("git_scores", { root, commits });
+}
+
+/** Score one commit, analysing its version if needed (slow the first time). */
+export async function scoreAt(root: string, sha: string): Promise<Score> {
+  return invoke<Score>("score_at", { root, sha });
+}
+
+/** Bar height in px for a score on the timeline; unknown scores stay a dot. */
+export function scoreHeight(score: number | undefined, max = 28): number {
+  if (score === undefined) return 6;
+  return Math.round(6 + (Math.max(0, Math.min(100, score)) / 100) * (max - 6));
+}
+
+/** Commits still to score, newest first, so the recent past fills in first. */
+export function toScore(commits: Commit[], known: Map<string, Score>): Commit[] {
+  return commits.filter((c) => !known.has(c.sha)).reverse();
+}
