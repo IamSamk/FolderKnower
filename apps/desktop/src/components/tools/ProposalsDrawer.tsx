@@ -3,7 +3,7 @@
 // score change. Accept writes the files; reject deletes the proposal. Nothing is written
 // before you press Accept.
 
-import { Check, Copy, Eye, GitPullRequestArrow, RefreshCw, X } from "lucide-react";
+import { Check, Copy, Eye, GitPullRequestArrow, PencilLine, RefreshCw, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import { lineDiff } from "../../lib/lineDiff";
@@ -15,6 +15,7 @@ import {
   listRequests,
   type Proposal,
   type RequestOut,
+  refineAnchor,
   rejectProposal,
 } from "../../lib/proposals";
 import { useStore } from "../../store";
@@ -26,6 +27,16 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
   const reveal = useStore((s) => s.reveal);
   const preview = useStore((s) => s.previewProposal);
   const setPreview = useStore((s) => s.setPreviewProposal);
+  const ix = useStore((s) => s.ix);
+  const setAskOn = useStore((s) => s.setAskOn);
+  const toggle = useStore((s) => s.toggleProposals);
+  const anchor = ix ? refineAnchor(p, (id) => ix.fns.has(id) || ix.files.has(id)) : null;
+  const refine = () => {
+    if (!anchor) return;
+    toggle();
+    reveal(anchor);
+    setAskOn(anchor, { id: p.id, title: p.title });
+  };
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [codeOf, setCodeOf] = useState<string | null>(null);
@@ -169,6 +180,15 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
         </button>
         <button
           type="button"
+          className="ak-btn ghost"
+          disabled={busy || !anchor}
+          title="Ask your agent to change this proposal; its answer replaces it"
+          onClick={refine}
+        >
+          <PencilLine size={14} /> Refine
+        </button>
+        <button
+          type="button"
           className={`ak-iconbtn ml-auto ${showing ? "on" : ""}`}
           aria-pressed={showing}
           title="Mark the changed boxes on the Code map"
@@ -203,7 +223,11 @@ function Waiting({ r, onDone }: { r: RequestOut; onDone: () => void }) {
       </button>
       <p>{r.request.prompt}</p>
       <div className="flex items-center gap-2">
-        <span className="ak-muted text-[11px]">Waiting for your agent</span>
+        <span className="ak-muted text-[11px]">
+          {r.request.refines
+            ? `Refines "${r.request.refines.title}" · waiting for your agent`
+            : "Waiting for your agent"}
+        </span>
         <button
           type="button"
           className="ak-iconbtn ml-auto"
