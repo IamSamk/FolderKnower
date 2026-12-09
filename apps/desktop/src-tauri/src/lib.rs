@@ -4,6 +4,7 @@
 mod ai;
 mod footprint;
 mod preview;
+mod proposals;
 mod run;
 mod slm;
 mod telemetry;
@@ -272,6 +273,9 @@ pub fn run() {
             preview::preview_capture,
             preview::inspect_open,
             footprint::footprint_measure,
+            proposals::proposals_list,
+            proposals::proposal_accept,
+            proposals::proposal_reject,
         ])
         .build(tauri::generate_context!())
         .expect("error while building FolderKnower");
