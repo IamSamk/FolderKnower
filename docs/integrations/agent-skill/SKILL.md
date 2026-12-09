@@ -28,6 +28,14 @@ answer cites `path:line`. It never runs code and never writes source files.
     the function until the score holds.
 - Tell the user the proposal id and title. Do not also write the files unless they ask.
 
+## Requests from the Code map
+
+The user can turn on Edit in FolderKnower's Code map, select a box and press Ctrl+K to
+ask for a change there. Those asks wait in `list_requests`, each with the box's code,
+callers, callees and integrity problems. When the user says "answer my request" (or
+similar), read it, then call `propose_change` with `request` set to its id. Never edit
+the files directly for a request.
+
 ## Checking quality
 
 - `integrity` before and after a refactor. Quote the grade and the dimension that moved.
