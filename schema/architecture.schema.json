@@ -743,6 +743,13 @@
             "null"
           ]
         },
+        "source": {
+          "description": "Where it was declared when not plain SQL: `django` signal or `sqlalchemy` event.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "sql": {
           "description": "The first lines of the definition.",
           "type": "string"

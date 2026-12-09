@@ -201,6 +201,11 @@ export function RoutineNode({ data, selected }: NodeProps) {
   const sub =
     e.kind === "trigger"
       ? [
+          o?.source
+            ? o.source === "sqlalchemy"
+              ? "sqlalchemy event"
+              : `${o.source} signal`
+            : null,
           o?.timing,
           (o?.events ?? []).join(" / "),
           o?.level === "STATEMENT" ? "per statement" : "per row",

@@ -55,6 +55,10 @@ summary: string,
  */
 sql: string, 
 /**
+ * Where it was declared when not plain SQL: `django` signal or `sqlalchemy` event.
+ */
+source?: string, 
+/**
  * The body can stop the statement (`RAISE EXCEPTION`, `SIGNAL`, `ABORT`).
  */
 canReject?: boolean, };

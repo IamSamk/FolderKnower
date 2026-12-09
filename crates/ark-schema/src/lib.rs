@@ -624,6 +624,10 @@ pub struct DbObject {
     pub summary: String,
     /// The first lines of the definition.
     pub sql: String,
+    /// Where it was declared when not plain SQL: `django` signal or `sqlalchemy` event.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub source: Option<String>,
     /// The body can stop the statement (`RAISE EXCEPTION`, `SIGNAL`, `ABORT`).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     #[ts(as = "Option<bool>", optional)]

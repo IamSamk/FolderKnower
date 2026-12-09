@@ -135,7 +135,7 @@ export function buildErModel(ix: Indexed, opt: ErOptions): ErModel {
       id: o.id,
       name: o.name,
       kind: o.kind,
-      framework: "sql",
+      framework: o.source ?? "sql",
       fileId: o.fileId,
       line: o.line,
       fields:

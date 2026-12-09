@@ -4,6 +4,8 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Diagrams: a Download button saves the System, Flow or Memory diagram as a PNG image or SVG vector, at its full size.
+- Data tab: Django signals (`@receiver`, `.connect`) and SQLAlchemy events (`listens_for`, `listen`) show up as triggers on their model, with timing, events, what the handler reads and writes, and whether it can reject the change.
 - UI map shows the real thing: when a frontend that runs in a browser is found (Vite, Next.js, Remix, SvelteKit, Nuxt, Astro, Angular, CRA, Gradio, Streamlit, plain HTML), a Live bar offers to start it (you confirm the exact command) or capture a page already running. Each button, field and link is cropped tightly from the rendered page and replaces its sketch, linked to its source line (React 19 dev stacks and source maps, React 18, Vue and Svelte dev info, else the label).
 - Ctrl-click a part in the UI map to open its page in an inspect window: hover shows tag, size in px and `file:line`; click jumps to its handler in Code map. The page gets no app permissions.
 - Code map peeks show the captured crop when there is one.

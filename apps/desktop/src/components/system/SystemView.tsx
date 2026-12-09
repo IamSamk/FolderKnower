@@ -41,6 +41,7 @@ import {
   svcLabel,
 } from "../../lib/system";
 import { useStore } from "../../store";
+import { DownloadDiagram } from "./DownloadDiagram";
 import { FlowPane } from "./FlowPane";
 import { MemoryMap } from "./MemoryMap";
 
@@ -589,7 +590,6 @@ export function SystemView() {
   }, [playing, step, run]);
 
   // any manual or automatic step back into the story ends the closing wide shot
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on step and run change only
   useEffect(() => setEnded(false), [step, runId]);
 
   useEffect(() => {
@@ -658,7 +658,6 @@ export function SystemView() {
   }, [vp]);
 
   // The story takes the camera back whenever the step, run, detail level or feature changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these changes only
   useEffect(() => setCam(null), [step, runId, depth, featureId, playing]);
 
   if (!ix || !m)
@@ -782,6 +781,14 @@ export function SystemView() {
         >
           {depth === "simple" ? plainHeadline(ix, m.boxes.length) : ix.g.summary.headline}
         </span>
+        <DownloadDiagram
+          name={`${ix.g.repoName} ${map === "services" ? "system" : map}${feature ? ` ${feature.name}` : ""} ${depth}`}
+          target={() =>
+            document.querySelector<HTMLElement>(
+              map === "services" ? ".ak-sys-canvas" : map === "flow" ? ".ak-wf" : ".ak-memmap",
+            )
+          }
+        />
         {map === "services" && runs.length > 1 && (
           <select
             className="ak-input"

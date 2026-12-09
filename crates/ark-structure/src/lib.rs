@@ -8,6 +8,7 @@
 pub mod dbobjects;
 mod louvain;
 pub mod models;
+pub mod ormhooks;
 mod sqltext;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -327,7 +328,11 @@ pub fn build(input: &StructureInput) -> Structure {
     }
     raw.extend(raw_sql);
     let data_models = models::finalize(raw);
-    let db_objects = dbobjects::extract(&sql, &data_models);
+    let mut db_objects = dbobjects::extract(&sql, &data_models);
+    for (path, src) in input.schema_sources {
+        db_objects.extend(ormhooks::extract(path, src, &data_models));
+    }
+    db_objects.sort_by(|a, b| a.id.cmp(&b.id));
     let db_edges = models::db_edges(files, &data_models);
 
     // ---- per-file scores
