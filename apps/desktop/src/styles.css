@@ -5735,6 +5735,7 @@ button.ak-sys-row:hover {
 .ak-tools-top {
   display: flex;
   align-items: center;
+  gap: 10px;
   padding: 12px 14px 8px;
 }
 .ak-tools-body {
@@ -5746,4 +5747,134 @@ button.ak-sys-row:hover {
   gap: 10px;
   font-size: 13px;
   line-height: 1.5;
+}
+
+/* ---- Integrity grade, rims and the proposals overlay (M13) ---- */
+:root {
+  --prop-add: oklch(70% 0.17 150);
+  --prop-del: oklch(63% 0.2 25);
+  --prop-chg: oklch(78% 0.15 75);
+}
+.ak-grade {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  font: 800 12px / 1 var(--font);
+  background: var(--g);
+  color: oklch(24.6% 0.047 286);
+  border: 1.5px solid color-mix(in oklch, var(--line) 40%, transparent);
+}
+.ak-grade-lg {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  font-size: 22px;
+}
+.ak-integ-bar {
+  display: grid;
+  grid-template-columns: 92px 1fr 28px 28px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 5px 6px;
+  border-radius: 8px;
+  text-align: left;
+  font-size: 12.5px;
+}
+.ak-integ-bar:hover,
+.ak-integ-bar.on {
+  background: color-mix(in oklch, var(--accent) 14%, var(--surface));
+}
+.ak-integ-track {
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in oklch, var(--line) 14%, var(--surface));
+  overflow: hidden;
+}
+.ak-integ-fill {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--accent);
+}
+.ak-node.ak-integ,
+.ak-node.ak-prop-added,
+.ak-node.ak-prop-removed,
+.ak-node.ak-prop-changed {
+  padding-top: 24px;
+}
+.ak-node.ak-integ {
+  box-shadow:
+    inset 0 0 0 2px color-mix(in oklch, var(--danger) 35%, transparent),
+    var(--sh);
+}
+.ak-mark-integ {
+  background: color-mix(in oklch, var(--danger) 12%, var(--surface));
+  color: color-mix(in oklch, var(--danger) 80%, var(--ink));
+}
+.ak-node.ak-prop-added {
+  background: color-mix(in oklch, var(--prop-add) 16%, var(--surface));
+  outline: 3px solid var(--prop-add);
+  outline-offset: 2px;
+}
+.ak-node.ak-prop-removed {
+  outline: 3px dashed var(--prop-del);
+  outline-offset: 2px;
+  opacity: 0.75;
+}
+.ak-node.ak-prop-changed {
+  outline: 3px solid var(--prop-chg);
+  outline-offset: 2px;
+}
+.ak-mark-prop-added {
+  background: color-mix(in oklch, var(--prop-add) 22%, var(--surface));
+  color: var(--ink);
+}
+.ak-mark-prop-removed {
+  background: color-mix(in oklch, var(--prop-del) 18%, var(--surface));
+  color: var(--prop-del);
+}
+.ak-mark-prop-changed {
+  background: color-mix(in oklch, var(--prop-chg) 30%, var(--surface));
+  color: var(--ink);
+}
+.ak-proposal.on {
+  border-color: var(--accent);
+}
+.ak-prop-fns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 6px;
+}
+.ak-prop-fn {
+  font: 600 11.5px / 1.2 var(--mono, monospace);
+  padding: 3px 6px;
+  border-radius: 6px;
+  border: 1.5px solid;
+}
+.ak-prop-fn.added {
+  border-color: var(--prop-add);
+  background: color-mix(in oklch, var(--prop-add) 16%, var(--surface));
+}
+.ak-prop-fn.removed {
+  border-color: var(--prop-del);
+  border-style: dashed;
+  color: var(--prop-del);
+}
+.ak-prop-fn.changed {
+  border-color: var(--prop-chg);
+  background: color-mix(in oklch, var(--prop-chg) 18%, var(--surface));
+}
+.ak-prop-warn {
+  color: var(--danger);
+  font-size: 12px;
+}
+.ak-delta-down {
+  color: var(--danger);
+}
+.ak-delta-up {
+  color: oklch(52% 0.15 150);
 }
