@@ -31,6 +31,10 @@ pub struct ProposalInput {
     /// The Code map node the change was asked for on (Ctrl+K anchor), if any.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub anchor: Option<String>,
+    /// The change request this answers (`.fknow/requests/<id>.json`); saving the
+    /// proposal closes it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<String>,
     pub edits: Vec<FileEdit>,
 }
 
@@ -527,35 +531,46 @@ pub fn reject(root: &Path, id: &str) -> bool {
         && std::fs::remove_file(root.join(PROPOSALS_DIR).join(format!("{id}.json"))).is_ok()
 }
 
-/// Save under `<root>/.fknow/proposals/<id>.json`; returns the path written.
-pub fn save(root: &Path, p: &Proposal) -> std::io::Result<PathBuf> {
-    let dir = root.join(PROPOSALS_DIR);
+/// Create `<root>/<sub>` (under `.fknow`), keeping `.fknow` out of git.
+pub(crate) fn fknow_dir(root: &Path, sub: &str) -> std::io::Result<PathBuf> {
+    let dir = root.join(sub);
     std::fs::create_dir_all(&dir)?;
     let ignore = root.join(".fknow/.gitignore");
     if !ignore.exists() {
         std::fs::write(&ignore, "*\n")?;
     }
-    let path = dir.join(format!("{}.json", p.id));
+    Ok(dir)
+}
+
+/// Every `*.json` in `dir` that parses as `T`, newest first (modification time, then
+/// file name).
+pub(crate) fn read_dir_newest<T: serde::de::DeserializeOwned>(dir: &Path) -> Vec<T> {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut v: Vec<(std::time::SystemTime, PathBuf, T)> = rd
+        .flatten()
+        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
+        .filter_map(|e| {
+            let t = e.metadata().and_then(|m| m.modified()).ok()?;
+            let p = serde_json::from_str(&std::fs::read_to_string(e.path()).ok()?).ok()?;
+            Some((t, e.path(), p))
+        })
+        .collect();
+    v.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+    v.into_iter().map(|(_, _, p)| p).collect()
+}
+
+/// Save under `<root>/.fknow/proposals/<id>.json`; returns the path written.
+pub fn save(root: &Path, p: &Proposal) -> std::io::Result<PathBuf> {
+    let path = fknow_dir(root, PROPOSALS_DIR)?.join(format!("{}.json", p.id));
     std::fs::write(&path, serde_json::to_string_pretty(p).unwrap_or_default())?;
     Ok(path)
 }
 
 /// Saved proposals, newest first (by file modification time, then id).
 pub fn list(root: &Path) -> Vec<Proposal> {
-    let Ok(rd) = std::fs::read_dir(root.join(PROPOSALS_DIR)) else {
-        return Vec::new();
-    };
-    let mut v: Vec<(std::time::SystemTime, Proposal)> = rd
-        .flatten()
-        .filter(|e| e.path().extension().is_some_and(|x| x == "json"))
-        .filter_map(|e| {
-            let t = e.metadata().and_then(|m| m.modified()).ok()?;
-            let p = serde_json::from_str(&std::fs::read_to_string(e.path()).ok()?).ok()?;
-            Some((t, p))
-        })
-        .collect();
-    v.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.id.cmp(&b.1.id)));
-    v.into_iter().map(|(_, p)| p).collect()
+    read_dir_newest(&root.join(PROPOSALS_DIR))
 }
 
 /// One saved proposal by id. Ids are hex, so a bad id cannot name another path.
@@ -620,6 +635,7 @@ mod tests {
             title: "t".into(),
             intent: String::new(),
             anchor: None,
+            request: None,
             edits: vec![FileEdit {
                 path: "m.py".into(),
                 content: Some(
@@ -671,6 +687,7 @@ mod tests {
                 title: "t2".into(),
                 intent: String::new(),
                 anchor: None,
+                request: None,
                 edits: vec![FileEdit {
                     path: "m.py".into(),
                     content: None,

@@ -4,6 +4,8 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Visual IDE mode: turn on **Edit** in Code map, select a box and press Ctrl K to say what should change there. The ask is saved with the box's code, callers, callees and problems, so your own agent (through `fknow mcp`, tool `list_requests`) or any AI (Copy brief) writes the change from facts. The answer comes back as a proposal; waiting asks show in the Proposals drawer.
+- Previewing a proposal draws its new functions as green boxes in the Code map file view; clicking a new function opens its file.
 - Integrity grade in the top bar: click it for the five rules as bars, the worst functions and files per rule, and where to start. Clicking a row opens that box in Code map, and the worst boxes carry a red rim with a word saying why (complex, long, tangled, broken).
 - Proposals inbox: changes your AI agent proposed through `fknow mcp` appear in the top bar. Each shows functions added, removed and changed, callers it may break and the score change. Accept writes the files (refused if any file changed since) and re-reads the folder; Reject deletes it; the eye button marks its boxes on the Code map.
 - The Problems drawer shows again (its styles had been removed).

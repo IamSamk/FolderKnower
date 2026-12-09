@@ -1,0 +1,161 @@
+// Visual IDE mode: Ctrl+K on a Code map box asks for a change there. The request is
+// saved with grounded context (the box's code, callers, callees, problems) under
+// `.fknow/requests/`, where the user's own agent picks it up through `fknow mcp` and
+// answers with a proposal, which then shows as boxes (green added, red removed).
+
+import { Check, Copy, PencilLine } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useEffect, useState } from "react";
+import { createRequest, type RequestOut } from "../../lib/proposals";
+import { useStore } from "../../store";
+
+export function AskComposer() {
+  const askOn = useStore((s) => s.askOn);
+  const setAskOn = useStore((s) => s.setAskOn);
+  const ix = useStore((s) => s.ix);
+  const root = useStore((s) => s.root);
+  const [prompt, setPrompt] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<RequestOut | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  // A new anchor starts a fresh request.
+  useEffect(() => {
+    if (askOn === null) return;
+    setPrompt("");
+    setErr(null);
+    setDone(null);
+    setCopied(false);
+  }, [askOn]);
+
+  const fn = askOn ? ix?.fns.get(askOn) : undefined;
+  const file = askOn ? ix?.files.get(askOn) : undefined;
+  const name = fn?.fn.name ?? file?.file.path ?? askOn ?? "";
+  const proof = fn ? `${fn.file.path}:${fn.fn.lineRange[0]}` : (file?.file.path ?? "");
+  const facts = fn
+    ? [
+        `${fn.fn.calledBy.length} caller${fn.fn.calledBy.length === 1 ? "" : "s"}`,
+        `calls ${fn.fn.calls.length}`,
+        `cyclomatic ${fn.fn.complexity.cyclomatic}`,
+      ]
+    : file
+      ? [`${file.file.functions.length} functions`]
+      : [];
+
+  const close = () => setAskOn(null);
+
+  const send = async () => {
+    if (!askOn || !root || !ix || !prompt.trim() || busy) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      setDone(await createRequest(root, ix.g, askOn, prompt));
+    } catch (e) {
+      setErr(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const copy = async () => {
+    if (!done) return;
+    await navigator.clipboard.writeText(done.brief);
+    setCopied(true);
+  };
+
+  return (
+    <AnimatePresence>
+      {askOn && (
+        <motion.div
+          className="ak-palette-wrap"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={close}
+        >
+          <motion.div
+            className="ak-palette ak-ask"
+            role="dialog"
+            aria-label={`Ask for a change on ${name}`}
+            initial={{ y: -16, scale: 0.98, opacity: 0 }}
+            animate={{ y: 0, scale: 1, opacity: 1 }}
+            exit={{ y: -10, opacity: 0 }}
+            transition={{ type: "spring", stiffness: 380, damping: 32 }}
+            onClick={(e) => e.stopPropagation()}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") close();
+            }}
+          >
+            <div className="ak-ask-head">
+              <PencilLine size={15} strokeWidth={2.4} />
+              <span className="ak-mono">{name}</span>
+              <span className="ak-muted truncate text-[11px]">{proof}</span>
+            </div>
+            <div className="ak-ask-facts">
+              {facts.map((f) => (
+                <span key={f} className="ak-ask-fact">
+                  {f}
+                </span>
+              ))}
+            </div>
+            {done ? (
+              <div className="ak-ask-done">
+                <p>
+                  Saved. Ask your agent to answer it: it reads the request with{" "}
+                  <code>list_requests</code> in <code>fknow mcp</code>, and the change comes back
+                  here as boxes to accept or reject.
+                </p>
+                <div className="ak-ask-row">
+                  <button type="button" className="ak-btn" onClick={copy}>
+                    {copied ? (
+                      <Check size={14} strokeWidth={2.4} />
+                    ) : (
+                      <Copy size={14} strokeWidth={2.4} />
+                    )}
+                    {copied ? "Copied" : "Copy brief for any AI"}
+                  </button>
+                  <button type="button" className="ak-btn ghost" onClick={close}>
+                    Done
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <textarea
+                  // biome-ignore lint/a11y/noAutofocus: opened by Ctrl+K to type into
+                  autoFocus
+                  className="ak-palette-input ak-ask-input"
+                  rows={3}
+                  placeholder="What should change here? e.g. add rate limiting, split this up, handle the empty case"
+                  value={prompt}
+                  onChange={(e) => setPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void send();
+                    }
+                  }}
+                />
+                <div className="ak-ask-row">
+                  {err && <span className="ak-ask-err">{err}</span>}
+                  <span className="ak-muted ml-auto text-[11px]">
+                    Enter to send · Shift+Enter new line · Esc close
+                  </span>
+                  <button
+                    type="button"
+                    className="ak-btn"
+                    disabled={!prompt.trim() || busy}
+                    onClick={() => void send()}
+                  >
+                    {busy ? "Saving…" : "Ask"}
+                  </button>
+                </div>
+              </>
+            )}
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

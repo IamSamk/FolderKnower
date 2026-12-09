@@ -67,3 +67,49 @@ export async function acceptProposal(root: string, id: string): Promise<string[]
 export async function rejectProposal(root: string, id: string): Promise<boolean> {
   return invoke<boolean>("proposal_reject", { root, id });
 }
+
+// Change requests: Ctrl+K on a Code map box. Mirrors `ark_core::request`.
+
+export interface Neighbor {
+  id: string;
+  name: string;
+  proof: string;
+}
+
+export interface ChangeRequest {
+  id: string;
+  anchor: string;
+  prompt: string;
+  context: {
+    name: string;
+    proof: string;
+    code: string;
+    callers: Neighbor[];
+    callees: Neighbor[];
+    problems: string[];
+  };
+}
+
+/** A request and the brief an agent reads (the ask plus grounded context). */
+export interface RequestOut {
+  request: ChangeRequest;
+  brief: string;
+}
+
+export async function createRequest(
+  root: string,
+  graph: unknown,
+  anchor: string,
+  prompt: string,
+): Promise<RequestOut> {
+  return invoke<RequestOut>("request_create", { root, graph, anchor, prompt });
+}
+
+export async function listRequests(root: string | null): Promise<RequestOut[]> {
+  if (!canPropose(root)) return [];
+  return invoke<RequestOut[]>("requests_list", { root });
+}
+
+export async function closeRequest(root: string, id: string): Promise<boolean> {
+  return invoke<boolean>("request_close", { root, id });
+}

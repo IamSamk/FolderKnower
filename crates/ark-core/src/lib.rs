@@ -19,6 +19,7 @@ pub mod integrity;
 mod memory;
 mod packages;
 pub mod proposal;
+pub mod request;
 mod rules;
 mod story;
 

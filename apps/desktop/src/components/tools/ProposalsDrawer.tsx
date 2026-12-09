@@ -3,14 +3,17 @@
 // score change. Accept writes the files; reject deletes the proposal. Nothing is written
 // before you press Accept.
 
-import { Check, Eye, GitPullRequestArrow, RefreshCw, X } from "lucide-react";
+import { Check, Copy, Eye, GitPullRequestArrow, RefreshCw, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
 import {
   acceptProposal,
   canPropose,
+  closeRequest,
   listProposals,
+  listRequests,
   type Proposal,
+  type RequestOut,
   rejectProposal,
 } from "../../lib/proposals";
 import { useStore } from "../../store";
@@ -68,7 +71,18 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
             key={f.id}
             type="button"
             className={`ak-prop-fn ${f.status}`}
-            onClick={() => f.status !== "added" && reveal(f.id)}
+            onClick={() => {
+              // A new function is not in the map yet: open its file with the proposal shown.
+              setPreview(p);
+              if (f.status !== "added") return reveal(f.id);
+              const fileId = `file:${f.proof.replace(/:\d+$/, "")}`;
+              reveal(fileId);
+              useStore.setState((s) =>
+                s.stack.at(-1)?.level === "cluster"
+                  ? { stack: [...s.stack, { level: "file", fileId }] }
+                  : {},
+              );
+            }}
             title={`${f.proof}${f.signatureChanged ? " (parameters changed)" : ""}`}
           >
             {SIGN[f.status]} {f.name}
@@ -137,6 +151,66 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
 }
 
 /** Proposals in the open folder, re-read when the drawer opens or the window regains focus. */
+/** One open change request: the ask, waiting for an agent to answer it. */
+function Waiting({ r, onDone }: { r: RequestOut; onDone: () => void }) {
+  const root = useStore((s) => s.root);
+  const reveal = useStore((s) => s.reveal);
+  const toggle = useStore((s) => s.toggleProposals);
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="ak-tool-card ak-waiting">
+      <button
+        type="button"
+        className="ak-prop-anchor"
+        onClick={() => {
+          toggle();
+          reveal(r.request.anchor);
+        }}
+      >
+        <span className="ak-mono">{r.request.context.name}</span>
+        <span className="ak-muted text-[11px]">{r.request.context.proof}</span>
+      </button>
+      <p>{r.request.prompt}</p>
+      <div className="flex items-center gap-2">
+        <span className="ak-muted text-[11px]">Waiting for your agent</span>
+        <button
+          type="button"
+          className="ak-iconbtn ml-auto"
+          aria-label="Copy brief"
+          title="Copy the brief for any AI"
+          onClick={() => navigator.clipboard.writeText(r.brief).then(() => setCopied(true), onDone)}
+        >
+          {copied ? <Check size={14} /> : <Copy size={14} />}
+        </button>
+        <button
+          type="button"
+          className="ak-iconbtn"
+          aria-label="Cancel request"
+          title="Cancel this request"
+          onClick={() => root && closeRequest(root, r.request.id).finally(onDone)}
+        >
+          <X size={14} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export function useRequests() {
+  const root = useStore((s) => s.root);
+  const askOn = useStore((s) => s.askOn);
+  const [list, setList] = useState<RequestOut[]>([]);
+  const refresh = useCallback(() => {
+    listRequests(root).then(setList, () => setList([]));
+  }, [root]);
+  useEffect(() => {
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh, askOn]);
+  return { list, refresh };
+}
+
 export function useProposals() {
   const root = useStore((s) => s.root);
   const [list, setList] = useState<Proposal[]>([]);
@@ -156,10 +230,14 @@ export function ProposalsDrawer() {
   const toggle = useStore((s) => s.toggleProposals);
   const root = useStore((s) => s.root);
   const { list, refresh } = useProposals();
+  const { list: asks, refresh: refreshAsks } = useRequests();
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
-    if (open) refresh();
-  }, [open, refresh]);
+    if (open) {
+      refresh();
+      refreshAsks();
+    }
+  }, [open, refresh, refreshAsks]);
   return (
     <AnimatePresence>
       {open && (
@@ -182,7 +260,10 @@ export function ProposalsDrawer() {
             <button
               type="button"
               className="ak-iconbtn ml-auto"
-              onClick={refresh}
+              onClick={() => {
+                refresh();
+                refreshAsks();
+              }}
               aria-label="Refresh"
             >
               <RefreshCw size={15} />
@@ -199,12 +280,16 @@ export function ProposalsDrawer() {
                 <p className="ak-muted">Examples cannot receive proposals.</p>
               </div>
             )}
-            {canPropose(root) && list.length === 0 && (
+            {asks.map((r) => (
+              <Waiting key={r.request.id} r={r} onDone={refreshAsks} />
+            ))}
+            {canPropose(root) && list.length === 0 && asks.length === 0 && (
               <div className="ak-tool-card">
                 <b>No proposals yet</b>
                 <p className="ak-muted">
                   Connect your editor's agent: run <code className="ak-tick">fknow mcp {root}</code>{" "}
-                  as an MCP server, then ask it to propose a change instead of editing files.
+                  as an MCP server, then ask it to propose a change instead of editing files. Or
+                  turn on Edit, select a box and press Ctrl K.
                 </p>
               </div>
             )}
