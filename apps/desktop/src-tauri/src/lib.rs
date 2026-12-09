@@ -281,6 +281,7 @@ pub fn run() {
             proposals::requests_list,
             proposals::request_close,
             proposals::expectations_check,
+            proposals::where_would_this_go,
             history::git_log,
             history::graph_at,
         ])

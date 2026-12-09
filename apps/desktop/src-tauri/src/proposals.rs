@@ -94,3 +94,12 @@ pub fn expectations_check(
     let list = expect::load(&root_of(&root)?)?;
     Ok(expect::check_all(&graph, &list))
 }
+
+/// "Where would this go?": files where a feature most likely belongs, best first.
+#[tauri::command]
+pub fn where_would_this_go(
+    graph: SystemArchitectureGraph,
+    feature: String,
+) -> Vec<ark_core::place::Spot> {
+    ark_core::place::suggest(&graph, &feature, 6)
+}
