@@ -5,7 +5,8 @@
 //! stdout; logs go to stderr only.
 //!
 //! The server never writes a source file, never runs project code and never opens a
-//! socket. The only thing it writes is `.fknow/proposals/<id>.json`.
+//! socket. The only thing it writes is `.fknow/proposals/<id>.json` (and it deletes the
+//! `.fknow/requests/<id>.json` a proposal answers).
 
 use std::{
     collections::BTreeSet,
@@ -14,14 +15,17 @@ use std::{
     process::ExitCode,
 };
 
-use ark_core::{Options, analyze, ark_schema::SystemArchitectureGraph, integrity, proposal};
+use ark_core::{
+    Options, analyze, ark_schema::SystemArchitectureGraph, integrity, proposal, request,
+};
 use serde_json::{Value, json};
 
 const VERSIONS: [&str; 2] = ["2026-07-28", "2025-11-25"];
 const INSTRUCTIONS: &str = "FolderKnower reads this repository's architecture without running it. \
 Call `overview` first, `find` to locate code, `impact` before changing a function, and \
 `propose_change` instead of editing files directly when the user wants to review the change \
-visually. Every answer cites path:line; nothing is guessed.";
+visually. When the user asked for a change from the Code map, `list_requests` holds it; answer \
+with `propose_change` passing `request`. Every answer cites path:line; nothing is guessed.";
 
 struct Server {
     root: PathBuf,
@@ -107,6 +111,7 @@ fn tools() -> Value {
                     "title": str_prop("Short title, e.g. 'Add rate limiting to login'."),
                     "intent": str_prop("Why, in a sentence or two."),
                     "anchor": str_prop("Optional Code map node id the change is centred on."),
+                    "request": str_prop("Optional id of the change request this answers (from list_requests); saving closes it."),
                     "edits": {
                         "type": "array",
                         "minItems": 1,
@@ -153,6 +158,13 @@ fn tools() -> Value {
                 "required": ["id"],
                 "additionalProperties": false,
             },
+            "annotations": ro,
+        },
+        {
+            "name": "list_requests",
+            "title": "List change requests",
+            "description": "Changes the user asked for on a box in FolderKnower's Code map (Ctrl+K), newest first, each with the ask and the box's grounded context: code, callers, callees, integrity problems. Answer one with propose_change, passing its id as request.",
+            "inputSchema": none,
             "annotations": ro,
         },
     ])
@@ -298,11 +310,21 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
             .health
             .map_or_else(|| json!({"issues": []}), |h| json!(h))),
         "propose_change" => {
-            let input: proposal::ProposalInput =
+            let mut input: proposal::ProposalInput =
                 serde_json::from_value(args.clone()).map_err(|e| format!("bad arguments: {e}"))?;
+            let asked = input.request.as_deref().and_then(|id| request::load(&s.root, id));
+            if input.request.is_some() && asked.is_none() {
+                return Err("no open request with that id; see list_requests".into());
+            }
+            if input.anchor.is_none() {
+                input.anchor = asked.as_ref().map(|r| r.anchor.clone());
+            }
             let g = s.graph()?;
             let p = proposal::check(&s.root, &g, input).map_err(|e| e.to_string())?;
             let saved = proposal::save(&s.root, &p).map_err(|e| e.to_string())?;
+            if let Some(r) = &asked {
+                request::close(&s.root, &r.id);
+            }
             let mut out = serde_json::to_value(&p).map_err(|e| e.to_string())?;
             if let Some(o) = out.as_object_mut() {
                 o.remove("result");
@@ -326,6 +348,12 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
             proposal::list(&s.root)
                 .iter()
                 .map(proposal_summary)
+                .collect::<Vec<_>>()
+        )),
+        "list_requests" => Ok(json!(
+            request::list(&s.root)
+                .iter()
+                .map(|r| json!({"id": r.id, "anchor": r.anchor, "prompt": r.prompt, "context": r.context, "brief": request::text(r)}))
                 .collect::<Vec<_>>()
         )),
         "get_proposal" => {
@@ -491,7 +519,7 @@ mod tests {
             &json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
         )
         .unwrap();
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 8);
+        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 9);
         let call = |name: &str, args: Value| {
             handle(&s, &json!({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": name, "arguments": args}}))
                 .unwrap()["result"]
