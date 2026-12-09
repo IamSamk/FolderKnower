@@ -590,7 +590,6 @@ export function SystemView() {
   }, [playing, step, run]);
 
   // any manual or automatic step back into the story ends the closing wide shot
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on step and run change only
   useEffect(() => setEnded(false), [step, runId]);
 
   useEffect(() => {
@@ -659,7 +658,6 @@ export function SystemView() {
   }, [vp]);
 
   // The story takes the camera back whenever the step, run, detail level or feature changes.
-  // biome-ignore lint/correctness/useExhaustiveDependencies: reset on these changes only
   useEffect(() => setCam(null), [step, runId, depth, featureId, playing]);
 
   if (!ix || !m)
