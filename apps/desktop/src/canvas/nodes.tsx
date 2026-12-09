@@ -338,7 +338,25 @@ export function ModelNodeView({ data, selected }: NodeProps) {
   );
 }
 
+/** A function an AI agent proposes to add: not in the code yet. */
+export function ProposedNodeView({ data, selected }: NodeProps) {
+  const d = data as Common & { name: string; proof: string; cyclomatic?: number; title: string };
+  return (
+    <Shell color="var(--prop-add)" data={d} selected={selected} className="ak-prop-added">
+      <div className="ak-marks">
+        <span className="ak-mark ak-mark-prop-added">proposal: added</span>
+      </div>
+      <div className="ak-mono text-[13px] font-bold">{d.name}()</div>
+      <div className="ak-muted ak-mono mt-1 text-[11px]">{d.proof}</div>
+      <div className="ak-muted mt-1 text-[11.5px]" title={d.title}>
+        {d.cyclomatic !== undefined ? `cyclomatic ${d.cyclomatic} · ` : ""}from “{d.title}”
+      </div>
+    </Shell>
+  );
+}
+
 export const nodeTypes = {
+  proposed: ProposedNodeView,
   tier: TierNodeView,
   cluster: ClusterNodeView,
   file: FileNodeView,
