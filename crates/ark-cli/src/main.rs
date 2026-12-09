@@ -99,6 +99,21 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Git history: list commits, or with --at show what changed from that commit to now
+    /// (files and functions added, removed and changed; integrity before and after).
+    History {
+        /// Repository root (a Git checkout).
+        path: PathBuf,
+        /// Commit id to compare with the working tree.
+        #[arg(long)]
+        at: Option<String>,
+        /// Commits to list.
+        #[arg(long, default_value_t = 30)]
+        limit: usize,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     /// MCP server over stdio for IDEs and AI agents: read the architecture, rate it, and
     /// propose changes that FolderKnower shows as green/red boxes. Never writes source files.
     Mcp {
@@ -201,6 +216,12 @@ fn main() -> ExitCode {
                 ExitCode::FAILURE
             }
         }
+        Cmd::History {
+            path,
+            at,
+            limit,
+            json,
+        } => history_cmd(&path, at.as_deref(), limit, json),
         Cmd::Preview {
             path,
             url,
@@ -458,6 +479,70 @@ fn preview_cmd(
 }
 
 /// A repository root is analyzed; any other path is read as an architecture.json.
+fn history_cmd(path: &std::path::Path, at: Option<&str>, limit: usize, json: bool) -> ExitCode {
+    use ark_core::history;
+    let Some(sha) = at else {
+        return match history::log(path, limit) {
+            Ok(list) if json => {
+                println!("{}", serde_json::to_string_pretty(&list).expect("json"));
+                ExitCode::SUCCESS
+            }
+            Ok(list) => {
+                for c in list {
+                    println!(
+                        "{}  {}  {}",
+                        &c.sha[..10],
+                        &c.date[..10.min(c.date.len())],
+                        c.subject
+                    );
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => {
+                eprintln!("error: {e}");
+                ExitCode::FAILURE
+            }
+        };
+    };
+    let then = match history::graph_at(path, sha) {
+        Ok(g) => g,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let now = match load_graph(path) {
+        Ok(g) => g,
+        Err(code) => return code,
+    };
+    let d = history::diff(&then, &now);
+    if json {
+        println!("{}", serde_json::to_string_pretty(&d).expect("json"));
+        return ExitCode::SUCCESS;
+    }
+    println!(
+        "integrity {} {} -> {} {}",
+        d.grade_before, d.integrity_before, d.grade_after, d.integrity_after
+    );
+    let sign = |c: history::Change| match c {
+        history::Change::Added => '+',
+        history::Change::Removed => '-',
+        history::Change::Changed => '~',
+    };
+    println!(
+        "{} files changed, {} functions changed",
+        d.files.len(),
+        d.functions.len()
+    );
+    for f in &d.files {
+        println!("  {} {}", sign(f.status), f.name);
+    }
+    for f in d.functions.iter().take(200) {
+        println!("  {} {}", sign(f.status), f.id.trim_start_matches("fn:"));
+    }
+    ExitCode::SUCCESS
+}
+
 fn load_graph(path: &std::path::Path) -> Result<ark_schema::SystemArchitectureGraph, ExitCode> {
     if path.is_dir() {
         return analyze(path, &Options::default(), &|_| {})
