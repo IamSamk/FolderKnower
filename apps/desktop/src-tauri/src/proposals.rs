@@ -60,9 +60,14 @@ pub fn request_create(
     graph: SystemArchitectureGraph,
     anchor: String,
     prompt: String,
+    refines: Option<String>,
 ) -> Result<RequestOut, String> {
     let root = root_of(&root)?;
-    let r = request::build(&root, &graph, &anchor, &prompt)?;
+    let mut r = request::build(&root, &graph, &anchor, &prompt)?;
+    if let Some(id) = refines {
+        let p = proposal::load(&root, &id).ok_or("that proposal is gone")?;
+        r = request::refining(r, &p);
+    }
     request::save(&root, &r).map_err(|e| e.to_string())?;
     Ok(out(r))
 }
