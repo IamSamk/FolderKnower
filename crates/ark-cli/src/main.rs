@@ -527,9 +527,14 @@ fn history_cmd(path: &std::path::Path, at: Option<&str>, limit: usize, json: boo
                 ExitCode::SUCCESS
             }
             Ok(list) => {
+                let known = history::known_scores(path, &list);
                 for c in list {
+                    let grade = known.iter().find(|k| k.sha == c.sha).map_or_else(
+                        || "    ".to_owned(),
+                        |k| format!("{} {:>2}", k.grade, k.score),
+                    );
                     println!(
-                        "{}  {}  {}",
+                        "{}  {}  {grade}  {}",
                         &c.sha[..10],
                         &c.date[..10.min(c.date.len())],
                         c.subject
