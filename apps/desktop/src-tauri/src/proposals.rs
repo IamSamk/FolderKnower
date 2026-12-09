@@ -1,9 +1,14 @@
 //! Proposals inbox: changes an AI agent sent through `fknow mcp`, saved under
 //! `.fknow/proposals/`. Accepting writes the files; rejecting deletes the proposal.
+//! Change requests (Ctrl+K on a box) wait in `.fknow/requests/` for an agent.
 
 use std::path::PathBuf;
 
-use ark_core::proposal::{self, Proposal};
+use ark_core::{
+    ark_schema::SystemArchitectureGraph,
+    proposal::{self, Proposal},
+    request,
+};
 
 fn root_of(root: &str) -> Result<PathBuf, String> {
     let p = PathBuf::from(root);
@@ -29,4 +34,47 @@ pub fn proposal_accept(root: String, id: String) -> Result<Vec<String>, String> 
 #[tauri::command]
 pub fn proposal_reject(root: String, id: String) -> Result<bool, String> {
     Ok(proposal::reject(&root_of(&root)?, &id))
+}
+
+/// A change request made with Ctrl+K on a Code map box, and the brief an agent reads.
+#[derive(serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RequestOut {
+    request: request::ChangeRequest,
+    brief: String,
+}
+
+fn out(r: request::ChangeRequest) -> RequestOut {
+    RequestOut {
+        brief: request::text(&r),
+        request: r,
+    }
+}
+
+/// Save a change request on `anchor`. The graph comes from the open map, so nothing is
+/// analysed again.
+#[tauri::command]
+pub fn request_create(
+    root: String,
+    graph: SystemArchitectureGraph,
+    anchor: String,
+    prompt: String,
+) -> Result<RequestOut, String> {
+    let root = root_of(&root)?;
+    let r = request::build(&root, &graph, &anchor, &prompt)?;
+    request::save(&root, &r).map_err(|e| e.to_string())?;
+    Ok(out(r))
+}
+
+#[tauri::command]
+pub fn requests_list(root: String) -> Result<Vec<RequestOut>, String> {
+    Ok(request::list(&root_of(&root)?)
+        .into_iter()
+        .map(out)
+        .collect())
+}
+
+#[tauri::command]
+pub fn request_close(root: String, id: String) -> Result<bool, String> {
+    Ok(request::close(&root_of(&root)?, &id))
 }
