@@ -2,6 +2,7 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { motion } from "motion/react";
 import type { DataModel, FunctionNode, SourceFileNode, SubsystemCluster, TierLabel } from "../gen";
 import { CONCEPT_BY_ID } from "../lib/backend";
+import { expectMarks } from "../lib/expectations";
 import { DIM_WORD, offenderIndex } from "../lib/integrity";
 import { healthOf, issuesOf, SURFACE_TEXT, surfaceOf } from "../lib/surface";
 import { BIGO_COLOR, LAYER_COLOR, ROLE_ICON, TIER_BLURB, TIER_COLOR } from "../lib/theme";
@@ -72,7 +73,9 @@ function offendersOf(r: Parameters<typeof offenderIndex>[0]) {
 function useMarks(id: string) {
   const ix = useStore((st) => st.ix);
   const proposal = useStore((st) => st.previewProposal);
+  const focus = useStore((st) => st.expectFocus);
   if (!ix) return { cls: "", badge: null };
+  const expect = expectMarks(focus).get(id);
   const surface = surfaceOf(ix, id);
   const health = healthOf(ix, id);
   const issues = health ? issuesOf(ix, id) : [];
@@ -82,10 +85,15 @@ function useMarks(id: string) {
     (proposal?.files.some((f) => f.fileId === id) ? "changed" : undefined);
   const cls = `${surface ? `ak-surf-${surface}` : ""} ${health ? `ak-health-${health}` : ""} ${
     fails.length ? "ak-integ" : ""
-  } ${change ? `ak-prop-${change}` : ""}`;
+  } ${change ? `ak-prop-${change}` : ""} ${expect ? `ak-expect-${expect}` : ""}`;
   const badge =
-    surface || health || fails.length || change ? (
+    surface || health || fails.length || change || expect ? (
       <div className="ak-marks">
+        {expect && (
+          <span className={`ak-mark ak-mark-expect-${expect}`} title={focus?.reason}>
+            {expect === "pass" ? "expected path" : "breaks expectation"}
+          </span>
+        )}
         {change && <span className={`ak-mark ak-mark-prop-${change}`}>proposal: {change}</span>}
         {surface && <span className={`ak-mark ak-mark-${surface}`}>{SURFACE_TEXT[surface]}</span>}
         {health && (

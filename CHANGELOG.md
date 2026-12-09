@@ -4,6 +4,8 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Expectations: write sentences your code must keep true in `.fknow/expectations.json` (a call path exists, one folder never imports another, a folder stays under a complexity limit). The Integrity drawer lists each as pass or fail with why; click one to draw its path on the Code map, green where it holds and red where it breaks. Proposals show which expectations a change breaks. `fknow expect` checks them in CI; your agent can use the `expectations` and `check_expectation` tools.
+- `.fknow/` now ignores only proposals and requests, so expectations can be committed.
 - Visual IDE mode: turn on **Edit** in Code map, select a box and press Ctrl K to say what should change there. The ask is saved with the box's code, callers, callees and problems, so your own agent (through `fknow mcp`, tool `list_requests`) or any AI (Copy brief) writes the change from facts. The answer comes back as a proposal; waiting asks show in the Proposals drawer.
 - Previewing a proposal draws its new functions as green boxes in the Code map file view; clicking a new function opens its file.
 - Integrity grade in the top bar: click it for the five rules as bars, the worst functions and files per rule, and where to start. Clicking a row opens that box in Code map, and the worst boxes carry a red rim with a word saying why (complex, long, tangled, broken).

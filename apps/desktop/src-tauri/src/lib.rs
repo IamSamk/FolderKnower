@@ -279,6 +279,7 @@ pub fn run() {
             proposals::request_create,
             proposals::requests_list,
             proposals::request_close,
+            proposals::expectations_check,
         ])
         .build(tauri::generate_context!())
         .expect("error while building FolderKnower");

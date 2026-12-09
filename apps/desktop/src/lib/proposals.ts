@@ -43,6 +43,8 @@ export interface Proposal {
   integrityAfter: number;
   gradeBefore: string;
   gradeAfter: string;
+  /** Each saved expectation, checked before and after. */
+  expectations?: { text: string; before: boolean; after: boolean; reason: string }[];
 }
 
 /** Only a real folder in the desktop app can hold proposals. */

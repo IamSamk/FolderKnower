@@ -99,6 +99,17 @@ pub struct FnChange {
     pub signature_changed: bool,
 }
 
+/// An expectation checked before and after a proposal.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExpectationChange {
+    pub text: String,
+    pub before: bool,
+    pub after: bool,
+    /// Why it holds or breaks after the change.
+    pub reason: String,
+}
+
 /// A caller that may break: it calls a function the proposal removes or re-signs.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -127,6 +138,9 @@ pub struct Proposal {
     pub integrity_after: u32,
     pub grade_before: String,
     pub grade_after: String,
+    /// Each expectation in `.fknow/expectations.json`, checked before and after.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub expectations: Vec<ExpectationChange>,
     /// Resulting text per path (`None` for a delete), so accepting needs no re-apply.
     pub result: BTreeMap<String, Option<String>>,
     /// blake3 of each file as the proposal saw it (`None`: did not exist). Accepting
@@ -465,6 +479,20 @@ pub fn check(
         p.ends_with(".rs") && text.is_some_and(|s| integrity::has_inline_tests(&s))
     });
 
+    let expectations = crate::expect::load(root)
+        .unwrap_or_default()
+        .iter()
+        .map(|e| {
+            let now = crate::expect::check(&after, e);
+            ExpectationChange {
+                text: e.text.clone(),
+                before: crate::expect::check(graph, e).passed,
+                after: now.passed,
+                reason: now.reason,
+            }
+        })
+        .collect();
+
     let mut h = blake3::Hasher::new();
     h.update(graph.content_root.as_bytes());
     h.update(serde_json::to_string(&input).unwrap_or_default().as_bytes());
@@ -483,6 +511,7 @@ pub fn check(
         integrity_after: after_rating.score,
         grade_before: before_rating.grade,
         grade_after: after_rating.grade,
+        expectations,
         before: original
             .iter()
             .map(|(p, t)| (p.clone(), t.as_deref().map(hash)))
@@ -531,13 +560,19 @@ pub fn reject(root: &Path, id: &str) -> bool {
         && std::fs::remove_file(root.join(PROPOSALS_DIR).join(format!("{id}.json"))).is_ok()
 }
 
-/// Create `<root>/<sub>` (under `.fknow`), keeping `.fknow` out of git.
+/// What `.fknow/.gitignore` keeps out of git: proposals and requests are local, while
+/// `expectations.json` is meant to be committed.
+const FKNOW_IGNORE: &str = "proposals/\nrequests/\n";
+
+/// Create `<root>/<sub>` (under `.fknow`), keeping proposals and requests out of git.
+/// An older ignore-everything file (`*`) is replaced so expectations can be committed.
 pub(crate) fn fknow_dir(root: &Path, sub: &str) -> std::io::Result<PathBuf> {
     let dir = root.join(sub);
     std::fs::create_dir_all(&dir)?;
     let ignore = root.join(".fknow/.gitignore");
-    if !ignore.exists() {
-        std::fs::write(&ignore, "*\n")?;
+    let old = std::fs::read_to_string(&ignore).ok();
+    if old.is_none() || old.as_deref() == Some("*\n") {
+        std::fs::write(&ignore, FKNOW_IGNORE)?;
     }
     Ok(dir)
 }

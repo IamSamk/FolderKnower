@@ -105,6 +105,24 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
           Does not parse: {p.files.flatMap((f) => f.syntaxErrors ?? []).join("; ")}
         </p>
       )}
+      {(p.expectations ?? []).length > 0 && (
+        <div className="mt-1">
+          <div className="text-[12px] font-bold">Expectations</div>
+          {(p.expectations ?? []).map((e) => (
+            <div key={e.text} className="ak-tool-row ak-expect-row" title={e.reason}>
+              <span className={`ak-expect-dot ${e.after ? "pass" : "fail"}`} />
+              <span>
+                {e.text}
+                {e.before !== e.after && (
+                  <span className={`ak-chip ml-2 ${e.after ? "ak-delta-up" : "ak-delta-down"}`}>
+                    {e.after ? "now holds" : "breaks"}
+                  </span>
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {p.atRisk.length > 0 && (
         <div className="mt-1">
           <div className="text-[12px] font-bold">

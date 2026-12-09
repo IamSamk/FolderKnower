@@ -25,6 +25,8 @@ Install the CLI first (`curl -fsSL folderknower.vercel.app/i | sh`, Windows:
 | `list_proposals` | list saved proposals                                               |
 | `get_proposal`   | read one proposal in full                                          |
 | `list_requests`  | read changes the user asked for on a Code map box (Ctrl+K)         |
+| `expectations`   | check the project's saved expectations against the code now        |
+| `check_expectation` | test one sentence about the code without saving it             |
 
 `propose_change` takes `title`, optional `intent`, `anchor` (a Code map node id) and
 `request` (the id of the change request it answers; saving the proposal closes it), and
@@ -78,3 +80,18 @@ file.
 printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"integrity","arguments":{}}}' \
   | fknow mcp .
 ```
+
+## Expectations
+
+`.fknow/expectations.json` holds sentences the code must keep true. Commit it.
+
+```json
+[
+  {"text": "UI never imports the database", "kind": "neverImports", "from": "src/ui/", "to": "src/db/"},
+  {"text": "Save reaches the store", "kind": "reaches", "from": "save", "to": "src/db/store.ts"},
+  {"text": "The API stays simple", "kind": "maxComplexity", "target": "src/api/", "cyclomatic": 15}
+]
+```
+
+`fknow expect <repo>` checks them (exit 1 on a failure, for CI). Every `propose_change`
+reports each one before and after the edit.

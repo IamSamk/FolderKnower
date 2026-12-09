@@ -5944,3 +5944,41 @@ button.ak-sys-row:hover {
 .ak-prop-anchor:hover .ak-mono {
   text-decoration: underline;
 }
+
+/* M13 phase 5: expectations */
+.ak-expect-row {
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+}
+.ak-expect-row.on {
+  background: color-mix(in oklch, var(--mark) 45%, transparent);
+}
+.ak-expect-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 5px;
+  border-radius: 999px;
+  border: 1.5px solid var(--line);
+}
+.ak-expect-dot.pass {
+  background: var(--prop-add);
+}
+.ak-expect-dot.fail {
+  background: var(--prop-del);
+}
+.ak-node.ak-expect-pass {
+  outline: 3px solid var(--prop-add);
+  outline-offset: 3px;
+}
+.ak-node.ak-expect-fail {
+  outline: 3px dashed var(--prop-del);
+  outline-offset: 3px;
+}
+.ak-mark-expect-pass {
+  background: color-mix(in oklch, var(--prop-add) 25%, var(--surface));
+}
+.ak-mark-expect-fail {
+  background: color-mix(in oklch, var(--prop-del) 25%, var(--surface));
+}

@@ -16,7 +16,7 @@ use std::{
 };
 
 use ark_core::{
-    Options, analyze, ark_schema::SystemArchitectureGraph, integrity, proposal, request,
+    Options, analyze, ark_schema::SystemArchitectureGraph, expect, integrity, proposal, request,
 };
 use serde_json::{Value, json};
 
@@ -156,6 +156,32 @@ fn tools() -> Value {
                 "type": "object",
                 "properties": {"id": str_prop("Proposal id from propose_change or list_proposals.")},
                 "required": ["id"],
+                "additionalProperties": false,
+            },
+            "annotations": ro,
+        },
+        {
+            "name": "expectations",
+            "title": "Check expectations",
+            "description": "The project's expectations (.fknow/expectations.json), each checked against the code now: passed or failed, why, and the node ids on the proving or breaking path.",
+            "inputSchema": none,
+            "annotations": ro,
+        },
+        {
+            "name": "check_expectation",
+            "title": "Check one expectation",
+            "description": "Test a sentence about the code without saving it. kind 'reaches' (from, to: function ids or names; to may be a file path), 'neverImports' (from, to: path prefixes) or 'maxComplexity' (target: path prefix or function, cyclomatic: limit). propose_change also reports every saved expectation before and after.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "text": str_prop("The sentence, e.g. 'Save reaches the store'."),
+                    "kind": {"type": "string", "enum": ["reaches", "neverImports", "maxComplexity"]},
+                    "from": {"type": "string"},
+                    "to": {"type": "string"},
+                    "target": {"type": "string"},
+                    "cyclomatic": {"type": "integer", "minimum": 1},
+                },
+                "required": ["text", "kind"],
                 "additionalProperties": false,
             },
             "annotations": ro,
@@ -350,6 +376,15 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
                 .map(proposal_summary)
                 .collect::<Vec<_>>()
         )),
+        "expectations" => {
+            let list = expect::load(&s.root)?;
+            Ok(json!(expect::check_all(&s.graph()?, &list)))
+        }
+        "check_expectation" => {
+            let e: expect::Expectation =
+                serde_json::from_value(args.clone()).map_err(|e| format!("bad arguments: {e}"))?;
+            Ok(json!(expect::check(&s.graph()?, &e)))
+        }
         "list_requests" => Ok(json!(
             request::list(&s.root)
                 .iter()
@@ -410,7 +445,8 @@ fn handle(s: &Server, msg: &Value) -> Option<Value> {
                 Ok(match call_tool(s, name, args) {
                     Ok(v) => json!({
                         "content": [{"type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default()}],
-                        "structuredContent": v,
+                        // MCP wants an object here; lists go under `items`.
+                        "structuredContent": if v.is_object() { v } else { json!({"items": v}) },
                         "isError": false,
                     }),
                     Err(e) => json!({"content": [{"type": "text", "text": e}], "isError": true}),
@@ -519,7 +555,7 @@ mod tests {
             &json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
         )
         .unwrap();
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 9);
+        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 11);
         let call = |name: &str, args: Value| {
             handle(&s, &json!({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": name, "arguments": args}}))
                 .unwrap()["result"]
@@ -543,5 +579,14 @@ mod tests {
             json!({"title": "x", "edits": [{"path": "../etc/passwd", "content": ""}]}),
         );
         assert_eq!(p["isError"], true);
+        let e = call(
+            "check_expectation",
+            json!({"text": "t", "kind": "maxComplexity", "target": "", "cyclomatic": 1000}),
+        );
+        assert_eq!(e["structuredContent"]["passed"], true, "{e}");
+        let ex = call("expectations", json!({}));
+        assert!(ex["structuredContent"]["items"].is_array(), "{ex}");
+        let bad = call("check_expectation", json!({"text": "t", "kind": "nope"}));
+        assert_eq!(bad["isError"], true);
     }
 }

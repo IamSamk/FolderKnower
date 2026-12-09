@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { GRADE_COLOR } from "../../lib/integrity";
 import { useStore } from "../../store";
+import { ExpectationsCard } from "./ExpectationsCard";
 import { Ticks } from "./HealthDrawer";
 
 export function IntegrityDrawer() {
@@ -131,6 +132,7 @@ export function IntegrityDrawer() {
                 ))}
               </div>
             )}
+            <ExpectationsCard onOpen={open_} />
           </div>
         </motion.aside>
       )}

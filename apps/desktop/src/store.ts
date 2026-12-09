@@ -10,6 +10,7 @@ import {
   type SlmStatus,
   slmStatus,
 } from "./lib/backend";
+import type { Outcome } from "./lib/expectations";
 import { type Hop, type Indexed, index, trace } from "./lib/graph";
 import type { Proposal } from "./lib/proposals";
 
@@ -76,6 +77,9 @@ interface State {
   /** Visual IDE mode on the Code map: Ctrl+K on the selected box asks for a change. */
   editing: boolean;
   toggleEditing: () => void;
+  /** The expectation whose path is drawn on the Code map (green proves, red breaks). */
+  expectFocus: Outcome | null;
+  setExpectFocus: (o: Outcome | null) => void;
   /** The box a change is being asked on (composer open), or null. */
   askOn: string | null;
   setAskOn: (id: string | null) => void;
@@ -152,6 +156,8 @@ export const useStore = create<State>((set, get) => ({
   toggleEditing: () => set((s) => ({ editing: !s.editing, askOn: null })),
   askOn: null,
   setAskOn: (id) => set({ askOn: id }),
+  expectFocus: null,
+  setExpectFocus: (o) => set({ expectFocus: o }),
   walkthroughRun: null,
   walking: false,
   playRun: (runId) => set({ view: "architecture", walkthroughRun: runId }),
@@ -218,6 +224,7 @@ export const useStore = create<State>((set, get) => ({
       integrityOpen: false,
       editing: false,
       askOn: null,
+      expectFocus: null,
     }),
   setView: (view) =>
     set((s) => ({ view, workflowOpen: view === "architecture" ? s.workflowOpen : false })),
