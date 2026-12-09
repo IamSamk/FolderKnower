@@ -88,7 +88,9 @@ interface State {
   setExpectFocus: (o: Outcome | null) => void;
   /** The box a change is being asked on (composer open), or null. */
   askOn: string | null;
-  setAskOn: (id: string | null) => void;
+  /** Set when the open ask refines a proposal. */
+  askRefines: { id: string; title: string } | null;
+  setAskOn: (id: string | null, refines?: { id: string; title: string } | null) => void;
   /** Example run the Code map walkthrough should play next; the walkthrough clears it. */
   walkthroughRun: string | null;
   /** True while the walkthrough player owns the Code map (side panels step aside). */
@@ -161,7 +163,8 @@ export const useStore = create<State>((set, get) => ({
   editing: false,
   toggleEditing: () => set((s) => ({ editing: !s.editing, askOn: null })),
   askOn: null,
-  setAskOn: (id) => set({ askOn: id }),
+  askRefines: null,
+  setAskOn: (id, refines = null) => set({ askOn: id, askRefines: id ? refines : null }),
   expectFocus: null,
   setExpectFocus: (o) => set({ expectFocus: o }),
   version: null,
@@ -258,6 +261,7 @@ export const useStore = create<State>((set, get) => ({
       integrityOpen: false,
       editing: false,
       askOn: null,
+      askRefines: null,
       expectFocus: null,
       version: null,
     }),
