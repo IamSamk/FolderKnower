@@ -66,10 +66,10 @@ pub fn words(s: &str) -> Vec<String> {
 
 fn stem(w: &str) -> String {
     for suf in ["ing", "ers", "er", "ed", "es", "s"] {
-        if w.len() > suf.len() + 2 {
-            if let Some(b) = w.strip_suffix(suf) {
-                return b.to_owned();
-            }
+        if w.len() > suf.len() + 2
+            && let Some(b) = w.strip_suffix(suf)
+        {
+            return b.to_owned();
         }
     }
     w.to_owned()
