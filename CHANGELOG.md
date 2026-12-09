@@ -4,6 +4,8 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-09
+
 - Integrity over time: on the History timeline, every commit whose version you have opened shows as a bar as tall as its integrity score, coloured by grade, and hovering shows the grade. **Score** rates the rest, newest first, one version at a time; press again to stop. Each version is analysed once. `fknow history` lists the known grades too.
 
 - Refine a proposal: the Refine button in the Proposals drawer opens the Ctrl K box on the change's function. Say what should be different; your agent's answer replaces the old proposal.
@@ -59,7 +61,7 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 - Scala is parsed (objects, traits, classes, defs, imports, calls).
 - Maven, Gradle, sbt and .NET modules appear as workspace packages.
 - Headline skips dev, example and test containers; repos that ship binaries list their programs (Go `cmd/`, Rust bins); library monorepos say so.
-- `.claude/` and `.cursor/` folders are ignored.
+- AI agent and editor config folders (such as `.cursor/`) are ignored.
 
 - Java and C# are parsed: classes, methods, imports, calls, Spring `@GetMapping` and ASP.NET `[HttpGet]` routes.
 
