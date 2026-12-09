@@ -1,5 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
+import { WHERE } from "../lib/place";
 import { TIER_COLOR } from "../lib/theme";
 import { useStore } from "../store";
 
@@ -26,15 +27,10 @@ export function Palette() {
         // Edit mode on the Code map: Ctrl+K asks for a change on the selected box.
         const s = useStore.getState();
         const box = s.selected;
-        if (
-          s.editing &&
-          !s.version &&
-          s.view === "architecture" &&
-          box &&
-          /^(fn|file):/.test(box)
-        ) {
+        // With nothing selected it asks where a new feature would go.
+        if (s.editing && !s.version && s.view === "architecture") {
           setOpen(false);
-          s.setAskOn(box);
+          s.setAskOn(box && /^(fn|file):/.test(box) ? box : WHERE);
           return;
         }
         setOpen(!s.paletteOpen);
