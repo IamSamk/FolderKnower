@@ -105,7 +105,6 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
         <pre className="ak-prop-code" title={`${opened.name} before and after`}>
           {lineDiff(opened.codeBefore ?? "", opened.codeAfter ?? "").map((l, i) => (
             <div
-              // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
               key={i}
               className={l.t === "+" ? "add" : l.t === "-" ? "del" : ""}
             >
