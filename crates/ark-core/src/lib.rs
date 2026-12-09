@@ -20,6 +20,7 @@ pub mod history;
 pub mod integrity;
 mod memory;
 mod packages;
+pub mod place;
 pub mod proposal;
 pub mod request;
 mod rules;
