@@ -68,7 +68,18 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
             key={f.id}
             type="button"
             className={`ak-prop-fn ${f.status}`}
-            onClick={() => f.status !== "added" && reveal(f.id)}
+            onClick={() => {
+              // A new function is not in the map yet: open its file with the proposal shown.
+              setPreview(p);
+              if (f.status !== "added") return reveal(f.id);
+              const fileId = `file:${f.proof.replace(/:\d+$/, "")}`;
+              reveal(fileId);
+              useStore.setState((s) =>
+                s.stack.at(-1)?.level === "cluster"
+                  ? { stack: [...s.stack, { level: "file", fileId }] }
+                  : {},
+              );
+            }}
             title={`${f.proof}${f.signatureChanged ? " (parameters changed)" : ""}`}
           >
             {SIGN[f.status]} {f.name}
