@@ -3,6 +3,7 @@
 import type { Edge, Node } from "@xyflow/react";
 import type { DataModel, FunctionNode, SourceFileNode, SubsystemCluster, TierLabel } from "../gen";
 import type { Indexed } from "../lib/graph";
+import type { Proposal } from "../lib/proposals";
 import { PROTOCOL_COLOR, TIER_COLOR, TIER_ORDER } from "../lib/theme";
 import type { Focus } from "../store";
 
@@ -38,6 +39,7 @@ export const SIZE: Record<string, { w: number; h: number }> = {
   file: { w: 260, h: 118 },
   fn: { w: 250, h: 104 },
   ghost: { w: 210, h: 64 },
+  proposed: { w: 230, h: 92 },
   portal: { w: 210, h: 74 },
   model: { w: 250, h: 0 },
 };
@@ -449,4 +451,29 @@ export function estimateWidth(n: Node): number {
   if (n.type === "fn" && (n.data as { ghost?: boolean }).ghost) return SIZE.ghost.w;
   if (n.type === "fn" && (n.data as { center?: boolean }).center) return 320;
   return SIZE[n.type ?? "file"]?.w ?? 240;
+}
+
+/**
+ * Draw a proposal's new functions as green boxes next to the file they land in, so an
+ * agent's change reads as boxes instead of a text diff. Existing boxes it changes or
+ * removes are marked by the node marks; only additions need nodes of their own.
+ */
+export function withProposal(built: Built, focus: Focus, p: Proposal | null): Built {
+  if (!p || focus.level !== "file") return built;
+  const fileId = focus.fileId;
+  const path = fileId.replace(/^file:/, "");
+  const added = p.functions.filter((f) => f.status === "added" && f.id.startsWith(`fn:${path}#`));
+  if (!added.length) return built;
+  const nodes = [
+    ...built.nodes,
+    ...added.map(
+      (f): Node => ({
+        id: f.id,
+        type: "proposed",
+        position: { x: 0, y: 0 },
+        data: { name: f.name, proof: f.proof, cyclomatic: f.cyclomaticAfter, title: p.title },
+      }),
+    ),
+  ];
+  return { ...built, nodes };
 }
