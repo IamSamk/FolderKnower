@@ -13,6 +13,7 @@ import { Setup } from "./components/Setup";
 import { Sidebar } from "./components/Sidebar";
 import { SystemView } from "./components/system/SystemView";
 import { TopBar } from "./components/TopBar";
+import { AskComposer } from "./components/tools/AskComposer";
 import { HealthDrawer } from "./components/tools/HealthDrawer";
 import { IntegrityDrawer } from "./components/tools/IntegrityDrawer";
 import { ProposalsDrawer } from "./components/tools/ProposalsDrawer";
@@ -52,6 +53,7 @@ function Workspace() {
           <HealthDrawer />
           <IntegrityDrawer />
           <ProposalsDrawer />
+          <AskComposer />
         </main>
         {view !== "live" &&
           view !== "insights" &&
