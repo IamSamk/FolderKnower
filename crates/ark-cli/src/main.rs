@@ -99,6 +99,19 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Where would this go? Rank the files where a feature most likely belongs.
+    Where {
+        /// Repository root.
+        path: PathBuf,
+        /// The feature in plain words.
+        feature: String,
+        /// How many places to list.
+        #[arg(long, default_value_t = 5)]
+        limit: usize,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     /// Git history: list commits, or with --at show what changed from that commit to now
     /// (files and functions added, removed and changed; integrity before and after).
     History {
@@ -184,6 +197,32 @@ fn main() -> ExitCode {
                     min.unwrap_or_default()
                 );
                 return ExitCode::FAILURE;
+            }
+            ExitCode::SUCCESS
+        }
+        Cmd::Where {
+            path,
+            feature,
+            limit,
+            json,
+        } => {
+            let graph = match load_graph(&path) {
+                Ok(g) => g,
+                Err(code) => return code,
+            };
+            let out = ark_core::place::suggest(&graph, &feature, limit);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&out).expect("json"));
+            } else if out.is_empty() {
+                println!("no file matches those words; try names you would use in code");
+            } else {
+                for s in &out {
+                    let near = s
+                        .near_name
+                        .as_deref()
+                        .map_or(String::new(), |n| format!(" near {n}"));
+                    println!("{}{near}\n      matched: {}", s.path, s.matched.join(", "));
+                }
             }
             ExitCode::SUCCESS
         }
