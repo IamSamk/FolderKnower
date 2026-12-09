@@ -53,11 +53,13 @@ Every number here is deterministic. A model may write a proposal; it never score
   - [ ] "Where would this go?": before writing code, suggest the box a feature belongs in,
         ranked by the same graph signals (feature, tier, callers), shown as a pulsing slot
 - [ ] **Phase 5: visualizing expectations**
-  - [ ] An expectation is a checkable sentence about the graph: "Save reaches the todos
+  - [x] An expectation is a checkable sentence about the graph: "Save reaches the todos
         table", "the frontend never imports the database client", "search stays O(N log N)"
-  - [ ] Stored in `.fknow/expectations.json`, checked on every scan and on every proposal
-  - [ ] Pass/fail overlay: the path that proves it in green, the hop that breaks it in red
-  - [ ] MCP tool `check_expectation`, so an agent can test its own change before proposing
+  - [x] Stored in `.fknow/expectations.json`, checked on every scan and on every proposal
+        (`ark_core::expect`: reaches, neverImports, maxComplexity; `fknow expect`)
+  - [x] Pass/fail overlay: the path that proves it in green, the hop that breaks it in red
+        (Integrity drawer > Expectations; click draws the path)
+  - [x] MCP tool `check_expectation`, so an agent can test its own change before proposing
   - [ ] Integrity rating gains an "expectations met" dimension once any exist
 - [ ] **Phase 6: Git history in Diagrams**
   - [ ] Timeline strip under the Diagrams tab: commits from `git log` (no network)
@@ -102,6 +104,8 @@ The graph is built once at start and rebuilt when a proposal is checked.
 | `list_proposals` | saved proposals, newest first                                      |
 | `get_proposal`   | one proposal in full                                               |
 | `list_requests`  | open Ctrl+K change requests with their grounded context            |
+| `expectations`   | saved expectations, each passed or failed with its path            |
+| `check_expectation` | one ad hoc expectation                                          |
 
 Rules: the server never writes source files, never runs project code and never opens a
 network socket. Paths outside the repository are refused.
