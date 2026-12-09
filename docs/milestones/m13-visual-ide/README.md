@@ -52,7 +52,7 @@ Every number here is deterministic. A model may write a proposal; it never score
   - [ ] The result renders through Phase 3; Accept / Reject / Refine
   - [ ] "Where would this go?": before writing code, suggest the box a feature belongs in,
         ranked by the same graph signals (feature, tier, callers), shown as a pulsing slot
-- [ ] **Phase 5: visualizing expectations**
+- [x] **Phase 5: visualizing expectations** ("expectations met" integrity dimension still open)
   - [x] An expectation is a checkable sentence about the graph: "Save reaches the todos
         table", "the frontend never imports the database client", "search stays O(N log N)"
   - [x] Stored in `.fknow/expectations.json`, checked on every scan and on every proposal
@@ -62,11 +62,13 @@ Every number here is deterministic. A model may write a proposal; it never score
   - [x] MCP tool `check_expectation`, so an agent can test its own change before proposing
   - [ ] Integrity rating gains an "expectations met" dimension once any exist
 - [ ] **Phase 6: Git history in Diagrams**
-  - [ ] Timeline strip under the Diagrams tab: commits from `git log` (no network)
-  - [ ] Pick a commit: its tree is analyzed from `git archive` into a temp dir, cached by
+  - [x] Timeline strip under the Diagrams tab: commits from `git log` (no network)
+  - [x] Pick a commit: its tree is analyzed from `git archive` into a temp dir, cached by
         tree hash, and diffed against the current graph through Phase 3
+        (`ark_core::history`: private index + `checkout-index` into the cache dir;
+        `GraphDiff`; `fknow history --at`; every tab shows that version until "Back to now")
   - [ ] Scrub the timeline to watch the architecture grow; integrity score per commit
-  - [ ] Download any version's diagrams (the Diagrams tab export, per revision)
+  - [x] Download any version's diagrams (the Diagrams tab export, per revision)
 
 ## Integrity rating
 

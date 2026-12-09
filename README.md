@@ -52,6 +52,8 @@ fknow index path/to/repo --set scripts/=Workers     # force a tier for a path pr
 fknow schema                                        # JSON Schema of architecture.json
 fknow ontology                                      # the Systems Ontology catalogue
 fknow integrity path/to/repo --min 70               # 0-100 score, A-E grade; exit 1 below 70
+fknow expect path/to/repo                           # check .fknow/expectations.json; exit 1 on a failure
+fknow history path/to/repo --at <commit>            # what changed since a commit, integrity then and now
 fknow mcp path/to/repo                              # MCP server for IDEs and AI agents
 ```
 

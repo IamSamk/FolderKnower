@@ -26,7 +26,13 @@ export function Palette() {
         // Edit mode on the Code map: Ctrl+K asks for a change on the selected box.
         const s = useStore.getState();
         const box = s.selected;
-        if (s.editing && s.view === "architecture" && box && /^(fn|file):/.test(box)) {
+        if (
+          s.editing &&
+          !s.version &&
+          s.view === "architecture" &&
+          box &&
+          /^(fn|file):/.test(box)
+        ) {
           setOpen(false);
           s.setAskOn(box);
           return;

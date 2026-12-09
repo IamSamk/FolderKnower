@@ -11,6 +11,7 @@ import { Palette } from "./components/Palette";
 import { Lens, PortalScene } from "./components/Portal";
 import { Setup } from "./components/Setup";
 import { Sidebar } from "./components/Sidebar";
+import { HistoryStrip, VersionBanner } from "./components/system/HistoryStrip";
 import { SystemView } from "./components/system/SystemView";
 import { TopBar } from "./components/TopBar";
 import { AskComposer } from "./components/tools/AskComposer";
@@ -38,6 +39,7 @@ function Workspace() {
           view !== "packages" &&
           !walking && <Sidebar />}
         <main className="ak-main">
+          <VersionBanner />
           <PortalScene sceneKey={view}>
             {view === "system" && <SystemView />}
             {view === "architecture" && <ArchitectureView />}
@@ -49,6 +51,7 @@ function Workspace() {
             {view === "about" && <AboutSystem />}
           </PortalScene>
           <Lens />
+          {view === "system" && <HistoryStrip />}
           {view === "architecture" && <WorkflowDrawer />}
           <HealthDrawer />
           <IntegrityDrawer />

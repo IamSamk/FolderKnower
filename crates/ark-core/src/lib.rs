@@ -16,6 +16,7 @@ pub mod export;
 mod features;
 pub mod footprint;
 mod health;
+pub mod history;
 pub mod integrity;
 mod memory;
 mod packages;

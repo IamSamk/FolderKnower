@@ -3,6 +3,7 @@
 
 mod ai;
 mod footprint;
+mod history;
 mod preview;
 mod proposals;
 mod run;
@@ -280,6 +281,8 @@ pub fn run() {
             proposals::requests_list,
             proposals::request_close,
             proposals::expectations_check,
+            history::git_log,
+            history::graph_at,
         ])
         .build(tauri::generate_context!())
         .expect("error while building FolderKnower");
