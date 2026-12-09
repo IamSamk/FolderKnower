@@ -24,6 +24,17 @@ pub struct ChangeRequest {
     /// What the person asked for, in their words.
     pub prompt: String,
     pub context: RequestContext,
+    /// Set when the ask refines an earlier proposal: the answer replaces it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refines: Option<Refines>,
+}
+
+/// The proposal a refine request replaces.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Refines {
+    pub proposal: String,
+    pub title: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -156,7 +167,19 @@ pub fn build(
         anchor: anchor.to_owned(),
         prompt: prompt.to_owned(),
         context,
+        refines: None,
     })
+}
+
+/// Turn a request into a refinement of proposal `p`: the brief names it, and the
+/// answer replaces it. The id changes so the same words on another proposal differ.
+pub fn refining(mut r: ChangeRequest, p: &crate::proposal::Proposal) -> ChangeRequest {
+    r.id = id_of(&format!("{}\n{}", r.anchor, p.id), &r.prompt);
+    r.refines = Some(Refines {
+        proposal: p.id.clone(),
+        title: p.title.clone(),
+    });
+    r
 }
 
 /// The request as a prompt for an agent: the ask, the grounded context, and how to
@@ -179,6 +202,12 @@ pub fn text(r: &ChangeRequest) -> String {
         proof = c.proof,
         ask = r.prompt
     );
+    if let Some(x) = &r.refines {
+        s += &format!(
+            "This refines proposal {} (\"{}\"): read it with get_proposal, then propose a replacement that keeps what still fits. The new proposal replaces it.\n\n",
+            x.proposal, x.title
+        );
+    }
     s += &format!("Code:\n```\n{}\n```\n\n", c.code);
     s += &format!(
         "Called by:\n{}\nCalls:\n{}",
@@ -265,6 +294,33 @@ mod tests {
         assert_eq!(load(dir.path(), &r.id), Some(r.clone()));
         assert!(close(dir.path(), &r.id));
         assert!(list(dir.path()).is_empty());
+    }
+
+    #[test]
+    fn refine_names_the_proposal_it_replaces() {
+        let (dir, g) = repo();
+        let input = crate::proposal::ProposalInput {
+            title: "Rate limit".into(),
+            intent: String::new(),
+            anchor: None,
+            request: None,
+            edits: vec![crate::proposal::FileEdit {
+                path: "src/a.ts".into(),
+                content: None,
+                replacements: vec![crate::proposal::Replacement {
+                    old_text: "return check(u);".into(),
+                    new_text: "return check(u.trim());".into(),
+                }],
+                delete: false,
+            }],
+        };
+        let p = crate::proposal::check(dir.path(), &g, input).unwrap();
+        let plain = build(dir.path(), &g, "fn:src/a.ts#login", "also log it").unwrap();
+        let r = refining(plain.clone(), &p);
+        assert_ne!(r.id, plain.id);
+        assert_eq!(r.refines.as_ref().unwrap().proposal, p.id);
+        assert!(text(&r).contains(&format!("refines proposal {}", p.id)));
+        assert!(!text(&plain).contains("refines"));
     }
 
     #[test]
