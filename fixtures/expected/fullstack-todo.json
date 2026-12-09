@@ -2974,5 +2974,119 @@
     "ramHigh": 272629760,
     "vramLow": 0,
     "vramHigh": 0
+  },
+  "integrity": {
+    "score": 86,
+    "grade": "B",
+    "dimensions": [
+      {
+        "id": "correctness",
+        "label": "Correctness",
+        "weight": 30,
+        "score": 100,
+        "rule": "No error-level problem in the file (a warning costs half).",
+        "passed": 13,
+        "total": 13,
+        "offenders": []
+      },
+      {
+        "id": "complexity",
+        "label": "Complexity",
+        "weight": 25,
+        "score": 100,
+        "rule": "Cyclomatic <= 10, cognitive <= 15, nesting <= 4.",
+        "passed": 23,
+        "total": 23,
+        "offenders": []
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "weight": 15,
+        "score": 100,
+        "rule": "Functions <= 60 lines, files <= 600 lines.",
+        "passed": 36,
+        "total": 36,
+        "offenders": []
+      },
+      {
+        "id": "modularity",
+        "label": "Modularity",
+        "weight": 15,
+        "score": 100,
+        "rule": "In no import cycle and imports <= 20 files.",
+        "passed": 13,
+        "total": 13,
+        "offenders": []
+      },
+      {
+        "id": "tests",
+        "label": "Tests",
+        "weight": 15,
+        "score": 8,
+        "rule": "A test file imports the source file, or the file holds its own tests (Rust).",
+        "passed": 1,
+        "total": 13,
+        "offenders": [
+          {
+            "nodeId": "file:web/src/lib/api.ts",
+            "proof": "web/src/lib/api.ts:1",
+            "measured": "4 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:api/app/core/security.py",
+            "proof": "api/app/core/security.py:1",
+            "measured": "4 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:web/src/components/TodoList.tsx",
+            "proof": "web/src/components/TodoList.tsx:1",
+            "measured": "4 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:web/src/components/LoginForm.tsx",
+            "proof": "web/src/components/LoginForm.tsx:1",
+            "measured": "2 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:worker/tasks.py",
+            "proof": "worker/tasks.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:api/app/core/db.py",
+            "proof": "api/app/core/db.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:api/app/main.py",
+            "proof": "api/app/main.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:api/app/routers/auth.py",
+            "proof": "api/app/routers/auth.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:web/src/App.tsx",
+            "proof": "web/src/App.tsx:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          }
+        ]
+      }
+    ],
+    "hotspots": [],
+    "files": 13,
+    "functions": 23
   }
 }

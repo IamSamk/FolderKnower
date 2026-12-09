@@ -5300,5 +5300,136 @@
         "fix": "Add a GPU reservation to `api` (deploy.resources.reservations.devices with capabilities: [gpu]) or move this code into a GPU service."
       }
     ]
+  },
+  "integrity": {
+    "score": 83,
+    "grade": "B",
+    "dimensions": [
+      {
+        "id": "correctness",
+        "label": "Correctness",
+        "weight": 30,
+        "score": 94,
+        "rule": "No error-level problem in the file (a warning costs half).",
+        "passed": 8,
+        "total": 9,
+        "offenders": [
+          {
+            "nodeId": "file:app/serve.py",
+            "proof": "app/serve.py:4",
+            "measured": "1 problem: Model weights (Qwen/Qwen3-4B) goes to GPU memory, but the `api` container reserves no GPU",
+            "fix": "Run `fknow check` and fix the errors first; nothing else matters if the file does not load."
+          }
+        ]
+      },
+      {
+        "id": "complexity",
+        "label": "Complexity",
+        "weight": 25,
+        "score": 100,
+        "rule": "Cyclomatic <= 10, cognitive <= 15, nesting <= 4.",
+        "passed": 32,
+        "total": 32,
+        "offenders": []
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "weight": 15,
+        "score": 100,
+        "rule": "Functions <= 60 lines, files <= 600 lines.",
+        "passed": 41,
+        "total": 41,
+        "offenders": []
+      },
+      {
+        "id": "modularity",
+        "label": "Modularity",
+        "weight": 15,
+        "score": 100,
+        "rule": "In no import cycle and imports <= 20 files.",
+        "passed": 9,
+        "total": 9,
+        "offenders": []
+      },
+      {
+        "id": "tests",
+        "label": "Tests",
+        "weight": 15,
+        "score": 0,
+        "rule": "A test file imports the source file, or the file holds its own tests (Rust).",
+        "passed": 0,
+        "total": 9,
+        "offenders": [
+          {
+            "nodeId": "file:algorithms/structures.py",
+            "proof": "algorithms/structures.py:1",
+            "measured": "7 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/memory.py",
+            "proof": "app/memory.py:1",
+            "measured": "5 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:model/tiny_gpt.py",
+            "proof": "model/tiny_gpt.py:1",
+            "measured": "8 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/agent.py",
+            "proof": "app/agent.py:1",
+            "measured": "3 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/api.py",
+            "proof": "app/api.py:1",
+            "measured": "3 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:web/src/App.tsx",
+            "proof": "web/src/App.tsx:1",
+            "measured": "3 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/ingest.py",
+            "proof": "app/ingest.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/retrieve.py",
+            "proof": "app/retrieve.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/serve.py",
+            "proof": "app/serve.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          }
+        ]
+      }
+    ],
+    "hotspots": [
+      {
+        "fileId": "file:app/serve.py",
+        "path": "app/serve.py",
+        "cost": 3.33,
+        "fails": [
+          "correctness",
+          "tests"
+        ]
+      }
+    ],
+    "files": 9,
+    "functions": 32
   }
 }

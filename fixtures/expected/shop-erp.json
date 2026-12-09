@@ -2043,5 +2043,71 @@
     "ramHigh": 78643200,
     "vramLow": 0,
     "vramHigh": 0
+  },
+  "integrity": {
+    "score": 85,
+    "grade": "B",
+    "dimensions": [
+      {
+        "id": "correctness",
+        "label": "Correctness",
+        "weight": 30,
+        "score": 100,
+        "rule": "No error-level problem in the file (a warning costs half).",
+        "passed": 1,
+        "total": 1,
+        "offenders": []
+      },
+      {
+        "id": "complexity",
+        "label": "Complexity",
+        "weight": 25,
+        "score": 100,
+        "rule": "Cyclomatic <= 10, cognitive <= 15, nesting <= 4.",
+        "passed": 1,
+        "total": 1,
+        "offenders": []
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "weight": 15,
+        "score": 100,
+        "rule": "Functions <= 60 lines, files <= 600 lines.",
+        "passed": 2,
+        "total": 2,
+        "offenders": []
+      },
+      {
+        "id": "modularity",
+        "label": "Modularity",
+        "weight": 15,
+        "score": 100,
+        "rule": "In no import cycle and imports <= 20 files.",
+        "passed": 1,
+        "total": 1,
+        "offenders": []
+      },
+      {
+        "id": "tests",
+        "label": "Tests",
+        "weight": 15,
+        "score": 0,
+        "rule": "A test file imports the source file, or the file holds its own tests (Rust).",
+        "passed": 0,
+        "total": 1,
+        "offenders": [
+          {
+            "nodeId": "file:api/main.py",
+            "proof": "api/main.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          }
+        ]
+      }
+    ],
+    "hotspots": [],
+    "files": 1,
+    "functions": 1
   }
 }

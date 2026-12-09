@@ -9,6 +9,7 @@ import type { Feature } from "./Feature";
 import type { Footprint } from "./Footprint";
 import type { GeneratorInfo } from "./GeneratorInfo";
 import type { Insights } from "./Insights";
+import type { IntegrityRating } from "./IntegrityRating";
 import type { MemoryPlacement } from "./MemoryPlacement";
 import type { NonCodeNode } from "./NonCodeNode";
 import type { ProjectSummary } from "./ProjectSummary";
@@ -92,4 +93,9 @@ rules?: Array<CodeRule>,
  * that point nowhere, packages missing from the manifest, calls to routes that
  * do not exist. The rest of the analysis still runs on broken code.
  */
-health?: CodeHealth, };
+health?: CodeHealth, 
+/**
+ * Integrity rating: a 0-100 score and A-E grade over correctness, complexity, size,
+ * modularity and tests. Every lost point names a `path:line`.
+ */
+integrity?: IntegrityRating, };

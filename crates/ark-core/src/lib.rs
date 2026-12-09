@@ -562,6 +562,7 @@ pub fn analyze(
         footprint: None,
         rules: Vec::new(),
         health: None,
+        integrity: None,
     };
     // Be honest about what was not read: source in languages without a parser yet.
     let unread: u32 = scanned.unparsed.values().sum();
@@ -606,6 +607,7 @@ pub fn analyze(
         &graph.memory_map,
     );
     story::system_headline(&mut graph);
+    graph.integrity = Some(integrity::rate_at(&graph, root));
     let stats = RunStats {
         files: scanned.files.len(),
         code_files: app.len() + tests.len(),

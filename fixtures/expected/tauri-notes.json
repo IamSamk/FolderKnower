@@ -1848,5 +1848,106 @@
         "fix": "Check the spelling against the `#[tauri::command]` functions (or `ipcMain.handle` channels), and that the command is listed in the invoke handler."
       }
     ]
+  },
+  "integrity": {
+    "score": 83,
+    "grade": "B",
+    "dimensions": [
+      {
+        "id": "correctness",
+        "label": "Correctness",
+        "weight": 30,
+        "score": 92,
+        "rule": "No error-level problem in the file (a warning costs half).",
+        "passed": 5,
+        "total": 6,
+        "offenders": [
+          {
+            "nodeId": "file:src/api.ts",
+            "proof": "src/api.ts:13",
+            "measured": "1 problem: `invoke(\"delete_nte\")` names a command the native side does not register",
+            "fix": "Run `fknow check` and fix the errors first; nothing else matters if the file does not load."
+          }
+        ]
+      },
+      {
+        "id": "complexity",
+        "label": "Complexity",
+        "weight": 25,
+        "score": 100,
+        "rule": "Cyclomatic <= 10, cognitive <= 15, nesting <= 4.",
+        "passed": 16,
+        "total": 16,
+        "offenders": []
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "weight": 15,
+        "score": 100,
+        "rule": "Functions <= 60 lines, files <= 600 lines.",
+        "passed": 22,
+        "total": 22,
+        "offenders": []
+      },
+      {
+        "id": "modularity",
+        "label": "Modularity",
+        "weight": 15,
+        "score": 100,
+        "rule": "In no import cycle and imports <= 20 files.",
+        "passed": 6,
+        "total": 6,
+        "offenders": []
+      },
+      {
+        "id": "tests",
+        "label": "Tests",
+        "weight": 15,
+        "score": 0,
+        "rule": "A test file imports the source file, or the file holds its own tests (Rust).",
+        "passed": 0,
+        "total": 6,
+        "offenders": [
+          {
+            "nodeId": "file:src/api.ts",
+            "proof": "src/api.ts:1",
+            "measured": "4 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:crates/notes-core/src/lib.rs",
+            "proof": "crates/notes-core/src/lib.rs:1",
+            "measured": "4 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:src-tauri/src/lib.rs",
+            "proof": "src-tauri/src/lib.rs:1",
+            "measured": "5 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:src/App.tsx",
+            "proof": "src/App.tsx:1",
+            "measured": "3 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          }
+        ]
+      }
+    ],
+    "hotspots": [
+      {
+        "fileId": "file:src/api.ts",
+        "path": "src/api.ts",
+        "cost": 5.0,
+        "fails": [
+          "correctness",
+          "tests"
+        ]
+      }
+    ],
+    "files": 6,
+    "functions": 16
   }
 }

@@ -9,15 +9,18 @@ Every number here is deterministic. A model may write a proposal; it never score
 
 ## Phases
 
-- [ ] **Phase 1: integrity rating** (this PR)
+- [x] **Phase 1: integrity rating**
   - [x] `ark_core::integrity::rate(&graph)`: 0-100 score, A-E grade, five dimensions
   - [x] Each dimension lists its worst offenders with `path:line`, the measured value and a fix
   - [x] Hotspot files: the files that cost the most points, so you know where to start
   - [x] `fknow integrity <path>` (text or `--json`), exit 1 below a `--min` score for CI
-  - [ ] Desktop: grade badge in the header, a panel with the five bars, click an offender
-        to land on its box in Code map (hook: `onFocusNode(id)`, owned by the nav thread)
-  - [ ] Code map: thin coloured rim on boxes that are offenders (complexity, size, cycle)
-- [ ] **Phase 2: proposed-changes MCP server + agent skill** (this PR)
+  - [x] Rating shipped on the graph (`integrity` in architecture.json), so the app, the
+        CLI and the MCP server show the same number
+  - [x] Desktop: grade badge in the top bar, a drawer with the five bars, offenders and
+        hotspots; clicking one opens its box in Code map (existing `reveal(id)`)
+  - [x] Code map: red rim and a word (`complex`, `long`, `tangled`, `broken`) on boxes
+        among the worst offenders
+- [x] **Phase 2: proposed-changes MCP server + agent skill**
   - [x] `fknow mcp <repo>`: MCP server over stdio, speaks 2026-07-28 (`server/discover`,
         stateless) and still answers 2025-11-25 clients (`initialize`, `ping`)
   - [x] Read tools: `overview`, `find`, `impact`, `integrity`, `check`
@@ -28,7 +31,10 @@ Every number here is deterministic. A model may write a proposal; it never score
   - [x] `list_proposals`, `get_proposal`
   - [x] `docs/integrations/agent-skill/SKILL.md`: when an agent should call which tool
   - [x] Setup snippets for Claude Code, Cursor, VS Code, Windsurf, Zed
-  - [ ] Desktop: Proposals inbox; accept writes the files, reject deletes the proposal
+  - [x] Desktop: Proposals inbox; accept writes the files (refused if any changed since
+        the proposal, by blake3 hash) and re-reads the folder, reject deletes the proposal
+  - [x] Eye button marks the proposal's functions on the Code map: green added, red dashed
+        removed, amber changed (first slice of Phase 3)
 - [ ] **Phase 3: visual diff renderer** (shared by proposals, commits and branches)
   - [ ] One `GraphDiff` type: functions and files added / removed / changed, edges added /
         removed, integrity before / after

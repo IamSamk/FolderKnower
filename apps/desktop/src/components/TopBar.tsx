@@ -7,6 +7,7 @@ import {
   Container,
   Database,
   Download,
+  GitPullRequestArrow,
   Laptop,
   Moon,
   MousePointer2,
@@ -24,11 +25,14 @@ import {
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { copyDigest, exportJson, isTauri } from "../lib/backend";
+import { GRADE_COLOR } from "../lib/integrity";
 import { appProfile } from "../lib/profile";
+import { canPropose } from "../lib/proposals";
 import { TIER_COLOR } from "../lib/theme";
 import { type ThemePref, useTheme } from "../lib/themeMode";
 import { type Focus, useStore, type View } from "../store";
 import { originOf } from "./Portal";
+import { useProposals } from "./tools/ProposalsDrawer";
 import { requestUpdateCheck } from "./UpdatePopup";
 
 function crumb(f: Focus, label: (id: string) => string): { text: string; color?: string } {
@@ -187,6 +191,13 @@ export function TopBar() {
   const healthOpen = useStore((s) => s.healthOpen);
   const health = useStore((s) => s.ix?.g.health);
   const errors = health?.issues.filter((i) => i.severity === "error").length ?? 0;
+  const rating = useStore((s) => s.ix?.g.integrity);
+  const integrityOpen = useStore((s) => s.integrityOpen);
+  const toggleIntegrity = useStore((s) => s.toggleIntegrity);
+  const proposalsOpen = useStore((s) => s.proposalsOpen);
+  const toggleProposals = useStore((s) => s.toggleProposals);
+  const root = useStore((s) => s.root);
+  const { list: proposals } = useProposals();
   if (!ix) return null;
   const top = stack[stack.length - 1];
   const profile = appProfile(ix);
@@ -294,6 +305,35 @@ export function TopBar() {
         </nav>
       )}
       <div className="ml-auto flex items-center gap-2">
+        {rating && (
+          <button
+            type="button"
+            className={`ak-tool ak-tool-label ${integrityOpen ? "on" : ""}`}
+            aria-pressed={integrityOpen}
+            onClick={toggleIntegrity}
+            title={`Integrity ${rating.score}/100: correctness, complexity, size, modularity and tests`}
+          >
+            <span
+              className="ak-grade"
+              style={{ "--g": GRADE_COLOR[rating.grade] } as React.CSSProperties}
+            >
+              {rating.grade}
+            </span>
+            {rating.score}
+          </button>
+        )}
+        {canPropose(root) && (
+          <button
+            type="button"
+            className={`ak-tool ak-tool-label ${proposalsOpen ? "on" : ""}`}
+            aria-pressed={proposalsOpen}
+            onClick={toggleProposals}
+            title="Changes your AI agent proposed through fknow mcp"
+          >
+            <GitPullRequestArrow size={15} strokeWidth={2.4} />
+            {proposals.length > 0 ? proposals.length : ""}
+          </button>
+        )}
         {health && (
           <button
             type="button"

@@ -1,0 +1,32 @@
+//! Proposals inbox: changes an AI agent sent through `fknow mcp`, saved under
+//! `.fknow/proposals/`. Accepting writes the files; rejecting deletes the proposal.
+
+use std::path::PathBuf;
+
+use ark_core::proposal::{self, Proposal};
+
+fn root_of(root: &str) -> Result<PathBuf, String> {
+    let p = PathBuf::from(root);
+    if p.is_dir() {
+        Ok(p)
+    } else {
+        Err(format!("{root} is not a folder"))
+    }
+}
+
+#[tauri::command]
+pub fn proposals_list(root: String) -> Result<Vec<Proposal>, String> {
+    Ok(proposal::list(&root_of(&root)?))
+}
+
+#[tauri::command]
+pub fn proposal_accept(root: String, id: String) -> Result<Vec<String>, String> {
+    let root = root_of(&root)?;
+    let p = proposal::load(&root, &id).ok_or_else(|| format!("no proposal {id}"))?;
+    proposal::accept(&root, &p).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn proposal_reject(root: String, id: String) -> Result<bool, String> {
+    Ok(proposal::reject(&root_of(&root)?, &id))
+}

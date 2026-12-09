@@ -78,6 +78,17 @@
         }
       ]
     },
+    "integrity": {
+      "description": "Integrity rating: a 0-100 score and A-E grade over correctness, complexity, size,\nmodularity and tests. Every lost point names a `path:line`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/IntegrityRating"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "memoryMap": {
       "description": "Where each kind of data lives while the system runs: GPU memory, RAM, disk, the\nbrowser or a remote provider. Every entry carries the line that proves it.",
       "type": "array",
@@ -1728,6 +1739,171 @@
         "dataStructures",
         "libraries",
         "memoryTechniques"
+      ]
+    },
+    "IntegrityDimension": {
+      "description": "One rule the code is measured against.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "`correctness`, `complexity`, `size`, `modularity` or `tests`.",
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "offenders": {
+          "description": "Worst first, at most ten.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IntegrityOffender"
+          }
+        },
+        "passed": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "rule": {
+          "description": "The rule a unit must pass, in words.",
+          "type": "string"
+        },
+        "score": {
+          "description": "0..=100.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "weight": {
+          "description": "Weight in the total, out of 100.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "weight",
+        "score",
+        "rule",
+        "passed",
+        "total",
+        "offenders"
+      ]
+    },
+    "IntegrityHotspot": {
+      "description": "A file that costs many points.",
+      "type": "object",
+      "properties": {
+        "cost": {
+          "description": "Points of the total score this file costs, two decimals.",
+          "type": "number",
+          "format": "double"
+        },
+        "fails": {
+          "description": "Dimension ids it fails.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "fileId": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "fileId",
+        "path",
+        "cost",
+        "fails"
+      ]
+    },
+    "IntegrityOffender": {
+      "description": "A function or file that fails a rule.",
+      "type": "object",
+      "properties": {
+        "fix": {
+          "description": "What to try, in one sentence.",
+          "type": "string"
+        },
+        "measured": {
+          "description": "What was measured, e.g. `cyclomatic 23, cognitive 41`.",
+          "type": "string"
+        },
+        "nodeId": {
+          "description": "`fn:` or `file:` id, the same ids Code map uses.",
+          "type": "string"
+        },
+        "proof": {
+          "description": "`path:line`.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "nodeId",
+        "proof",
+        "measured",
+        "fix"
+      ]
+    },
+    "IntegrityRating": {
+      "description": "How sound the code is, as a deterministic 0-100 score.",
+      "type": "object",
+      "properties": {
+        "dimensions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IntegrityDimension"
+          }
+        },
+        "files": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "functions": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "grade": {
+          "description": "`A` (>= 90), `B` (>= 80), `C` (>= 70), `D` (>= 55) or `E`.",
+          "type": "string"
+        },
+        "hotspots": {
+          "description": "Files that cost the most points, worst first.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IntegrityHotspot"
+          }
+        },
+        "score": {
+          "description": "0..=100, the weighted mean of the dimension scores.",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "score",
+        "grade",
+        "dimensions",
+        "hotspots",
+        "files",
+        "functions"
       ]
     },
     "KnownLibrary": {

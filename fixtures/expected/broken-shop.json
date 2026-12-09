@@ -997,5 +997,136 @@
         "fix": "Check the URL and method against the backend routes; a typo or a removed route returns 404."
       }
     ]
+  },
+  "integrity": {
+    "score": 67,
+    "grade": "D",
+    "dimensions": [
+      {
+        "id": "correctness",
+        "label": "Correctness",
+        "weight": 30,
+        "score": 40,
+        "rule": "No error-level problem in the file (a warning costs half).",
+        "passed": 2,
+        "total": 5,
+        "offenders": [
+          {
+            "nodeId": "file:web/src/api.ts",
+            "proof": "web/src/api.ts:2",
+            "measured": "3 problems: Import `./utils/money` points at no file in the repository",
+            "fix": "Run `fknow check` and fix the errors first; nothing else matters if the file does not load."
+          },
+          {
+            "nodeId": "file:server/api.py",
+            "proof": "server/api.py:6",
+            "measured": "2 problems: Import `.tax` points at no file in the repository",
+            "fix": "Run `fknow check` and fix the errors first; nothing else matters if the file does not load."
+          },
+          {
+            "nodeId": "file:server/pricing.py",
+            "proof": "server/pricing.py:9",
+            "measured": "1 problem: Syntax error: cannot parse `return total(items) * (1 - pct / 100`",
+            "fix": "Run `fknow check` and fix the errors first; nothing else matters if the file does not load."
+          }
+        ]
+      },
+      {
+        "id": "complexity",
+        "label": "Complexity",
+        "weight": 25,
+        "score": 100,
+        "rule": "Cyclomatic <= 10, cognitive <= 15, nesting <= 4.",
+        "passed": 8,
+        "total": 8,
+        "offenders": []
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "weight": 15,
+        "score": 100,
+        "rule": "Functions <= 60 lines, files <= 600 lines.",
+        "passed": 13,
+        "total": 13,
+        "offenders": []
+      },
+      {
+        "id": "modularity",
+        "label": "Modularity",
+        "weight": 15,
+        "score": 100,
+        "rule": "In no import cycle and imports <= 20 files.",
+        "passed": 5,
+        "total": 5,
+        "offenders": []
+      },
+      {
+        "id": "tests",
+        "label": "Tests",
+        "weight": 15,
+        "score": 0,
+        "rule": "A test file imports the source file, or the file holds its own tests (Rust).",
+        "passed": 0,
+        "total": 5,
+        "offenders": [
+          {
+            "nodeId": "file:web/src/api.ts",
+            "proof": "web/src/api.ts:1",
+            "measured": "3 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:server/pricing.py",
+            "proof": "server/pricing.py:1",
+            "measured": "2 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:server/api.py",
+            "proof": "server/api.py:1",
+            "measured": "2 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:web/src/App.tsx",
+            "proof": "web/src/App.tsx:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          }
+        ]
+      }
+    ],
+    "hotspots": [
+      {
+        "fileId": "file:server/api.py",
+        "path": "server/api.py",
+        "cost": 9.0,
+        "fails": [
+          "correctness",
+          "tests"
+        ]
+      },
+      {
+        "fileId": "file:server/pricing.py",
+        "path": "server/pricing.py",
+        "cost": 9.0,
+        "fails": [
+          "correctness",
+          "tests"
+        ]
+      },
+      {
+        "fileId": "file:web/src/api.ts",
+        "path": "web/src/api.ts",
+        "cost": 9.0,
+        "fails": [
+          "correctness",
+          "tests"
+        ]
+      }
+    ],
+    "files": 5,
+    "functions": 8
   }
 }

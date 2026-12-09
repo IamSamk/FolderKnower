@@ -4,6 +4,10 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Integrity grade in the top bar: click it for the five rules as bars, the worst functions and files per rule, and where to start. Clicking a row opens that box in Code map, and the worst boxes carry a red rim with a word saying why (complex, long, tangled, broken).
+- Proposals inbox: changes your AI agent proposed through `fknow mcp` appear in the top bar. Each shows functions added, removed and changed, callers it may break and the score change. Accept writes the files (refused if any file changed since) and re-reads the folder; Reject deletes it; the eye button marks its boxes on the Code map.
+- The Problems drawer shows again (its styles had been removed).
+
 - Diagrams: a Download button saves the System, Flow or Memory diagram as a PNG image or SVG vector, at its full size.
 - Data tab: Django signals (`@receiver`, `.connect`) and SQLAlchemy events (`listens_for`, `listen`) show up as triggers on their model, with timing, events, what the handler reads and writes, and whether it can reject the change.
 - UI map shows the real thing: when a frontend that runs in a browser is found (Vite, Next.js, Remix, SvelteKit, Nuxt, Astro, Angular, CRA, Gradio, Streamlit, plain HTML), a Live bar offers to start it (you confirm the exact command) or capture a page already running. Each button, field and link is cropped tightly from the rendered page and replaces its sketch, linked to its source line (React 19 dev stacks and source maps, React 18, Vue and Svelte dev info, else the label).

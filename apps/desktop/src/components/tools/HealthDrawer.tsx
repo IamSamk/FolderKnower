@@ -52,7 +52,7 @@ const ORDER: HealthIssue["kind"][] = [
 ];
 
 /** `code` spans in a sentence, without a Markdown parser. */
-function Ticks({ text }: { text: string }) {
+export function Ticks({ text }: { text: string }) {
   return (
     <>
       {text.split("`").map((part, i) =>

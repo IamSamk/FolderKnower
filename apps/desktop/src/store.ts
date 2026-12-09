@@ -11,6 +11,7 @@ import {
   slmStatus,
 } from "./lib/backend";
 import { type Hop, type Indexed, index, trace } from "./lib/graph";
+import type { Proposal } from "./lib/proposals";
 
 export type View =
   | "system"
@@ -64,6 +65,14 @@ interface State {
   healthOpen: boolean;
   toggleHealth: () => void;
   closeHealth: () => void;
+  /** Integrity rating drawer. */
+  integrityOpen: boolean;
+  toggleIntegrity: () => void;
+  /** Proposals inbox drawer, and the proposal drawn on the Code map (if any). */
+  proposalsOpen: boolean;
+  toggleProposals: () => void;
+  previewProposal: Proposal | null;
+  setPreviewProposal: (p: Proposal | null) => void;
   /** Example run the Code map walkthrough should play next; the walkthrough clears it. */
   walkthroughRun: string | null;
   /** True while the walkthrough player owns the Code map (side panels step aside). */
@@ -125,6 +134,14 @@ export const useStore = create<State>((set, get) => ({
   healthOpen: false,
   toggleHealth: () => set((s) => ({ healthOpen: !s.healthOpen })),
   closeHealth: () => set({ healthOpen: false }),
+  integrityOpen: false,
+  toggleIntegrity: () =>
+    set((s) => ({ integrityOpen: !s.integrityOpen, healthOpen: false, proposalsOpen: false })),
+  proposalsOpen: false,
+  toggleProposals: () =>
+    set((s) => ({ proposalsOpen: !s.proposalsOpen, healthOpen: false, integrityOpen: false })),
+  previewProposal: null,
+  setPreviewProposal: (p) => set({ previewProposal: p }),
   walkthroughRun: null,
   walking: false,
   playRun: (runId) => set({ view: "architecture", walkthroughRun: runId }),
@@ -179,7 +196,17 @@ export const useStore = create<State>((set, get) => ({
   },
 
   reset: () =>
-    set({ phase: "welcome", result: null, ix: null, root: null, overrides: {}, log: [] }),
+    set({
+      phase: "welcome",
+      result: null,
+      ix: null,
+      root: null,
+      overrides: {},
+      log: [],
+      previewProposal: null,
+      proposalsOpen: false,
+      integrityOpen: false,
+    }),
   setView: (view) =>
     set((s) => ({ view, workflowOpen: view === "architecture" ? s.workflowOpen : false })),
   drill: (f) => set((s) => ({ stack: [...s.stack, f] })),

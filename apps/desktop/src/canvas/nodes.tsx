@@ -2,6 +2,7 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { motion } from "motion/react";
 import type { DataModel, FunctionNode, SourceFileNode, SubsystemCluster, TierLabel } from "../gen";
 import { CONCEPT_BY_ID } from "../lib/backend";
+import { DIM_WORD, offenderIndex } from "../lib/integrity";
 import { healthOf, issuesOf, SURFACE_TEXT, surfaceOf } from "../lib/surface";
 import { BIGO_COLOR, LAYER_COLOR, ROLE_ICON, TIER_BLURB, TIER_COLOR } from "../lib/theme";
 import { useStore } from "../store";
@@ -52,17 +53,40 @@ function Shell({
   );
 }
 
-/** Border classes and a badge for code that draws on screen, serves an API, or has problems. */
+const offenderCache = new WeakMap<object, Map<string, string[]>>();
+/** Offender index for the current rating, built once per graph. */
+function offendersOf(r: Parameters<typeof offenderIndex>[0]) {
+  if (!r) return new Map<string, string[]>();
+  let m = offenderCache.get(r);
+  if (!m) {
+    m = offenderIndex(r);
+    offenderCache.set(r, m);
+  }
+  return m;
+}
+
+/**
+ * Border classes and a badge for code that draws on screen, serves an API, has problems,
+ * fails an integrity rule, or is touched by the proposal shown on the map.
+ */
 function useMarks(id: string) {
   const ix = useStore((st) => st.ix);
+  const proposal = useStore((st) => st.previewProposal);
   if (!ix) return { cls: "", badge: null };
   const surface = surfaceOf(ix, id);
   const health = healthOf(ix, id);
   const issues = health ? issuesOf(ix, id) : [];
-  const cls = `${surface ? `ak-surf-${surface}` : ""} ${health ? `ak-health-${health}` : ""}`;
+  const fails = offendersOf(ix.g.integrity).get(id) ?? [];
+  const change =
+    proposal?.functions.find((f) => f.id === id)?.status ??
+    (proposal?.files.some((f) => f.fileId === id) ? "changed" : undefined);
+  const cls = `${surface ? `ak-surf-${surface}` : ""} ${health ? `ak-health-${health}` : ""} ${
+    fails.length ? "ak-integ" : ""
+  } ${change ? `ak-prop-${change}` : ""}`;
   const badge =
-    surface || health ? (
+    surface || health || fails.length || change ? (
       <div className="ak-marks">
+        {change && <span className={`ak-mark ak-mark-prop-${change}`}>proposal: {change}</span>}
         {surface && <span className={`ak-mark ak-mark-${surface}`}>{SURFACE_TEXT[surface]}</span>}
         {health && (
           <span
@@ -73,6 +97,15 @@ function useMarks(id: string) {
             {issues.length > 1 ? "s" : ""}
           </span>
         )}
+        {fails.map((d) => (
+          <span
+            key={d}
+            className="ak-mark ak-mark-integ"
+            title="Among the worst for this rule: open Integrity"
+          >
+            {DIM_WORD[d] ?? d}
+          </span>
+        ))}
       </div>
     ) : null;
   return { cls, badge };
