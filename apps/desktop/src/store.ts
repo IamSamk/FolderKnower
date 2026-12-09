@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import type { PortalOrigin } from "./components/Portal";
 import type { TierLabel } from "./gen";
+import type { SystemArchitectureGraph } from "./gen/SystemArchitectureGraph";
 import {
   type AiStatus,
   type AnalyzeResult,
@@ -12,6 +13,7 @@ import {
 } from "./lib/backend";
 import type { Outcome } from "./lib/expectations";
 import { type Hop, type Indexed, index, trace } from "./lib/graph";
+import type { Commit, GraphDiff } from "./lib/history";
 import type { Proposal } from "./lib/proposals";
 
 export type View =
@@ -77,6 +79,10 @@ interface State {
   /** Visual IDE mode on the Code map: Ctrl+K on the selected box asks for a change. */
   editing: boolean;
   toggleEditing: () => void;
+  /** An earlier Git version shown in place of the open map, with what changed since. */
+  version: { commit: Commit; diff: GraphDiff; now: Indexed } | null;
+  showVersion: (commit: Commit, graph: SystemArchitectureGraph, diff: GraphDiff) => void;
+  backToNow: () => void;
   /** The expectation whose path is drawn on the Code map (green proves, red breaks). */
   expectFocus: Outcome | null;
   setExpectFocus: (o: Outcome | null) => void;
@@ -158,6 +164,33 @@ export const useStore = create<State>((set, get) => ({
   setAskOn: (id) => set({ askOn: id }),
   expectFocus: null,
   setExpectFocus: (o) => set({ expectFocus: o }),
+  version: null,
+  showVersion: (commit, graph, diff) =>
+    set((s) => {
+      const now = s.version?.now ?? s.ix;
+      if (!now) return {};
+      return {
+        version: { commit, diff, now },
+        ix: index(graph),
+        stack: [{ level: "system" }],
+        selected: null,
+        hops: [],
+        previewProposal: null,
+        expectFocus: null,
+      };
+    }),
+  backToNow: () =>
+    set((s) =>
+      s.version
+        ? {
+            ix: s.version.now,
+            version: null,
+            stack: [{ level: "system" }],
+            selected: null,
+            hops: [],
+          }
+        : {},
+    ),
   walkthroughRun: null,
   walking: false,
   playRun: (runId) => set({ view: "architecture", walkthroughRun: runId }),
@@ -183,6 +216,7 @@ export const useStore = create<State>((set, get) => ({
       set({
         result,
         ix: index(result.graph),
+        version: null,
         phase: "ready",
         stack: [{ level: "system" }],
         selected: null,
@@ -225,6 +259,7 @@ export const useStore = create<State>((set, get) => ({
       editing: false,
       askOn: null,
       expectFocus: null,
+      version: null,
     }),
   setView: (view) =>
     set((s) => ({ view, workflowOpen: view === "architecture" ? s.workflowOpen : false })),
