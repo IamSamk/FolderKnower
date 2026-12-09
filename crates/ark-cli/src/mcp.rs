@@ -193,6 +193,21 @@ fn tools() -> Value {
             "inputSchema": none,
             "annotations": ro,
         },
+        {
+            "name": "where_would_this_go",
+            "title": "Where would this go?",
+            "description": "Rank the files where a new feature most likely belongs, best first, each with the nearest function and the words that matched (rare words count more). Use it before writing a change to pick its place, then ground the change with impact on that function.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "feature": str_prop("The feature in plain words, e.g. 'rate limit failed login attempts'."),
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 20},
+                },
+                "required": ["feature"],
+                "additionalProperties": false,
+            },
+            "annotations": ro,
+        },
     ])
 }
 
@@ -395,6 +410,11 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
                 serde_json::from_value(args.clone()).map_err(|e| format!("bad arguments: {e}"))?;
             Ok(json!(expect::check(&s.graph()?, &e)))
         }
+        "where_would_this_go" => {
+            let feature = args["feature"].as_str().ok_or("feature is required")?;
+            let limit = args["limit"].as_u64().unwrap_or(5).clamp(1, 20) as usize;
+            Ok(json!(ark_core::place::suggest(&s.graph()?, feature, limit)))
+        }
         "list_requests" => Ok(json!(
             request::list(&s.root)
                 .iter()
@@ -565,7 +585,7 @@ mod tests {
             &json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
         )
         .unwrap();
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 11);
+        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 12);
         let call = |name: &str, args: Value| {
             handle(&s, &json!({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": name, "arguments": args}}))
                 .unwrap()["result"]
@@ -598,5 +618,11 @@ mod tests {
         assert!(ex["structuredContent"]["items"].is_array(), "{ex}");
         let bad = call("check_expectation", json!({"text": "t", "kind": "nope"}));
         assert_eq!(bad["isError"], true);
+        let w = call(
+            "where_would_this_go",
+            json!({"feature": "todo list", "limit": 2}),
+        );
+        assert!(w["structuredContent"]["items"].is_array(), "{w}");
+        assert_eq!(call("where_would_this_go", json!({}))["isError"], true);
     }
 }
