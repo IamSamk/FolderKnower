@@ -36,6 +36,13 @@ callers, callees and integrity problems. When the user says "answer my request" 
 similar), read it, then call `propose_change` with `request` set to its id. Never edit
 the files directly for a request.
 
+A request with `refines` asks to rework an earlier proposal: read it with `get_proposal`,
+keep what still fits, and propose the replacement with `request` set; the old proposal is
+removed when the new one is saved.
+
+Before writing a new feature from scratch, call `where_would_this_go` with the feature in
+plain words to pick its file, then `impact` on the nearest function.
+
 ## Checking quality
 
 - `expectations` before proposing; if a proposal's `expectations` shows one that breaks,

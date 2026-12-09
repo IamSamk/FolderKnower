@@ -27,6 +27,7 @@ Install the CLI first (`curl -fsSL folderknower.vercel.app/i | sh`, Windows:
 | `list_requests`  | read changes the user asked for on a Code map box (Ctrl+K)         |
 | `expectations`   | check the project's saved expectations against the code now        |
 | `check_expectation` | test one sentence about the code without saving it             |
+| `where_would_this_go` | rank the files where a new feature belongs, with the nearest function |
 
 `propose_change` takes `title`, optional `intent`, `anchor` (a Code map node id) and
 `request` (the id of the change request it answers; saving the proposal closes it), and
