@@ -14,6 +14,8 @@ import { Sidebar } from "./components/Sidebar";
 import { SystemView } from "./components/system/SystemView";
 import { TopBar } from "./components/TopBar";
 import { HealthDrawer } from "./components/tools/HealthDrawer";
+import { IntegrityDrawer } from "./components/tools/IntegrityDrawer";
+import { ProposalsDrawer } from "./components/tools/ProposalsDrawer";
 import { UiMap } from "./components/UiMap";
 import { UpdatePopup } from "./components/UpdatePopup";
 import { ArchitectureView } from "./components/Views";
@@ -48,6 +50,8 @@ function Workspace() {
           <Lens />
           {view === "architecture" && <WorkflowDrawer />}
           <HealthDrawer />
+          <IntegrityDrawer />
+          <ProposalsDrawer />
         </main>
         {view !== "live" &&
           view !== "insights" &&
