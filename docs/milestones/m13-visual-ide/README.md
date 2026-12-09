@@ -50,9 +50,12 @@ Every number here is deterministic. A model may write a proposal; it never score
         integrity offenders nearby (grounded context, nothing else)
         (`ark_core::request`, `.fknow/requests/<id>.json`, MCP `list_requests`)
   - [ ] Local model (llama.cpp) or the user's own agent through MCP writes the proposal
-  - [ ] The result renders through Phase 3; Accept / Reject / Refine
-  - [ ] "Where would this go?": before writing code, suggest the box a feature belongs in,
-        ranked by the same graph signals (feature, tier, callers), shown as a pulsing slot
+  - [x] The result renders through Phase 3; Accept / Reject / Refine (a refine request
+        names the proposal; the answer replaces it)
+  - [x] "Where would this go?": before writing code, suggest the box a feature belongs in,
+        ranked by rare shared words in paths, folders and function names
+        (`ark_core::place`, `fknow where`, MCP `where_would_this_go`, Ctrl+K with nothing
+        selected in Edit mode; the best spot pulses)
 - [x] **Phase 5: visualizing expectations**
   - [x] An expectation is a checkable sentence about the graph: "Save reaches the todos
         table", "the frontend never imports the database client", "search stays O(N log N)"
