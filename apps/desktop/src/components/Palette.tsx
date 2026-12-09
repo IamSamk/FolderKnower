@@ -23,7 +23,15 @@ export function Palette() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen(!useStore.getState().paletteOpen);
+        // Edit mode on the Code map: Ctrl+K asks for a change on the selected box.
+        const s = useStore.getState();
+        const box = s.selected;
+        if (s.editing && s.view === "architecture" && box && /^(fn|file):/.test(box)) {
+          setOpen(false);
+          s.setAskOn(box);
+          return;
+        }
+        setOpen(!s.paletteOpen);
       }
       if (e.key === "Escape") setOpen(false);
     };
