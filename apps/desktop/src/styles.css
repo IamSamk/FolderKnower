@@ -6064,7 +6064,8 @@ button.ak-sys-row:hover {
 }
 .ak-history-dots {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
+  min-height: 36px;
   gap: 4px;
   overflow-x: auto;
   padding: 4px 2px;
@@ -6087,6 +6088,33 @@ button.ak-sys-row:hover {
   background: var(--mark);
   transform: scale(1.35);
 }
+.ak-history-dot.scored {
+  width: 8px;
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--prop-add) 55%, var(--surface));
+  border-color: color-mix(in oklch, var(--prop-add) 70%, var(--ink));
+  transition:
+    transform 120ms,
+    height 240ms ease-out;
+}
+.ak-history-dot.scored.g-C {
+  background: color-mix(in oklch, var(--prop-chg) 60%, var(--surface));
+  border-color: color-mix(in oklch, var(--prop-chg) 75%, var(--ink));
+}
+.ak-history-dot.scored.g-D,
+.ak-history-dot.scored.g-F {
+  background: color-mix(in oklch, var(--prop-del) 50%, var(--surface));
+  border-color: var(--prop-del);
+}
+.ak-history-dot.scored:hover,
+.ak-history-dot.scored:focus-visible,
+.ak-history-dot.scored.on {
+  transform: scaleX(1.4);
+}
+.ak-history-dot.scored.on {
+  outline: 2px solid var(--mark);
+  outline-offset: 1px;
+}
 .ak-history-dot.busy {
   animation: ak-history-pulse 0.8s ease-in-out infinite alternate;
 }
@@ -6097,6 +6125,9 @@ button.ak-sys-row:hover {
 }
 .ak-history-now {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
   margin-left: 6px;
   font-size: 11.5px;
   font-weight: 650;

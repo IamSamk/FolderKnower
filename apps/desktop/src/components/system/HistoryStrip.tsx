@@ -1,12 +1,25 @@
 // Git history in Diagrams: a timeline of commits under the diagrams. Picking one
 // analyses that version (from Git, without touching the working tree) and shows it in
 // place of the open map, so every tab and download shows that version. A banner says
-// which version is shown and what changed since; "Back to now" returns.
+// which version is shown and what changed since; "Back to now" returns. Commits whose
+// integrity is known stand as bars as tall as their score; Score fills in the rest,
+// newest first, one version at a time.
 
-import { History, Undo2 } from "lucide-react";
+import { Activity, History, Pause, Undo2 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
-import { type Commit, canTravel, diffSummary, gitLog, graphAt } from "../../lib/history";
+import { useEffect, useRef, useState } from "react";
+import {
+  type Commit,
+  canTravel,
+  diffSummary,
+  gitLog,
+  gitScores,
+  graphAt,
+  type Score,
+  scoreAt,
+  scoreHeight,
+  toScore,
+} from "../../lib/history";
 import { useStore } from "../../store";
 
 const short = (sha: string) => sha.slice(0, 7);
@@ -54,17 +67,37 @@ export function HistoryStrip() {
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [hover, setHover] = useState<Commit | null>(null);
+  const [scores, setScores] = useState<Map<string, Score>>(new Map());
+  const [scoring, setScoring] = useState(false);
+  const stop = useRef(false);
 
   useEffect(() => {
     if (!open || commits) return;
     gitLog(root).then(
-      (l) => setCommits([...l].reverse()),
+      (l) => {
+        const list = [...l].reverse();
+        setCommits(list);
+        gitScores(root, list).then(
+          (s) => setScores(new Map(s.map((x) => [x.sha, x]))),
+          () => {},
+        );
+      },
       (e) => {
         setCommits([]);
         setErr(String(e));
       },
     );
   }, [open, commits, root]);
+
+  // Stop scoring when the strip closes or the folder changes.
+  useEffect(() => {
+    if (!open) stop.current = true;
+  }, [open]);
+  useEffect(() => {
+    stop.current = true;
+    setScores(new Map());
+    setCommits(null);
+  }, [root]);
 
   if (!canTravel(root)) return null;
 
@@ -83,7 +116,32 @@ export function HistoryStrip() {
     }
   };
 
+  const score = async () => {
+    if (scoring) {
+      stop.current = true;
+      return;
+    }
+    if (!root || !commits) return;
+    stop.current = false;
+    setScoring(true);
+    setErr(null);
+    try {
+      for (const c of toScore(commits, scores)) {
+        if (stop.current) break;
+        setBusy(c.sha);
+        const s = await scoreAt(root, c.sha);
+        setScores((m) => new Map(m).set(s.sha, s));
+      }
+    } catch (e) {
+      setErr(String(e));
+    } finally {
+      setBusy(null);
+      setScoring(false);
+    }
+  };
+
   const label = hover ?? version?.commit ?? null;
+  const labelScore = label ? scores.get(label.sha) : undefined;
   return (
     <div className="ak-history">
       <AnimatePresence initial={false}>
@@ -105,6 +163,11 @@ export function HistoryStrip() {
                     {" "}
                     · {day(label.date)} · {label.author}
                   </span>
+                  {labelScore && (
+                    <span className="ak-chip ml-2" title="Integrity at this commit">
+                      {labelScore.grade} {labelScore.score}
+                    </span>
+                  )}
                 </>
               ) : commits === null ? (
                 <span className="ak-muted">Reading Git history…</span>
@@ -117,21 +180,25 @@ export function HistoryStrip() {
               )}
             </div>
             <div className="ak-history-dots">
-              {commits?.map((c) => (
-                <button
-                  key={c.sha}
-                  type="button"
-                  aria-label={`${short(c.sha)} ${c.subject}`}
-                  className={`ak-history-dot ${version?.commit.sha === c.sha ? "on" : ""} ${
-                    busy === c.sha ? "busy" : ""
-                  }`}
-                  onMouseEnter={() => setHover(c)}
-                  onMouseLeave={() => setHover(null)}
-                  onFocus={() => setHover(c)}
-                  onBlur={() => setHover(null)}
-                  onClick={() => void pick(c)}
-                />
-              ))}
+              {commits?.map((c) => {
+                const s = scores.get(c.sha);
+                return (
+                  <button
+                    key={c.sha}
+                    type="button"
+                    aria-label={`${short(c.sha)} ${c.subject}${s ? `, integrity ${s.grade} ${s.score}` : ""}`}
+                    style={s ? { height: scoreHeight(s.score) } : undefined}
+                    className={`ak-history-dot ${s ? `scored g-${s.grade}` : ""} ${
+                      version?.commit.sha === c.sha ? "on" : ""
+                    } ${busy === c.sha ? "busy" : ""}`}
+                    onMouseEnter={() => setHover(c)}
+                    onMouseLeave={() => setHover(null)}
+                    onFocus={() => setHover(c)}
+                    onBlur={() => setHover(null)}
+                    onClick={() => void pick(c)}
+                  />
+                );
+              })}
               {commits && commits.length > 0 && (
                 <button
                   type="button"
@@ -139,6 +206,25 @@ export function HistoryStrip() {
                   onClick={back}
                 >
                   Now
+                </button>
+              )}
+              {commits && commits.length > 0 && (
+                <button
+                  type="button"
+                  className={`ak-history-now ${scoring ? "on" : ""}`}
+                  title={
+                    scoring
+                      ? "Stop scoring"
+                      : "Rate integrity at each commit, newest first (each new version is analysed once)"
+                  }
+                  onClick={() => void score()}
+                >
+                  {scoring ? (
+                    <Pause size={11} strokeWidth={2.6} />
+                  ) : (
+                    <Activity size={11} strokeWidth={2.6} />
+                  )}
+                  {scoring ? " Stop" : " Score"}
                 </button>
               )}
             </div>
