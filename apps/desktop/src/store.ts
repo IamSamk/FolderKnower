@@ -73,6 +73,12 @@ interface State {
   toggleProposals: () => void;
   previewProposal: Proposal | null;
   setPreviewProposal: (p: Proposal | null) => void;
+  /** Visual IDE mode on the Code map: Ctrl+K on the selected box asks for a change. */
+  editing: boolean;
+  toggleEditing: () => void;
+  /** The box a change is being asked on (composer open), or null. */
+  askOn: string | null;
+  setAskOn: (id: string | null) => void;
   /** Example run the Code map walkthrough should play next; the walkthrough clears it. */
   walkthroughRun: string | null;
   /** True while the walkthrough player owns the Code map (side panels step aside). */
@@ -142,6 +148,10 @@ export const useStore = create<State>((set, get) => ({
     set((s) => ({ proposalsOpen: !s.proposalsOpen, healthOpen: false, integrityOpen: false })),
   previewProposal: null,
   setPreviewProposal: (p) => set({ previewProposal: p }),
+  editing: false,
+  toggleEditing: () => set((s) => ({ editing: !s.editing, askOn: null })),
+  askOn: null,
+  setAskOn: (id) => set({ askOn: id }),
   walkthroughRun: null,
   walking: false,
   playRun: (runId) => set({ view: "architecture", walkthroughRun: runId }),
@@ -206,6 +216,8 @@ export const useStore = create<State>((set, get) => ({
       previewProposal: null,
       proposalsOpen: false,
       integrityOpen: false,
+      editing: false,
+      askOn: null,
     }),
   setView: (view) =>
     set((s) => ({ view, workflowOpen: view === "architecture" ? s.workflowOpen : false })),
