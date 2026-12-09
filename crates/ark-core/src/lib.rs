@@ -277,6 +277,26 @@ pub fn analyze(
             && let Ok(s) = fs::read_to_string(root.join(&f.path))
         {
             schema_sources.push((f.path.clone(), s));
+        } else if name.ends_with(".py")
+            && let Ok(s) = fs::read_to_string(root.join(&f.path))
+            && s.len() < 400_000
+            && ["@receiver(", ".connect(", "listens_for(", "event.listen("]
+                .iter()
+                .any(|k| s.contains(k))
+            && [
+                "post_save",
+                "pre_save",
+                "post_delete",
+                "pre_delete",
+                "m2m_changed",
+                "before_",
+                "after_",
+            ]
+            .iter()
+            .any(|k| s.contains(k))
+        {
+            // Django signals and SQLAlchemy events are the ORM's triggers.
+            schema_sources.push((f.path.clone(), s));
         } else if (name.ends_with(".ts") || name.ends_with(".js") || name.ends_with(".mjs"))
             && let Ok(s) = fs::read_to_string(root.join(&f.path))
             && s.len() < 400_000
