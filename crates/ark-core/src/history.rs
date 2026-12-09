@@ -46,6 +46,21 @@ pub struct NodeChange {
     pub status: Change,
 }
 
+/// A commit's integrity score, for the timeline.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Score {
+    pub sha: String,
+    pub score: u32,
+    pub grade: String,
+}
+
+#[derive(Serialize, Deserialize)]
+struct Rated {
+    score: u32,
+    grade: String,
+}
+
 /// What changed between two graphs. Shared by history, proposals and branches.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -124,6 +139,7 @@ pub fn graph_at(root: &Path, sha: &str) -> Result<SystemArchitectureGraph, Strin
         .ok()
         .and_then(|s| serde_json::from_str(&s).ok())
     {
+        remember_score(&dir, &tree, &g);
         return Ok(g);
     }
     let work = dir.join(format!("{tree}.tmp"));
@@ -135,7 +151,60 @@ pub fn graph_at(root: &Path, sha: &str) -> Result<SystemArchitectureGraph, Strin
     if let Ok(s) = serde_json::to_string(&g) {
         let _ = std::fs::write(&cached, s);
     }
+    remember_score(&dir, &tree, &g);
     Ok(g)
+}
+
+fn rating(g: &SystemArchitectureGraph) -> ark_schema::IntegrityRating {
+    g.integrity.clone().unwrap_or_else(|| integrity::rate(g))
+}
+
+fn score_file(dir: &Path, tree: &str) -> PathBuf {
+    dir.join(format!("{tree}.score.json"))
+}
+
+fn remember_score(dir: &Path, tree: &str, g: &SystemArchitectureGraph) {
+    let path = score_file(dir, tree);
+    if path.exists() {
+        return;
+    }
+    let r = rating(g);
+    let rated = Rated {
+        score: r.score,
+        grade: r.grade,
+    };
+    if let Ok(s) = serde_json::to_string(&rated) {
+        let _ = std::fs::write(path, s);
+    }
+}
+
+/// Scores already known for these commits (their version was opened or scored before),
+/// read from small cache files without running Git or the analyser.
+pub fn known_scores(root: &Path, commits: &[Commit]) -> Vec<Score> {
+    let dir = history_dir(root);
+    commits
+        .iter()
+        .filter(|c| valid_sha(&c.tree))
+        .filter_map(|c| {
+            let s = std::fs::read_to_string(score_file(&dir, &c.tree)).ok()?;
+            let r: Rated = serde_json::from_str(&s).ok()?;
+            Some(Score {
+                sha: c.sha.clone(),
+                score: r.score,
+                grade: r.grade,
+            })
+        })
+        .collect()
+}
+
+/// Score one commit, analysing its version first if needed (cached afterwards).
+pub fn score_at(root: &Path, sha: &str) -> Result<Score, String> {
+    let r = rating(&graph_at(root, sha)?);
+    Ok(Score {
+        sha: sha.to_owned(),
+        score: r.score,
+        grade: r.grade,
+    })
 }
 
 fn extract_and_analyze(
@@ -235,14 +304,8 @@ pub fn diff(before: &SystemArchitectureGraph, after: &SystemArchitectureGraph) -
             })
             .collect()
     };
-    let rb = before
-        .integrity
-        .clone()
-        .unwrap_or_else(|| integrity::rate(before));
-    let ra = after
-        .integrity
-        .clone()
-        .unwrap_or_else(|| integrity::rate(after));
+    let rb = rating(before);
+    let ra = rating(after);
     GraphDiff {
         files: changes(&file_map(before), &file_map(after), |a, b| a == b),
         functions: changes(&fn_map(before), &fn_map(after), |a, b| a == b),
@@ -315,5 +378,11 @@ mod tests {
         assert_eq!(df.files[0].status, Change::Changed);
 
         assert!(graph_at(d, "--help").is_err());
+
+        // Both versions were opened, so both scores are known without analysing again.
+        let known = known_scores(d, &commits);
+        assert_eq!(known.len(), 2);
+        assert_eq!(score_at(d, &commits[0].sha).unwrap(), known[0]);
+        assert!(known[0].score <= 100 && !known[0].grade.is_empty());
     }
 }
