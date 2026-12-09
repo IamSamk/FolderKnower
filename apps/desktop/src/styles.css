@@ -5902,6 +5902,43 @@ button.ak-sys-row:hover {
   background: color-mix(in oklch, var(--prop-chg) 22%, var(--surface));
   font-size: 12px;
 }
+.ak-where {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 8px;
+}
+.ak-where-spot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid color-mix(in oklch, var(--ink) 12%, transparent);
+  text-align: left;
+}
+.ak-where-spot:hover,
+.ak-where-spot:focus-visible {
+  border-color: var(--accent);
+}
+.ak-where-spot.best {
+  border: 2px dashed var(--prop-add);
+  animation: ak-where-pulse 1.4s ease-in-out infinite alternate;
+}
+@keyframes ak-where-pulse {
+  from {
+    background: transparent;
+  }
+  to {
+    background: color-mix(in oklch, var(--prop-add) 14%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak-where-spot.best {
+    animation: none;
+  }
+}
 .ak-ask-facts {
   display: flex;
   flex-wrap: wrap;
