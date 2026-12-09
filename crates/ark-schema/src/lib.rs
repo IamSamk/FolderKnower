@@ -115,7 +115,8 @@ pub struct IntegrityRating {
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 #[ts(rename_all = "camelCase")]
 pub struct IntegrityDimension {
-    /// `correctness`, `complexity`, `size`, `modularity` or `tests`.
+    /// `correctness`, `complexity`, `size`, `modularity`, `tests`, or `expectations` (only
+    /// when the project has `.fknow/expectations.json`).
     pub id: String,
     pub label: String,
     /// Weight in the total, out of 100.

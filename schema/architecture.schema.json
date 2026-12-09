@@ -1746,7 +1746,7 @@
       "type": "object",
       "properties": {
         "id": {
-          "description": "`correctness`, `complexity`, `size`, `modularity` or `tests`.",
+          "description": "`correctness`, `complexity`, `size`, `modularity`, `tests`, or `expectations` (only\nwhen the project has `.fknow/expectations.json`).",
           "type": "string"
         },
         "label": {
