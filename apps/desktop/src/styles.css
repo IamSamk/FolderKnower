@@ -5820,9 +5820,14 @@ button.ak-sys-row:hover {
   outline-offset: 2px;
 }
 .ak-node.ak-prop-removed {
+  background: color-mix(in oklch, var(--prop-del) 8%, transparent);
   outline: 3px dashed var(--prop-del);
   outline-offset: 2px;
-  opacity: 0.75;
+  opacity: 0.6;
+}
+.ak-node.ak-prop-removed .ak-title {
+  text-decoration: line-through;
+  text-decoration-color: var(--prop-del);
 }
 .ak-node.ak-prop-changed {
   outline: 3px solid var(--prop-chg);
