@@ -24,8 +24,10 @@ Install the CLI first (`curl -fsSL folderknower.vercel.app/i | sh`, Windows:
 | `propose_change` | submit an edit for review; returns its parsed effect              |
 | `list_proposals` | list saved proposals                                               |
 | `get_proposal`   | read one proposal in full                                          |
+| `list_requests`  | read changes the user asked for on a Code map box (Ctrl+K)         |
 
-`propose_change` takes `title`, optional `intent` and `anchor` (a Code map node id), and
+`propose_change` takes `title`, optional `intent`, `anchor` (a Code map node id) and
+`request` (the id of the change request it answers; saving the proposal closes it), and
 `edits`. Each edit has a `path` and exactly one of `content` (the whole new file),
 `replacements` (`[{oldText, newText}]`, each `oldText` must match exactly once) or
 `delete: true`. The same edit on the same code always gets the same id.
