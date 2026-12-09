@@ -6,6 +6,7 @@ use std::path::PathBuf;
 
 use ark_core::{
     ark_schema::SystemArchitectureGraph,
+    expect,
     proposal::{self, Proposal},
     request,
 };
@@ -77,4 +78,14 @@ pub fn requests_list(root: String) -> Result<Vec<RequestOut>, String> {
 #[tauri::command]
 pub fn request_close(root: String, id: String) -> Result<bool, String> {
     Ok(request::close(&root_of(&root)?, &id))
+}
+
+/// The project's expectations (`.fknow/expectations.json`) checked against the open map.
+#[tauri::command]
+pub fn expectations_check(
+    root: String,
+    graph: SystemArchitectureGraph,
+) -> Result<Vec<expect::Outcome>, String> {
+    let list = expect::load(&root_of(&root)?)?;
+    Ok(expect::check_all(&graph, &list))
 }
