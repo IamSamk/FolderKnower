@@ -6,6 +6,7 @@
 import { Check, Copy, Eye, GitPullRequestArrow, RefreshCw, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
+import { lineDiff } from "../../lib/lineDiff";
 import {
   acceptProposal,
   canPropose,
@@ -27,7 +28,9 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
   const setPreview = useStore((s) => s.setPreviewProposal);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [codeOf, setCodeOf] = useState<string | null>(null);
   const delta = p.integrityAfter - p.integrityBefore;
+  const opened = p.functions.find((f) => f.id === codeOf);
   const showing = preview?.id === p.id;
   const act = async (accept: boolean) => {
     if (!root) return;
@@ -70,8 +73,9 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
           <button
             key={f.id}
             type="button"
-            className={`ak-prop-fn ${f.status}`}
+            className={`ak-prop-fn ${f.status} ${codeOf === f.id ? "open" : ""}`}
             onClick={() => {
+              setCodeOf((c) => (c === f.id ? null : f.id));
               // A new function is not in the map yet: open its file with the proposal shown.
               setPreview(p);
               if (f.status !== "added") return reveal(f.id);
@@ -97,6 +101,19 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
           </button>
         ))}
       </div>
+      {opened && (opened.codeBefore || opened.codeAfter) && (
+        <pre className="ak-prop-code" title={`${opened.name} before and after`}>
+          {lineDiff(opened.codeBefore ?? "", opened.codeAfter ?? "").map((l, i) => (
+            <div
+              // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
+              key={i}
+              className={l.t === "+" ? "add" : l.t === "-" ? "del" : ""}
+            >
+              {l.t} {l.s}
+            </div>
+          ))}
+        </pre>
+      )}
       <div className="ak-muted mt-1 text-[11.5px]">
         {p.files.map((f) => `${f.path} (+${f.linesAdded} -${f.linesRemoved})`).join(", ")}
       </div>
