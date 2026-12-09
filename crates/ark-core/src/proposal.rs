@@ -716,7 +716,11 @@ mod tests {
         assert_eq!(st.get("fresh"), Some(&ChangeStatus::Added));
         assert_eq!(st.get("gone"), Some(&ChangeStatus::Removed));
         let gone = p.functions.iter().find(|f| f.name == "gone").unwrap();
-        assert!(gone.code_before.as_deref().is_some_and(|c| c.contains("return 2")));
+        assert!(
+            gone.code_before
+                .as_deref()
+                .is_some_and(|c| c.contains("return 2"))
+        );
         assert!(gone.code_after.is_none());
         assert_eq!(st.get("edit"), Some(&ChangeStatus::Changed));
         assert!(!st.contains_key("keep"));
