@@ -45,6 +45,8 @@ export interface Proposal {
   integrityAfter: number;
   gradeBefore: string;
   gradeAfter: string;
+  /** Calls the change adds: green arrows on the Code map. */
+  newCalls?: { from: string; to: string; line: number }[];
   /** Each saved expectation, checked before and after. */
   expectations?: { text: string; before: boolean; after: boolean; reason: string }[];
 }
