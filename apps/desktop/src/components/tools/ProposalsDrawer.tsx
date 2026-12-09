@@ -104,10 +104,7 @@ function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
       {opened && (opened.codeBefore || opened.codeAfter) && (
         <pre className="ak-prop-code" title={`${opened.name} before and after`}>
           {lineDiff(opened.codeBefore ?? "", opened.codeAfter ?? "").map((l, i) => (
-            <div
-              key={i}
-              className={l.t === "+" ? "add" : l.t === "-" ? "del" : ""}
-            >
+            <div key={i} className={l.t === "+" ? "add" : l.t === "-" ? "del" : ""}>
               {l.t} {l.s}
             </div>
           ))}
