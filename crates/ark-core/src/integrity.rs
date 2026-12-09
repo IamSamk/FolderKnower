@@ -6,9 +6,12 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+pub use ark_schema::{
+    IntegrityDimension as Dimension, IntegrityHotspot as Hotspot, IntegrityOffender,
+    IntegrityRating,
+};
 use ark_schema::{NonCodeKind, Severity, SourceFileNode, SystemArchitectureGraph};
 use ark_structure::is_test_path;
-use serde::{Deserialize, Serialize};
 
 pub const MAX_CYCLOMATIC: u32 = 10;
 pub const MAX_COGNITIVE: u32 = 15;
@@ -19,63 +22,13 @@ pub const MAX_FAN_OUT: usize = 20;
 /// Offenders listed per dimension.
 const TOP: usize = 10;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct IntegrityRating {
-    /// 0..=100, the weighted mean of the dimension scores.
-    pub score: u32,
-    /// `A`..`E`.
-    pub grade: String,
-    pub dimensions: Vec<Dimension>,
-    /// Files that cost the most points, worst first.
-    pub hotspots: Vec<Hotspot>,
-    pub files: u32,
-    pub functions: u32,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Dimension {
-    /// `correctness`, `complexity`, `size`, `modularity`, `tests`.
-    pub id: String,
-    pub label: String,
-    /// Weight in the total, out of 100.
-    pub weight: u32,
-    /// 0..=100.
-    pub score: u32,
-    /// The rule a unit must pass, in words.
-    pub rule: String,
-    pub passed: u32,
-    pub total: u32,
-    /// Worst first, at most ten.
-    pub offenders: Vec<Offender>,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Offender {
-    /// `fn:` or `file:` id, the same ids Code map uses.
-    pub node_id: String,
-    /// `path:line`.
-    pub proof: String,
-    /// What was measured, e.g. `cyclomatic 23, cognitive 41`.
-    pub measured: String,
-    /// What to try, in one sentence.
-    pub fix: String,
-    /// How far past the limit, for ordering (higher is worse).
-    #[serde(skip)]
-    pub badness: f64,
-}
-
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct Hotspot {
-    pub file_id: String,
-    pub path: String,
-    /// Points of the total score this file costs (0..=100 scale), two decimals.
-    pub cost: f64,
-    /// Dimension ids it fails.
-    pub fails: Vec<String>,
+/// An offender while ranking; `badness` orders them and is then dropped.
+struct Offender {
+    node_id: String,
+    proof: String,
+    measured: String,
+    fix: String,
+    badness: f64,
 }
 
 pub fn grade(score: u32) -> &'static str {
@@ -109,7 +62,7 @@ fn pct(passed: f64, total: f64) -> u32 {
     }
 }
 
-fn finish(mut offenders: Vec<Offender>) -> Vec<Offender> {
+fn finish(mut offenders: Vec<Offender>) -> Vec<IntegrityOffender> {
     offenders.sort_by(|a, b| {
         b.badness
             .total_cmp(&a.badness)
@@ -117,6 +70,14 @@ fn finish(mut offenders: Vec<Offender>) -> Vec<Offender> {
     });
     offenders.truncate(TOP);
     offenders
+        .into_iter()
+        .map(|o| IntegrityOffender {
+            node_id: o.node_id,
+            proof: o.proof,
+            measured: o.measured,
+            fix: o.fix,
+        })
+        .collect()
 }
 
 /// Rust keeps unit tests in the file (`#[cfg(test)]`) or in a `mod tests;` next to it,
