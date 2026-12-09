@@ -1,0 +1,226 @@
+// Proposals inbox: changes an AI agent sent through `fknow mcp`. Each shows the boxes it
+// adds (green), removes (red) and changes (amber), the callers it may break and the
+// score change. Accept writes the files; reject deletes the proposal. Nothing is written
+// before you press Accept.
+
+import { Check, Eye, GitPullRequestArrow, RefreshCw, X } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  acceptProposal,
+  canPropose,
+  listProposals,
+  type Proposal,
+  rejectProposal,
+} from "../../lib/proposals";
+import { useStore } from "../../store";
+
+const SIGN = { added: "+", removed: "-", changed: "~" } as const;
+
+function Card({ p, onDone }: { p: Proposal; onDone: (msg: string) => void }) {
+  const root = useStore((s) => s.root);
+  const reveal = useStore((s) => s.reveal);
+  const preview = useStore((s) => s.previewProposal);
+  const setPreview = useStore((s) => s.setPreviewProposal);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const delta = p.integrityAfter - p.integrityBefore;
+  const showing = preview?.id === p.id;
+  const act = async (accept: boolean) => {
+    if (!root) return;
+    setBusy(true);
+    setErr(null);
+    try {
+      if (accept) {
+        const files = await acceptProposal(root, p.id);
+        onDone(
+          `Wrote ${files.length} file${files.length === 1 ? "" : "s"}. Reading the folder again.`,
+        );
+        if (showing) setPreview(null);
+        void useStore.getState().start(root);
+        return;
+      } else {
+        await rejectProposal(root, p.id);
+        onDone("Proposal deleted.");
+      }
+      if (showing) setPreview(null);
+    } catch (e) {
+      setErr(String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className={`ak-tool-card ak-proposal ${showing ? "on" : ""}`}>
+      <div className="flex items-center gap-1.5">
+        <b>{p.title}</b>
+        <span
+          className={`ak-chip ml-auto ${delta < 0 ? "ak-delta-down" : delta > 0 ? "ak-delta-up" : ""}`}
+          title="Integrity before and after"
+        >
+          {p.gradeBefore} {p.integrityBefore} → {p.gradeAfter} {p.integrityAfter}
+        </span>
+      </div>
+      {p.intent && <p className="ak-muted">{p.intent}</p>}
+      <div className="ak-prop-fns">
+        {p.functions.map((f) => (
+          <button
+            key={f.id}
+            type="button"
+            className={`ak-prop-fn ${f.status}`}
+            onClick={() => f.status !== "added" && reveal(f.id)}
+            title={`${f.proof}${f.signatureChanged ? " (parameters changed)" : ""}`}
+          >
+            {SIGN[f.status]} {f.name}
+            {f.cyclomaticBefore !== undefined &&
+              f.cyclomaticAfter !== undefined &&
+              f.cyclomaticBefore !== f.cyclomaticAfter && (
+                <span className="ak-muted">
+                  {" "}
+                  cx {f.cyclomaticBefore}→{f.cyclomaticAfter}
+                </span>
+              )}
+          </button>
+        ))}
+      </div>
+      <div className="ak-muted mt-1 text-[11.5px]">
+        {p.files.map((f) => `${f.path} (+${f.linesAdded} -${f.linesRemoved})`).join(", ")}
+      </div>
+      {p.files.some((f) => f.syntaxErrors?.length) && (
+        <p className="ak-prop-warn">
+          Does not parse: {p.files.flatMap((f) => f.syntaxErrors ?? []).join("; ")}
+        </p>
+      )}
+      {p.atRisk.length > 0 && (
+        <div className="mt-1">
+          <div className="text-[12px] font-bold">
+            May break {p.atRisk.length} caller{p.atRisk.length === 1 ? "" : "s"}
+          </div>
+          {p.atRisk.map((a) => (
+            <button
+              key={`${a.caller}>${a.callee}`}
+              type="button"
+              className="ak-tool-row"
+              onClick={() => reveal(a.caller)}
+            >
+              <span className="ak-mono">{a.caller.replace(/^fn:/, "")}</span>
+              <span className="ak-muted">{a.reason}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      {err && <p className="ak-prop-warn">{err}</p>}
+      <div className="mt-2 flex gap-2">
+        <button type="button" className="ak-btn" disabled={busy} onClick={() => void act(true)}>
+          <Check size={14} /> Accept
+        </button>
+        <button
+          type="button"
+          className="ak-btn ghost"
+          disabled={busy}
+          onClick={() => void act(false)}
+        >
+          <X size={14} /> Reject
+        </button>
+        <button
+          type="button"
+          className={`ak-iconbtn ml-auto ${showing ? "on" : ""}`}
+          aria-pressed={showing}
+          title="Mark the changed boxes on the Code map"
+          onClick={() => setPreview(showing ? null : p)}
+        >
+          <Eye size={15} />
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Proposals in the open folder, re-read when the drawer opens or the window regains focus. */
+export function useProposals() {
+  const root = useStore((s) => s.root);
+  const [list, setList] = useState<Proposal[]>([]);
+  const refresh = useCallback(() => {
+    listProposals(root).then(setList, () => setList([]));
+  }, [root]);
+  useEffect(() => {
+    refresh();
+    window.addEventListener("focus", refresh);
+    return () => window.removeEventListener("focus", refresh);
+  }, [refresh]);
+  return { list, refresh };
+}
+
+export function ProposalsDrawer() {
+  const open = useStore((s) => s.proposalsOpen);
+  const toggle = useStore((s) => s.toggleProposals);
+  const root = useStore((s) => s.root);
+  const { list, refresh } = useProposals();
+  const [note, setNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (open) refresh();
+  }, [open, refresh]);
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.aside
+          className="ak-tools"
+          initial={{ opacity: 0, x: 40 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 40 }}
+          transition={{ type: "spring", stiffness: 360, damping: 34 }}
+        >
+          <div className="ak-tools-top">
+            <GitPullRequestArrow size={18} />
+            <div>
+              <div className="text-[15px] font-bold">Proposals</div>
+              <div className="ak-muted text-[12px]">
+                Changes your AI agent proposed through <code className="ak-tick">fknow mcp</code>.
+                Nothing is written until you accept.
+              </div>
+            </div>
+            <button
+              type="button"
+              className="ak-iconbtn ml-auto"
+              onClick={refresh}
+              aria-label="Refresh"
+            >
+              <RefreshCw size={15} />
+            </button>
+            <button type="button" className="ak-iconbtn" onClick={toggle} aria-label="Close">
+              <X size={15} />
+            </button>
+          </div>
+          <div className="ak-tools-body">
+            {note && <div className="ak-tool-card">{note}</div>}
+            {!canPropose(root) && (
+              <div className="ak-tool-card">
+                <b>Open your own folder in the desktop app</b>
+                <p className="ak-muted">Examples cannot receive proposals.</p>
+              </div>
+            )}
+            {canPropose(root) && list.length === 0 && (
+              <div className="ak-tool-card">
+                <b>No proposals yet</b>
+                <p className="ak-muted">
+                  Connect your editor's agent: run <code className="ak-tick">fknow mcp {root}</code>{" "}
+                  as an MCP server, then ask it to propose a change instead of editing files.
+                </p>
+              </div>
+            )}
+            {list.map((p) => (
+              <Card
+                key={p.id}
+                p={p}
+                onDone={(msg) => {
+                  setNote(msg);
+                  refresh();
+                }}
+              />
+            ))}
+          </div>
+        </motion.aside>
+      )}
+    </AnimatePresence>
+  );
+}
