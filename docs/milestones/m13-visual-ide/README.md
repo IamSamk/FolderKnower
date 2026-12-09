@@ -40,12 +40,14 @@ Every number here is deterministic. A model may write a proposal; it never score
         removed, integrity before / after
   - [ ] Code map overlay: green fill for added boxes, red dashed ghost boxes for removed
         ones kept in place, amber rim for changed, new arrows drawn in green
+        (done: green boxes for added functions in the file view, red / amber rims)
   - [ ] Side panel: per-box before/after code, the callers at risk, the score change
   - [ ] Walkthrough thread hook: a proposal plays as a walkthrough over the new arrows
 - [ ] **Phase 4: Ctrl+K on a node (visual IDE mode)**
-  - [ ] Toggle "Edit" in Code map; Ctrl+K on a box opens a prompt anchored to that box
-  - [ ] The prompt carries the box's code, its callers and callees, the rules and the
+  - [x] Toggle "Edit" in Code map; Ctrl+K on a box opens a prompt anchored to that box
+  - [x] The prompt carries the box's code, its callers and callees, the rules and the
         integrity offenders nearby (grounded context, nothing else)
+        (`ark_core::request`, `.fknow/requests/<id>.json`, MCP `list_requests`)
   - [ ] Local model (llama.cpp) or the user's own agent through MCP writes the proposal
   - [ ] The result renders through Phase 3; Accept / Reject / Refine
   - [ ] "Where would this go?": before writing code, suggest the box a feature belongs in,
@@ -99,6 +101,7 @@ The graph is built once at start and rebuilt when a proposal is checked.
 | `propose_change` | the parsed effect of the edit, saved as a proposal                 |
 | `list_proposals` | saved proposals, newest first                                      |
 | `get_proposal`   | one proposal in full                                               |
+| `list_requests`  | open Ctrl+K change requests with their grounded context            |
 
 Rules: the server never writes source files, never runs project code and never opens a
 network socket. Paths outside the repository are refused.
