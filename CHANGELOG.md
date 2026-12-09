@@ -4,6 +4,8 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Integrity over time: on the History timeline, every commit whose version you have opened shows as a bar as tall as its integrity score, coloured by grade, and hovering shows the grade. **Score** rates the rest, newest first, one version at a time; press again to stop. Each version is analysed once. `fknow history` lists the known grades too.
+
 - Refine a proposal: the Refine button in the Proposals drawer opens the Ctrl K box on the change's function. Say what should be different; your agent's answer replaces the old proposal.
 - Where would this go? In Edit mode on the Code map, press Ctrl K with nothing selected and describe a feature. FolderKnower lists the files it most likely belongs in, with the nearest function and the words that matched; pick one to ask for the change right there. Also `fknow where` and the MCP tool `where_would_this_go`.
 
