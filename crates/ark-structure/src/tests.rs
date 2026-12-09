@@ -315,3 +315,59 @@ fn drop_table_and_drizzle() {
     assert_eq!(posts.fields[1].on_delete.as_deref(), Some("cascade"));
     assert!(posts.fields.iter().any(|f| f.name == "bio" && f.nullable));
 }
+
+#[test]
+fn orm_hooks_become_triggers() {
+    let files = fixture();
+    let linked = link(&files, &LinkInputs::default());
+    let s = build(&StructureInput {
+        files: &files,
+        linked: &linked,
+        schema_sources: &[],
+        overrides: &BTreeMap::new(),
+    });
+    let src = r#"
+@receiver(post_save, sender=Todo)
+def audit_todo(sender, instance, **kw):
+    User.objects.create(name="x")
+
+@receiver([pre_delete], sender=Todo)
+def guard(sender, instance, **kw):
+    raise PermissionError("no")
+
+def tidy(sender, **kw):
+    pass
+post_delete.connect(tidy, sender=Todo)
+
+@event.listens_for(Todo, "before_update")
+def stamp(mapper, conn, target):
+    target.touched = True
+"#;
+    let hooks = ormhooks::extract("web/signals.py", src, &s.data_models);
+    let by = |n: &str| hooks.iter().find(|h| h.name == n).unwrap();
+    let a = by("audit_todo");
+    assert_eq!(a.timing.as_deref(), Some("AFTER"));
+    assert_eq!(a.events, ["INSERT", "UPDATE"]);
+    assert_eq!(a.source.as_deref(), Some("django"));
+    assert_eq!(a.writes, ["model:web/models.py#User"]);
+    assert!(!a.can_reject);
+    assert!(by("guard").can_reject);
+    assert_eq!(by("tidy").events, ["DELETE"]);
+    assert_eq!(by("stamp").source.as_deref(), Some("sqlalchemy"));
+    assert_eq!(by("stamp").timing.as_deref(), Some("BEFORE"));
+    assert!(
+        a.summary
+            .starts_with("Django signal fires after `todos` rows")
+    );
+    assert_eq!(
+        a.on.as_deref(),
+        Some(
+            s.data_models
+                .iter()
+                .find(|m| m.name == "Todo")
+                .unwrap()
+                .id
+                .as_str()
+        )
+    );
+}
