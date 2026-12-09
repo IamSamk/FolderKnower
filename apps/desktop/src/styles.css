@@ -5715,3 +5715,35 @@ button.ak-sys-row:hover {
   font-size: 10.5px;
   color: var(--accent);
 }
+
+/* ---- Side drawers: Problems, Integrity, Proposals ---- */
+.ak-tools {
+  position: absolute;
+  right: 16px;
+  top: 12px;
+  bottom: 16px;
+  width: min(460px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  border: var(--b) solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  box-shadow: var(--sh-lg);
+  z-index: 26;
+  overflow: hidden;
+}
+.ak-tools-top {
+  display: flex;
+  align-items: center;
+  padding: 12px 14px 8px;
+}
+.ak-tools-body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
