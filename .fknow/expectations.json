@@ -1,0 +1,26 @@
+[
+  {
+    "text": "The schema crate never depends on the core",
+    "kind": "neverImports",
+    "from": "crates/ark-schema/",
+    "to": "crates/ark-core/"
+  },
+  {
+    "text": "The desktop UI never imports generated code outside src/gen",
+    "kind": "neverImports",
+    "from": "apps/desktop/src/components/",
+    "to": "apps/desktop/src-tauri/"
+  },
+  {
+    "text": "Checking a proposal rates its integrity",
+    "kind": "reaches",
+    "from": "fn:crates/ark-core/src/proposal.rs#check",
+    "to": "crates/ark-core/src/integrity.rs"
+  },
+  {
+    "text": "The MCP server stays simple",
+    "kind": "maxComplexity",
+    "target": "crates/ark-cli/src/mcp.rs",
+    "cyclomatic": 30
+  }
+]
