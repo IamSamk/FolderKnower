@@ -12,6 +12,7 @@ import { useStore } from "../../store";
 export function AskComposer() {
   const askOn = useStore((s) => s.askOn);
   const setAskOn = useStore((s) => s.setAskOn);
+  const refines = useStore((s) => s.askRefines);
   const ix = useStore((s) => s.ix);
   const root = useStore((s) => s.root);
   const [prompt, setPrompt] = useState("");
@@ -50,7 +51,7 @@ export function AskComposer() {
     setBusy(true);
     setErr(null);
     try {
-      setDone(await createRequest(root, ix.g, askOn, prompt));
+      setDone(await createRequest(root, ix.g, askOn, prompt, refines?.id ?? null));
     } catch (e) {
       setErr(String(e));
     } finally {
@@ -92,6 +93,11 @@ export function AskComposer() {
               <span className="ak-mono">{name}</span>
               <span className="ak-muted truncate text-[11px]">{proof}</span>
             </div>
+            {refines && (
+              <div className="ak-ask-refine">
+                Refining <b>{refines.title}</b>. The answer replaces it.
+              </div>
+            )}
             <div className="ak-ask-facts">
               {facts.map((f) => (
                 <span key={f} className="ak-ask-fact">
@@ -127,7 +133,11 @@ export function AskComposer() {
                   autoFocus
                   className="ak-palette-input ak-ask-input"
                   rows={3}
-                  placeholder="What should change here? e.g. add rate limiting, split this up, handle the empty case"
+                  placeholder={
+                    refines
+                      ? "What should be different? e.g. keep the old name, also cover the error path"
+                      : "What should change here? e.g. add rate limiting, split this up, handle the empty case"
+                  }
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
                   onKeyDown={(e) => {

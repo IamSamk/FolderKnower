@@ -5896,6 +5896,12 @@ button.ak-sys-row:hover {
   color: var(--ink);
   font-weight: 650;
 }
+.ak-ask-refine {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: color-mix(in oklch, var(--prop-chg) 22%, var(--surface));
+  font-size: 12px;
+}
 .ak-ask-facts {
   display: flex;
   flex-wrap: wrap;
