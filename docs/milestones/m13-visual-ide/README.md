@@ -38,7 +38,7 @@ Every number here is deterministic. A model may write a proposal; it never score
 - [ ] **Phase 3: visual diff renderer** (shared by proposals, commits and branches)
   - [ ] One `GraphDiff` type: functions and files added / removed / changed, edges added /
         removed, integrity before / after
-  - [ ] Code map overlay: green fill for added boxes, red dashed ghost boxes for removed
+  - [x] Code map overlay: green fill for added boxes, red dashed ghost boxes for removed
         ones kept in place, amber rim for changed, new arrows drawn in green
         (done: green boxes for added functions in the file view, red / amber rims)
   - [x] Side panel: per-box before/after code, the callers at risk, the score change
