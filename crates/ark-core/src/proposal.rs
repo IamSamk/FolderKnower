@@ -125,6 +125,10 @@ pub struct Proposal {
     pub grade_after: String,
     /// Resulting text per path (`None` for a delete), so accepting needs no re-apply.
     pub result: BTreeMap<String, Option<String>>,
+    /// blake3 of each file as the proposal saw it (`None`: did not exist). Accepting
+    /// refuses when a file has changed since.
+    #[serde(default)]
+    pub before: BTreeMap<String, Option<String>>,
     pub input: ProposalInput,
 }
 
@@ -144,6 +148,10 @@ pub enum ProposalError {
     Read(String, String),
     #[error("no edits")]
     Empty,
+    #[error("{0} changed since the proposal was made; check it again")]
+    Stale(String),
+    #[error("{0}: cannot write: {1}")]
+    Write(String, String),
 }
 
 /// Reject absolute paths, `..`, and anything under `.git` or `.fknow`.
@@ -471,9 +479,52 @@ pub fn check(
         integrity_after: after_rating.score,
         grade_before: before_rating.grade,
         grade_after: after_rating.grade,
+        before: original
+            .iter()
+            .map(|(p, t)| (p.clone(), t.as_deref().map(hash)))
+            .collect(),
         result,
         input,
     })
+}
+
+fn hash(s: &str) -> String {
+    blake3::hash(s.as_bytes()).to_hex().to_string()
+}
+
+/// Write a proposal's files, then delete the proposal. Refuses, writing nothing, when
+/// any file differs from what the proposal saw. Returns the paths written or deleted.
+pub fn accept(root: &Path, p: &Proposal) -> Result<Vec<String>, ProposalError> {
+    for path in p.result.keys() {
+        let rel = safe_rel(path)?;
+        let now = std::fs::read_to_string(root.join(rel)).ok();
+        let expected = p.before.get(path).cloned().flatten();
+        if p.before.is_empty() || now.as_deref().map(hash) != expected {
+            return Err(ProposalError::Stale(path.clone()));
+        }
+    }
+    let mut done = Vec::new();
+    for (path, text) in &p.result {
+        let full = root.join(safe_rel(path)?);
+        let r = match text {
+            Some(t) => full
+                .parent()
+                .map_or(Ok(()), std::fs::create_dir_all)
+                .and_then(|()| std::fs::write(&full, t)),
+            None => std::fs::remove_file(&full),
+        };
+        r.map_err(|e| ProposalError::Write(path.clone(), e.to_string()))?;
+        done.push(path.clone());
+    }
+    reject(root, &p.id);
+    Ok(done)
+}
+
+/// Delete a saved proposal. Returns whether one was there.
+pub fn reject(root: &Path, id: &str) -> bool {
+    id.bytes().all(|b| b.is_ascii_hexdigit())
+        && !id.is_empty()
+        && std::fs::remove_file(root.join(PROPOSALS_DIR).join(format!("{id}.json"))).is_ok()
 }
 
 /// Save under `<root>/.fknow/proposals/<id>.json`; returns the path written.
@@ -605,5 +656,41 @@ mod tests {
         assert_eq!(list(tmp.path()).len(), 1);
         assert_eq!(load(tmp.path(), &p.id).unwrap().id, p.id);
         assert!(load(tmp.path(), "../x").is_none());
+
+        // A file edited after the proposal: accept refuses and writes nothing.
+        std::fs::write(tmp.path().join("m.py"), "def keep():\n    return 9\n").unwrap();
+        assert!(matches!(
+            accept(tmp.path(), &p),
+            Err(ProposalError::Stale(_))
+        ));
+        // Fresh proposal on the current text: accept writes it and removes the proposal.
+        let p2 = check(
+            tmp.path(),
+            &g,
+            ProposalInput {
+                title: "t2".into(),
+                intent: String::new(),
+                anchor: None,
+                edits: vec![FileEdit {
+                    path: "m.py".into(),
+                    content: None,
+                    replacements: vec![Replacement {
+                        old_text: "9".into(),
+                        new_text: "10".into(),
+                    }],
+                    delete: false,
+                }],
+            },
+        )
+        .unwrap();
+        save(tmp.path(), &p2).unwrap();
+        assert_eq!(accept(tmp.path(), &p2).unwrap(), vec!["m.py".to_owned()]);
+        assert!(
+            std::fs::read_to_string(tmp.path().join("m.py"))
+                .unwrap()
+                .contains("10")
+        );
+        assert!(load(tmp.path(), &p2.id).is_none());
+        assert!(reject(tmp.path(), &p.id));
     }
 }
