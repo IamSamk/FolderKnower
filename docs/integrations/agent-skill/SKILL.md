@@ -38,6 +38,9 @@ the files directly for a request.
 
 ## Checking quality
 
+- `expectations` before proposing; if a proposal's `expectations` shows one that breaks,
+  fix the edit or say why. `check_expectation` tests a rule the user states in chat.
+
 - `integrity` before and after a refactor. Quote the grade and the dimension that moved.
 - `check` after edits made outside proposals, to catch broken imports and missing
   packages without running the app.
