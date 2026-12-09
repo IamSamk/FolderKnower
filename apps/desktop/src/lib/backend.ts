@@ -242,6 +242,29 @@ export async function exportJson(graph: SystemArchitectureGraph): Promise<string
   return path;
 }
 
+/** Save a downloaded diagram: the browser downloads it, the desktop app asks where to put it. */
+export async function saveBytes(name: string, data: Blob): Promise<string | null> {
+  const ext = name.split(".").pop() ?? "png";
+  if (!checkIsTauri()) {
+    const url = URL.createObjectURL(data);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    a.click();
+    URL.revokeObjectURL(url);
+    return name;
+  }
+  const { save } = await import("@tauri-apps/plugin-dialog");
+  const path = await save({
+    defaultPath: name,
+    filters: [{ name: ext.toUpperCase(), extensions: [ext] }],
+  });
+  if (!path) return null;
+  const bytes = Array.from(new Uint8Array(await data.arrayBuffer()));
+  await invoke("save_bytes", { path, data: bytes });
+  return path;
+}
+
 /** Copy a Markdown digest (size, tiers, Mermaid diagrams, routes, health) to the clipboard. */
 export async function copyDigest(graph: SystemArchitectureGraph): Promise<boolean> {
   if (!checkIsTauri()) return false;
