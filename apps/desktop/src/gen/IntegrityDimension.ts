@@ -6,7 +6,8 @@ import type { IntegrityOffender } from "./IntegrityOffender";
  */
 export type IntegrityDimension = { 
 /**
- * `correctness`, `complexity`, `size`, `modularity` or `tests`.
+ * `correctness`, `complexity`, `size`, `modularity`, `tests`, or `expectations` (only
+ * when the project has `.fknow/expectations.json`).
  */
 id: string, label: string, 
 /**

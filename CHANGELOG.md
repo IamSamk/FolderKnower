@@ -4,6 +4,7 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Integrity gains an Expectations rule (weight 15) when your project has `.fknow/expectations.json`: the share of your sentences that hold. Without expectations the score is unchanged.
 - Proposals: click a function in a proposal to see its code before and after, with added lines in green and removed lines in red.
 - Git history in Diagrams: the History button opens a timeline of commits. Pick one to see the app as it was at that commit, in every tab (and download its diagrams); a banner says what changed since (files and functions added, removed, changed) and the integrity score then and now. "Back to now" returns. Read from Git on your computer only; your files are never touched. Each version is analysed once and cached.
 - `fknow history <repo>` lists commits; `--at <commit>` shows what changed since then.

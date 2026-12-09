@@ -10,6 +10,7 @@ export const DIM_WORD: Record<string, string> = {
   size: "long",
   modularity: "tangled",
   tests: "untested",
+  expectations: "breaks a rule",
 };
 
 /** Grade colour, red (E) to green (A), all OKLCH at one lightness. */

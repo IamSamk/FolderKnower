@@ -90,12 +90,66 @@ pub fn has_inline_tests(src: &str) -> bool {
 }
 
 /// Rate a graph, reading Rust files under `root` to find their inline tests.
+/// Adds an "Expectations" dimension when `.fknow/expectations.json` holds any.
 pub fn rate_at(g: &SystemArchitectureGraph, root: &std::path::Path) -> IntegrityRating {
-    rate_with(g, &|path: &str| {
+    let r = rate_with(g, &|path: &str| {
         path.ends_with(".rs")
             && std::fs::read_to_string(root.join(path)).is_ok_and(|s| has_inline_tests(&s))
-    })
+    });
+    let list = crate::expect::load(root).unwrap_or_default();
+    with_expectations(r, &crate::expect::check_all(g, &list))
 }
+
+/// Weighted mean of the dimensions' scores, rounded.
+fn overall(dimensions: &[Dimension]) -> u32 {
+    let w: u32 = dimensions.iter().map(|d| d.weight).sum();
+    if w == 0 {
+        return 0;
+    }
+    let total: f64 = dimensions
+        .iter()
+        .map(|d| f64::from(d.weight) * f64::from(d.score))
+        .sum();
+    (total / f64::from(w)).round() as u32
+}
+
+/// Add the share of the project's expectations that hold as a sixth dimension (weight
+/// 15). No expectations, no dimension: the rating is unchanged.
+pub fn with_expectations(
+    mut r: IntegrityRating,
+    outcomes: &[crate::expect::Outcome],
+) -> IntegrityRating {
+    if outcomes.is_empty() {
+        return r;
+    }
+    let passed = outcomes.iter().filter(|o| o.passed).count();
+    let offenders = outcomes
+        .iter()
+        .filter(|o| !o.passed)
+        .take(TOP)
+        .map(|o| IntegrityOffender {
+            node_id: o.path.first().cloned().unwrap_or_default(),
+            proof: EXPECT_FILE.into(),
+            measured: format!("{}: {}", o.text, o.reason),
+            fix: "Change the code so it holds again, or update the expectation if the design changed.".into(),
+        })
+        .collect();
+    r.dimensions.push(Dimension {
+        id: "expectations".into(),
+        label: "Expectations".into(),
+        weight: 15,
+        score: pct(passed as f64, outcomes.len() as f64),
+        rule: format!("Each sentence in {EXPECT_FILE} holds."),
+        passed: passed as u32,
+        total: outcomes.len() as u32,
+        offenders,
+    });
+    r.score = overall(&r.dimensions);
+    r.grade = grade(r.score).to_owned();
+    r
+}
+
+const EXPECT_FILE: &str = crate::expect::EXPECTATIONS_FILE;
 
 /// Rate a graph alone (no inline-test lookup).
 pub fn rate(g: &SystemArchitectureGraph) -> IntegrityRating {
@@ -354,12 +408,7 @@ pub fn rate_with(
     };
 
     let dimensions = vec![correctness, complexity, size, modularity, tests];
-    let total: f64 = dimensions
-        .iter()
-        .map(|d| f64::from(d.weight) * f64::from(d.score))
-        .sum::<f64>()
-        / 100.0;
-    let score = total.round() as u32;
+    let score = overall(&dimensions);
 
     let path_of: BTreeMap<&str, &str> = files
         .iter()
@@ -515,5 +564,40 @@ mod tests {
         assert!(has_inline_tests("fn a() {}\n#[cfg(test)]\nmod tests {}"));
         assert!(has_inline_tests("mod tests;"));
         assert!(!has_inline_tests("fn tests() {}"));
+    }
+
+    #[test]
+    fn expectations_add_a_dimension_only_when_present() {
+        let r = IntegrityRating {
+            score: 80,
+            grade: "B".into(),
+            dimensions: vec![Dimension {
+                id: "x".into(),
+                label: "X".into(),
+                weight: 85,
+                score: 80,
+                rule: String::new(),
+                passed: 8,
+                total: 10,
+                offenders: vec![],
+            }],
+            hotspots: vec![],
+            files: 1,
+            functions: 1,
+        };
+        assert_eq!(with_expectations(r.clone(), &[]), r);
+        let o = |passed| crate::expect::Outcome {
+            text: "t".into(),
+            passed,
+            reason: "r".into(),
+            path: vec!["fn:a#b".into()],
+        };
+        let r2 = with_expectations(r, &[o(true), o(false)]);
+        assert_eq!(r2.dimensions.len(), 2);
+        assert_eq!(r2.dimensions[1].score, 50);
+        assert_eq!(r2.dimensions[1].offenders[0].node_id, "fn:a#b");
+        // (85 * 80 + 15 * 50) / 100
+        assert_eq!(r2.score, 76);
+        assert_eq!(r2.grade, "C");
     }
 }
