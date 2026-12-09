@@ -119,6 +119,16 @@ fn snippet(src: &str, f: &FnFact) -> Option<String> {
     Some(b[..end].to_owned())
 }
 
+/// A call the proposal adds, from a new or changed function to a known one.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct NewCall {
+    pub from: String,
+    pub to: String,
+    /// Line of the call in the new text.
+    pub line: u32,
+}
+
 /// An expectation checked before and after a proposal.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -158,6 +168,9 @@ pub struct Proposal {
     pub integrity_after: u32,
     pub grade_before: String,
     pub grade_after: String,
+    /// Calls the change adds (new arrows on the Code map).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub new_calls: Vec<NewCall>,
     /// Each expectation in `.fknow/expectations.json`, checked before and after.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub expectations: Vec<ExpectationChange>,
@@ -339,6 +352,20 @@ pub fn check(
     let mut files = Vec::new();
     let mut functions = Vec::new();
     let mut at_risk = BTreeSet::new();
+    let mut new_calls: BTreeSet<NewCall> = BTreeSet::new();
+    let mut graph_by_name: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for f in graph
+        .tiers
+        .iter()
+        .flat_map(|t| &t.clusters)
+        .flat_map(|c| &c.files)
+        .flat_map(|f| &f.functions)
+    {
+        graph_by_name
+            .entry(f.name.as_str())
+            .or_default()
+            .push(f.id.as_str());
+    }
     for (path, new) in &result {
         let old = original[path].as_deref();
         if old == new.as_deref() {
@@ -383,6 +410,30 @@ pub fn check(
         let (om, nm) = (by_q(&old_fns), by_q(&new_fns));
         for (q, nf) in &nm {
             let id = fn_id(path, q);
+            // Calls this function makes that it did not make before: drawn as new arrows.
+            let before: BTreeSet<&str> = om
+                .get(q)
+                .map(|o| o.calls.iter().map(|c| c.callee.as_str()).collect())
+                .unwrap_or_default();
+            for c in nf
+                .calls
+                .iter()
+                .filter(|c| !before.contains(c.callee.as_str()))
+            {
+                let local: Vec<&FnFact> = nm.values().filter(|x| x.name == c.callee).collect();
+                let to = match (local.as_slice(), graph_by_name.get(c.callee.as_str())) {
+                    ([one], _) => Some(fn_id(path, &one.qualname)),
+                    ([], Some(ids)) if ids.len() == 1 => Some(ids[0].to_owned()),
+                    _ => None,
+                };
+                if let Some(to) = to.filter(|t| *t != id) {
+                    new_calls.insert(NewCall {
+                        from: id.clone(),
+                        to,
+                        line: c.line,
+                    });
+                }
+            }
             match om.get(q) {
                 None => functions.push(FnChange {
                     id,
@@ -537,6 +588,7 @@ pub fn check(
         integrity_after: after_rating.score,
         grade_before: before_rating.grade,
         grade_after: after_rating.grade,
+        new_calls: new_calls.into_iter().collect(),
         expectations,
         before: original
             .iter()
@@ -716,6 +768,7 @@ mod tests {
         assert_eq!(st.get("fresh"), Some(&ChangeStatus::Added));
         assert_eq!(st.get("gone"), Some(&ChangeStatus::Removed));
         let gone = p.functions.iter().find(|f| f.name == "gone").unwrap();
+        assert!(p.new_calls.iter().all(|c| c.from != c.to));
         assert!(
             gone.code_before
                 .as_deref()
@@ -777,5 +830,44 @@ mod tests {
         );
         assert!(load(tmp.path(), &p2.id).is_none());
         assert!(reject(tmp.path(), &p.id));
+    }
+
+    #[test]
+    fn new_calls_become_arrows() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(
+            tmp.path().join("a.py"),
+            "def a():\n    return 1\n\ndef b():\n    return 2\n",
+        )
+        .unwrap();
+        let opts = crate::Options {
+            no_cache: true,
+            ..crate::Options::default()
+        };
+        let (g, _) = crate::analyze(tmp.path(), &opts, &|_| {}).unwrap();
+        let input = ProposalInput {
+            title: "t".into(),
+            intent: String::new(),
+            anchor: None,
+            request: None,
+            edits: vec![FileEdit {
+                path: "a.py".into(),
+                content: None,
+                replacements: vec![Replacement {
+                    old_text: "return 1".into(),
+                    new_text: "return b()".into(),
+                }],
+                delete: false,
+            }],
+        };
+        let p = check(tmp.path(), &g, input).unwrap();
+        assert_eq!(
+            p.new_calls,
+            vec![NewCall {
+                from: "fn:a.py#a".into(),
+                to: "fn:a.py#b".into(),
+                line: 2
+            }]
+        );
     }
 }
