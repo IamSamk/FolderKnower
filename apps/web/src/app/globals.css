@@ -316,42 +316,119 @@ body {
   animation-name: ak-grade-b;
 }
 @keyframes ak-ask {
-  0%, 4% { opacity: 0; transform: translateY(8px); }
-  8%, 50% { opacity: 1; transform: none; }
-  58%, 100% { opacity: 0; }
+  0%,
+  4% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  8%,
+  50% {
+    opacity: 1;
+    transform: none;
+  }
+  58%,
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes ak-typing {
-  0%, 8% { width: 0; }
-  26%, 100% { width: 26ch; }
+  0%,
+  8% {
+    width: 0;
+  }
+  26%,
+  100% {
+    width: 26ch;
+  }
 }
 @keyframes ak-arrow {
-  0%, 30% { opacity: 0; }
-  38%, 92% { opacity: 1; }
-  100% { opacity: 0; }
+  0%,
+  30% {
+    opacity: 0;
+  }
+  38%,
+  92% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes ak-new {
-  0%, 30% { opacity: 0; transform: translateX(24px) scale(0.92); filter: blur(4px); }
-  38%, 92% { opacity: 1; transform: none; filter: none; }
-  100% { opacity: 0; }
+  0%,
+  30% {
+    opacity: 0;
+    transform: translateX(24px) scale(0.92);
+    filter: blur(4px);
+  }
+  38%,
+  92% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes ak-old {
-  0%, 46% { opacity: 0; transform: translateX(24px); }
-  54%, 92% { opacity: 1; transform: none; }
-  100% { opacity: 0; }
+  0%,
+  46% {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  54%,
+  92% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
 }
 @keyframes ak-grade-a {
-  0%, 60% { opacity: 1; filter: none; }
-  66%, 94% { opacity: 0; filter: blur(4px); }
-  100% { opacity: 1; filter: none; }
+  0%,
+  60% {
+    opacity: 1;
+    filter: none;
+  }
+  66%,
+  94% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    filter: none;
+  }
 }
 @keyframes ak-grade-b {
-  0%, 60% { opacity: 0; filter: blur(4px); }
-  66%, 94% { opacity: 1; filter: none; }
-  100% { opacity: 0; filter: blur(4px); }
+  0%,
+  60% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  66%,
+  94% {
+    opacity: 1;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+    filter: blur(4px);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ak-demo-box, .ak-ask, .ak-new, .ak-old, .ak-arrow, .ak-type, .ak-grade > * {
+  .ak-demo-box,
+  .ak-ask,
+  .ak-new,
+  .ak-old,
+  .ak-arrow,
+  .ak-type,
+  .ak-grade > * {
     animation: none;
   }
-  .ak-grade-b { opacity: 0; }
+  .ak-grade-b {
+    opacity: 0;
+  }
 }

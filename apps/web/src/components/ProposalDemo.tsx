@@ -35,6 +35,7 @@ export function ProposalDemo() {
           preserveAspectRatio="none"
           fill="none"
         >
+          <title>Arrow from the function to the proposed one</title>
           <path
             d="M200 135 C 270 135, 290 90, 360 90"
             stroke="var(--ok)"

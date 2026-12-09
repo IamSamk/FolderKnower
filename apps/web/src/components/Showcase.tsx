@@ -61,6 +61,8 @@ export function Showcase() {
 
   return (
     <div
+      role="group"
+      aria-label="App screenshots carousel"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
@@ -82,7 +84,10 @@ export function Showcase() {
                 key={`${i}-${paused}`}
                 aria-hidden="true"
                 className="ak-progress"
-                style={{ animationDuration: `${MS}ms`, animationPlayState: paused ? "paused" : "running" }}
+                style={{
+                  animationDuration: `${MS}ms`,
+                  animationPlayState: paused ? "paused" : "running",
+                }}
               />
             )}
           </button>
