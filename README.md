@@ -54,6 +54,7 @@ fknow ontology                                      # the Systems Ontology catal
 fknow integrity path/to/repo --min 70               # 0-100 score, A-E grade; exit 1 below 70
 fknow expect path/to/repo                           # check .fknow/expectations.json; exit 1 on a failure
 fknow history path/to/repo --at <commit>            # what changed since a commit, integrity then and now
+fknow where path/to/repo "rate limit logins"       # where a new feature most likely belongs
 fknow mcp path/to/repo                              # MCP server for IDEs and AI agents
 ```
 
