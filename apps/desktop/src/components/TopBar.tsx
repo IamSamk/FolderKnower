@@ -13,6 +13,7 @@ import {
   MousePointer2,
   Network,
   Package,
+  PencilLine,
   RefreshCw,
   Route,
   Search,
@@ -197,6 +198,8 @@ export function TopBar() {
   const proposalsOpen = useStore((s) => s.proposalsOpen);
   const toggleProposals = useStore((s) => s.toggleProposals);
   const root = useStore((s) => s.root);
+  const editing = useStore((s) => s.editing);
+  const toggleEditing = useStore((s) => s.toggleEditing);
   const { list: proposals } = useProposals();
   if (!ix) return null;
   const top = stack[stack.length - 1];
@@ -320,6 +323,18 @@ export function TopBar() {
               {rating.grade}
             </span>
             {rating.score}
+          </button>
+        )}
+        {canPropose(root) && view === "architecture" && (
+          <button
+            type="button"
+            className={`ak-tool ak-tool-label ${editing ? "on" : ""}`}
+            aria-pressed={editing}
+            onClick={toggleEditing}
+            title="Edit mode: select a box, press Ctrl K and say what should change there"
+          >
+            <PencilLine size={15} strokeWidth={2.4} />
+            Edit
           </button>
         )}
         {canPropose(root) && (
