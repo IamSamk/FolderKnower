@@ -53,7 +53,7 @@ Every number here is deterministic. A model may write a proposal; it never score
   - [ ] The result renders through Phase 3; Accept / Reject / Refine
   - [ ] "Where would this go?": before writing code, suggest the box a feature belongs in,
         ranked by the same graph signals (feature, tier, callers), shown as a pulsing slot
-- [x] **Phase 5: visualizing expectations** ("expectations met" integrity dimension still open)
+- [x] **Phase 5: visualizing expectations**
   - [x] An expectation is a checkable sentence about the graph: "Save reaches the todos
         table", "the frontend never imports the database client", "search stays O(N log N)"
   - [x] Stored in `.fknow/expectations.json`, checked on every scan and on every proposal
@@ -61,7 +61,7 @@ Every number here is deterministic. A model may write a proposal; it never score
   - [x] Pass/fail overlay: the path that proves it in green, the hop that breaks it in red
         (Integrity drawer > Expectations; click draws the path)
   - [x] MCP tool `check_expectation`, so an agent can test its own change before proposing
-  - [ ] Integrity rating gains an "expectations met" dimension once any exist
+  - [x] Integrity rating gains an "expectations met" dimension once any exist
 - [ ] **Phase 6: Git history in Diagrams**
   - [x] Timeline strip under the Diagrams tab: commits from `git log` (no network)
   - [x] Pick a commit: its tree is analyzed from `git archive` into a temp dir, cached by
