@@ -111,7 +111,7 @@ fn tools() -> Value {
                     "title": str_prop("Short title, e.g. 'Add rate limiting to login'."),
                     "intent": str_prop("Why, in a sentence or two."),
                     "anchor": str_prop("Optional Code map node id the change is centred on."),
-                    "request": str_prop("Optional id of the change request this answers (from list_requests); saving closes it."),
+                    "request": str_prop("Optional id of the change request this answers (from list_requests); saving closes it, and replaces the proposal it refines, if any."),
                     "edits": {
                         "type": "array",
                         "minItems": 1,
@@ -350,6 +350,9 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
             let saved = proposal::save(&s.root, &p).map_err(|e| e.to_string())?;
             if let Some(r) = &asked {
                 request::close(&s.root, &r.id);
+                if let Some(old) = &r.refines {
+                    proposal::reject(&s.root, &old.proposal);
+                }
             }
             let mut out = serde_json::to_value(&p).map_err(|e| e.to_string())?;
             if let Some(o) = out.as_object_mut() {
