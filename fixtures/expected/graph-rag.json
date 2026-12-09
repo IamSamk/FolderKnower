@@ -2549,5 +2549,125 @@
       "meaning": "max rounds",
       "proof": "app/src/config.py:7"
     }
-  ]
+  ],
+  "integrity": {
+    "score": 85,
+    "grade": "B",
+    "dimensions": [
+      {
+        "id": "correctness",
+        "label": "Correctness",
+        "weight": 30,
+        "score": 100,
+        "rule": "No error-level problem in the file (a warning costs half).",
+        "passed": 11,
+        "total": 11,
+        "offenders": []
+      },
+      {
+        "id": "complexity",
+        "label": "Complexity",
+        "weight": 25,
+        "score": 100,
+        "rule": "Cyclomatic <= 10, cognitive <= 15, nesting <= 4.",
+        "passed": 18,
+        "total": 18,
+        "offenders": []
+      },
+      {
+        "id": "size",
+        "label": "Size",
+        "weight": 15,
+        "score": 100,
+        "rule": "Functions <= 60 lines, files <= 600 lines.",
+        "passed": 29,
+        "total": 29,
+        "offenders": []
+      },
+      {
+        "id": "modularity",
+        "label": "Modularity",
+        "weight": 15,
+        "score": 100,
+        "rule": "In no import cycle and imports <= 20 files.",
+        "passed": 11,
+        "total": 11,
+        "offenders": []
+      },
+      {
+        "id": "tests",
+        "label": "Tests",
+        "weight": 15,
+        "score": 0,
+        "rule": "A test file imports the source file, or the file holds its own tests (Rust).",
+        "passed": 0,
+        "total": 11,
+        "offenders": [
+          {
+            "nodeId": "file:app/src/pg_store.py",
+            "proof": "app/src/pg_store.py:1",
+            "measured": "3 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/src/retrieval.py",
+            "proof": "app/src/retrieval.py:1",
+            "measured": "3 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/src/ingest.py",
+            "proof": "app/src/ingest.py:1",
+            "measured": "3 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:frontend/src/lib/api.js",
+            "proof": "frontend/src/lib/api.js:1",
+            "measured": "2 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/src/embed_client.py",
+            "proof": "app/src/embed_client.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/src/llm/client.py",
+            "proof": "app/src/llm/client.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/src/graph.py",
+            "proof": "app/src/graph.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/src/rerank.py",
+            "proof": "app/src/rerank.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:frontend/src/App.jsx",
+            "proof": "frontend/src/App.jsx:1",
+            "measured": "2 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          },
+          {
+            "nodeId": "file:app/src/main.py",
+            "proof": "app/src/main.py:1",
+            "measured": "1 functions, no test imports this file",
+            "fix": "Add a test that imports this file and calls its busiest function."
+          }
+        ]
+      }
+    ],
+    "hotspots": [],
+    "files": 11,
+    "functions": 18
+  }
 }
