@@ -82,10 +82,22 @@ export interface Neighbor {
   proof: string;
 }
 
+/** The Code map box to ask a refinement on: the proposal's anchor, else its first
+ *  changed or removed function still on the map, else its first file. */
+export function refineAnchor(p: Proposal, has: (id: string) => boolean): string | null {
+  if (p.anchor && has(p.anchor)) return p.anchor;
+  const fn = p.functions.find((f) => f.status !== "added" && has(f.id));
+  if (fn) return fn.id;
+  const file = p.files.map((f) => `file:${f.path}`).find(has);
+  return file ?? null;
+}
+
 export interface ChangeRequest {
   id: string;
   anchor: string;
   prompt: string;
+  /** The proposal this ask refines; the answer replaces it. */
+  refines?: { proposal: string; title: string };
   context: {
     name: string;
     proof: string;
@@ -107,8 +119,9 @@ export async function createRequest(
   graph: unknown,
   anchor: string,
   prompt: string,
+  refines: string | null = null,
 ): Promise<RequestOut> {
-  return invoke<RequestOut>("request_create", { root, graph, anchor, prompt });
+  return invoke<RequestOut>("request_create", { root, graph, anchor, prompt, refines });
 }
 
 export async function listRequests(root: string | null): Promise<RequestOut[]> {
