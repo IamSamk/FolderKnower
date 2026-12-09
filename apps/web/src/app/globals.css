@@ -236,3 +236,122 @@ body {
     background-size: 24px 24px;
   }
 }
+
+/* Showcase tabs and screenshots */
+.ak-shot {
+  opacity: 0;
+  filter: blur(6px);
+  transform: scale(1.015);
+  transition:
+    opacity 0.45s ease,
+    filter 0.45s ease,
+    transform 0.6s ease;
+  mix-blend-mode: multiply;
+}
+.ak-shot-on {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+.ak-progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--on-accent);
+  opacity: 0.55;
+  transform-origin: left;
+  animation: ak-fill linear forwards;
+}
+@keyframes ak-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Proposal illustration: one 9s loop */
+.ak-demo-box,
+.ak-ask,
+.ak-new,
+.ak-old,
+.ak-arrow {
+  animation-duration: 9s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease;
+}
+.ak-ask {
+  animation-name: ak-ask;
+}
+.ak-new {
+  animation-name: ak-new;
+}
+.ak-arrow {
+  animation-name: ak-arrow;
+}
+.ak-old {
+  animation-name: ak-old;
+}
+.ak-type {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: ak-typing 9s steps(26) infinite;
+}
+.ak-grade {
+  display: grid;
+}
+.ak-grade > * {
+  grid-area: 1 / 1;
+  animation-duration: 9s;
+  animation-iteration-count: infinite;
+}
+.ak-grade-a {
+  animation-name: ak-grade-a;
+}
+.ak-grade-b {
+  animation-name: ak-grade-b;
+}
+@keyframes ak-ask {
+  0%, 4% { opacity: 0; transform: translateY(8px); }
+  8%, 50% { opacity: 1; transform: none; }
+  58%, 100% { opacity: 0; }
+}
+@keyframes ak-typing {
+  0%, 8% { width: 0; }
+  26%, 100% { width: 26ch; }
+}
+@keyframes ak-arrow {
+  0%, 30% { opacity: 0; }
+  38%, 92% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes ak-new {
+  0%, 30% { opacity: 0; transform: translateX(24px) scale(0.92); filter: blur(4px); }
+  38%, 92% { opacity: 1; transform: none; filter: none; }
+  100% { opacity: 0; }
+}
+@keyframes ak-old {
+  0%, 46% { opacity: 0; transform: translateX(24px); }
+  54%, 92% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@keyframes ak-grade-a {
+  0%, 60% { opacity: 1; filter: none; }
+  66%, 94% { opacity: 0; filter: blur(4px); }
+  100% { opacity: 1; filter: none; }
+}
+@keyframes ak-grade-b {
+  0%, 60% { opacity: 0; filter: blur(4px); }
+  66%, 94% { opacity: 1; filter: none; }
+  100% { opacity: 0; filter: blur(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak-demo-box, .ak-ask, .ak-new, .ak-old, .ak-arrow, .ak-type, .ak-grade > * {
+    animation: none;
+  }
+  .ak-grade-b { opacity: 0; }
+}
