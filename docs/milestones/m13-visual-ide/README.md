@@ -71,7 +71,10 @@ Every number here is deterministic. A model may write a proposal; it never score
         tree hash, and diffed against the current graph through Phase 3
         (`ark_core::history`: private index + `checkout-index` into the cache dir;
         `GraphDiff`; `fknow history --at`; every tab shows that version until "Back to now")
-  - [ ] Scrub the timeline to watch the architecture grow; integrity score per commit
+  - [x] Integrity score per commit: known scores stand as bars on the timeline, Score
+        fills in the rest newest first (`history::known_scores` / `score_at`, cached as
+        `<tree>.score.json`; `fknow history` shows known grades)
+  - [ ] Scrub the timeline to watch the architecture grow
   - [x] Download any version's diagrams (the Diagrams tab export, per revision)
 
 ## Integrity rating
