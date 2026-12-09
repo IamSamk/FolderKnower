@@ -7,7 +7,7 @@ import type { Proposal } from "../lib/proposals";
 import { PROTOCOL_COLOR, TIER_COLOR, TIER_ORDER } from "../lib/theme";
 import type { Focus } from "../store";
 
-export type FlowKind = "http" | "sql" | "call" | "import" | "relation" | "mirror";
+export type FlowKind = "http" | "sql" | "call" | "import" | "relation" | "mirror" | "proposed";
 
 export interface FlowEdgeData extends Record<string, unknown> {
   kind: FlowKind;
@@ -31,6 +31,8 @@ const KIND_COLOR: Record<FlowKind, string> = {
   import: "oklch(72.9% 0.039 289)",
   relation: "oklch(62.2% 0.133 162)",
   mirror: "oklch(57.9% 0.247 288)",
+  /** A call a previewed proposal adds (same green as --prop-add). */
+  proposed: "oklch(70% 0.17 150)",
 };
 
 export const SIZE: Record<string, { w: number; h: number }> = {
@@ -463,7 +465,6 @@ export function withProposal(built: Built, focus: Focus, p: Proposal | null): Bu
   const fileId = focus.fileId;
   const path = fileId.replace(/^file:/, "");
   const added = p.functions.filter((f) => f.status === "added" && f.id.startsWith(`fn:${path}#`));
-  if (!added.length) return built;
   const nodes = [
     ...built.nodes,
     ...added.map(
@@ -475,5 +476,19 @@ export function withProposal(built: Built, focus: Focus, p: Proposal | null): Bu
       }),
     ),
   ];
-  return { ...built, nodes };
+  // New calls between boxes on screen, drawn as green arrows.
+  const shown = new Set(nodes.map((n) => n.id));
+  const arrows = (p.newCalls ?? [])
+    .filter((c) => shown.has(c.from) && shown.has(c.to))
+    .map(
+      (c): Edge<FlowEdgeData> => ({
+        id: `proposed:${c.from}->${c.to}`,
+        source: c.from,
+        target: c.to,
+        type: "flow",
+        data: { kind: "proposed", color: KIND_COLOR.proposed, label: "new call" },
+      }),
+    );
+  if (!added.length && !arrows.length) return built;
+  return { ...built, nodes, edges: [...built.edges, ...arrows] };
 }
