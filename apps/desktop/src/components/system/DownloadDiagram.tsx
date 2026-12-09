@@ -7,7 +7,7 @@ import { downloadDiagram, type ImageKind } from "../../lib/diagramExport";
 
 const KINDS: { k: ImageKind; label: string; hint: string }[] = [
   { k: "png", label: "PNG image", hint: "For slides, docs and chats" },
-  { k: "svg", label: "SVG vector", hint: "Sharp at any size, editable in Figma" },
+  { k: "svg", label: "SVG vector", hint: "Sharp at any size; opens in any browser" },
 ];
 
 export function DownloadDiagram({
