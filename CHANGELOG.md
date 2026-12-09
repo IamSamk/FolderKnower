@@ -4,6 +4,7 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Proposals: click a function in a proposal to see its code before and after, with added lines in green and removed lines in red.
 - Git history in Diagrams: the History button opens a timeline of commits. Pick one to see the app as it was at that commit, in every tab (and download its diagrams); a banner says what changed since (files and functions added, removed, changed) and the integrity score then and now. "Back to now" returns. Read from Git on your computer only; your files are never touched. Each version is analysed once and cached.
 - `fknow history <repo>` lists commits; `--at <commit>` shows what changed since then.
 - Expectations: write sentences your code must keep true in `.fknow/expectations.json` (a call path exists, one folder never imports another, a folder stays under a complexity limit). The Integrity drawer lists each as pass or fail with why; click one to draw its path on the Code map, green where it holds and red where it breaks. Proposals show which expectations a change breaks. `fknow expect` checks them in CI; your agent can use the `expectations` and `check_expectation` tools.
