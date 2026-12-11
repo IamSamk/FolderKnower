@@ -609,4 +609,23 @@ mod tests {
         assert_eq!(sniff(b"ab\0cd").kind, K::Other);
         assert_eq!(sniff(b"").kind, K::Other);
     }
+
+    #[test]
+    fn docs_in_step() {
+        let path =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/file-types.md");
+        let doc = std::fs::read_to_string(&path).unwrap();
+        let (a, b) = ("<!-- table:start -->\n", "<!-- table:end -->");
+        let (i, j) = (doc.find(a).unwrap() + a.len(), doc.find(b).unwrap());
+        let want = render_markdown();
+        if std::env::var_os("UPDATE_DOCS").is_some() {
+            std::fs::write(&path, format!("{}{want}{}", &doc[..i], &doc[j..])).unwrap();
+        } else {
+            assert_eq!(
+                &doc[i..j],
+                want,
+                "run UPDATE_DOCS=1 cargo test -p ark-scan docs_in_step"
+            );
+        }
+    }
 }
