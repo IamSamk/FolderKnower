@@ -4,6 +4,13 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-11
+
+- Fixed a crash that stopped the analysis on SQL files with arrow or accented characters in comments, which also left the app unable to analyse anything else afterwards. A problem file now only skips itself.
+- Cancel an analysis: press Esc or the Cancel button on the Analyzing screen. It really stops the scan and takes you back to the start.
+- Analyzing now shows time elapsed and an estimate of the time left, plus how many files are done.
+- Huge folders are safe: installed packages and environments (site-packages, conda pkgs and envs, caches) are skipped, a whole drive skips the operating system's folders, and a scan stops at 40,000 files with a note in the sidebar saying the picture is partial.
+
 ## [0.15.0] - 2026-12-09
 
 - Integrity over time: on the History timeline, every commit whose version you have opened shows as a bar as tall as its integrity score, coloured by grade, and hovering shows the grade. **Score** rates the rest, newest first, one version at a time; press again to stop. Each version is analysed once. `fknow history` lists the known grades too.
