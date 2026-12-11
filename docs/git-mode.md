@@ -57,6 +57,19 @@ from your current commit with the picked commit on top. Your open branch and you
 changes stay as they are. Merge commits are refused. If the change collides with your branch,
 nothing is kept and the files that collide are named.
 
+## Changes list
+
+Under the commit list, **Changes** names every file and function that changed. Click a row
+and the Code map flies to that box, opens the right subsystem and lights the box. Use the
+arrows, or the counter, to step to the next or previous change. Removed code is drawn where
+it was, as a struck box.
+
+## Progress
+
+Comparing and rating read the old code, so they can take a while. A bar shows the percentage
+and a **Cancel** button stops the work. Git and the other helper programs start without a
+console window, so nothing flashes on Windows.
+
 ## From a terminal
 
 ```

@@ -4,6 +4,10 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Git mode: a **Changes** list for the picked commit or compare. Each changed file and function is a row. Click one and the Code map flies to its box and lights it up. Previous and next buttons step through the list.
+- Reading Git no longer flashes console windows on Windows. Every child process starts hidden. A calm progress bar with a percentage and a Cancel button shows while a commit is compared or rated.
+- Diagram PNG and SVG export: arrowheads are solid and edge colours are written plainly, so arrows stay thin and clear.
+
 ## [0.16.0] - 2026-12-11
 
 - Git mode (top bar, **Git**): the app turns green and shows how the project changed, from its own `.git`. Pick any commit, or compare two. Code map boxes are marked added (green), changed (amber) or removed (red, struck, drawn where the code was), down to single functions, with file counts on tier and subsystem boxes. Branch and tag picker, stable versions marked (release tag, branch tip, or a steady A or B grade), a legend, and a box to type the remote address when `.git` has none. Cherry-pick shows what it changes, asks, then lands on a new branch in a separate worktree so your branch and open files stay untouched. Replaces the History strip. `fknow git` does the same in a terminal. See `docs/git-mode.md`.
