@@ -4,6 +4,7 @@
 mod ai;
 mod connect;
 mod footprint;
+mod gitmode;
 mod history;
 mod preview;
 mod proposals;
@@ -340,6 +341,12 @@ pub fn run() {
             proposals::request_close,
             proposals::expectations_check,
             proposals::where_would_this_go,
+            gitmode::git_info,
+            gitmode::git_branch,
+            gitmode::git_compare,
+            gitmode::git_set_remote,
+            gitmode::git_pick_preview,
+            gitmode::git_pick_apply,
             history::git_log,
             history::graph_at,
             history::git_scores,
