@@ -222,6 +222,7 @@ function BoxCard({
   run,
   step,
   depth,
+  sameKind,
   onOpen,
   onFeature,
 }: {
@@ -231,6 +232,7 @@ function BoxCard({
   run?: ExampleRun;
   step: number;
   depth: Depth;
+  sameKind: number;
   onOpen: () => void;
   onFeature: (id: string) => void;
 }) {
@@ -246,7 +248,10 @@ function BoxCard({
     >
       {depth === "simple" ? (
         <button type="button" className="ak-sys-head" onClick={onOpen} style={{ height: HEAD_H }}>
-          <b className="text-[16px]">{ix ? plainName(ix, s) : PLAIN_NAME[s.kind]}</b>
+          <b className="text-[16px]">
+            {ix ? plainName(ix, s) : PLAIN_NAME[s.kind]}
+            {sameKind > 1 && <span className="font-normal opacity-70"> · {s.name}</span>}
+          </b>
           <div className="ak-sys-plain">{ix ? plainWhat(ix, s) : PLAIN_WHAT[s.kind]}</div>
         </button>
       ) : (
@@ -922,6 +927,7 @@ export function SystemView() {
                 run={run}
                 step={step}
                 depth={depth}
+                sameKind={m.boxes.filter((o) => o.svc.kind === b.svc.kind).length}
                 onOpen={() => setOpen(b.svc.id)}
                 onFeature={(id) => setFeatureId(id)}
               />
