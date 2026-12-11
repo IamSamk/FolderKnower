@@ -140,6 +140,15 @@ impl Launcher {
     }
 }
 
+/// Another config file written alongside the main one.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ExtraFile {
+    pub file: PathBuf,
+    pub contents: String,
+    pub existing: bool,
+}
+
 /// What connecting would do, before anything is written.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -152,6 +161,9 @@ pub struct Plan {
     pub contents: Option<String>,
     /// True when the file already existed (a `.bak` copy is kept before it is changed).
     pub existing: bool,
+    /// More config files of the same tool that are in use on this computer (Claude Desktop
+    /// from the Microsoft Store keeps its own copy); each is written too.
+    pub extra: Vec<ExtraFile>,
     /// The entry on its own, to paste by hand.
     pub snippet: String,
     /// A one-click install link for tools that have one.
@@ -171,12 +183,43 @@ fn config_root() -> Result<PathBuf, String> {
     dirs::config_dir().ok_or_else(|| "cannot find your config folder".to_string())
 }
 
-fn claude_desktop_file() -> Result<PathBuf, String> {
-    // dirs::config_dir is %APPDATA% on Windows, ~/Library/Application Support on macOS
-    // and ~/.config on Linux: exactly where Claude Desktop keeps its config.
-    Ok(config_root()?
-        .join("Claude")
-        .join("claude_desktop_config.json"))
+/// Every Claude Desktop config location that is in use, the one to show first leading.
+/// `roaming` is `%APPDATA%` (`~/Library/Application Support`, `~/.config`); `local` is
+/// `%LOCALAPPDATA%` on Windows, where the Microsoft Store build keeps a private copy of
+/// the Roaming folder under `Packages\Claude_*\LocalCache\Roaming`. A location counts as
+/// in use when its `Claude` folder exists; with none, the standard path is used.
+fn claude_desktop_candidates(roaming: &Path, local: Option<&Path>) -> Vec<PathBuf> {
+    let name = "claude_desktop_config.json";
+    let mut found = Vec::new();
+    if let Some(local) = local
+        && let Ok(rd) = fs::read_dir(local.join("Packages"))
+    {
+        let mut pkgs: Vec<PathBuf> = rd
+            .filter_map(Result::ok)
+            .filter(|e| {
+                let n = e.file_name().to_string_lossy().to_string();
+                n.starts_with("Claude_") || n.contains(".Claude_")
+            })
+            .map(|e| e.path())
+            .collect();
+        pkgs.sort();
+        for pkg in pkgs {
+            let dir = pkg.join("LocalCache").join("Roaming").join("Claude");
+            if dir.is_dir() {
+                found.push(dir.join(name));
+            }
+        }
+    }
+    let std_dir = roaming.join("Claude");
+    if std_dir.is_dir() || found.is_empty() {
+        found.push(std_dir.join(name));
+    }
+    found
+}
+
+fn claude_desktop_files() -> Result<Vec<PathBuf>, String> {
+    let local = env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    Ok(claude_desktop_candidates(&config_root()?, local.as_deref()))
 }
 
 fn vscode_user_file() -> Result<PathBuf, String> {
@@ -187,10 +230,14 @@ fn vscode_user_file() -> Result<PathBuf, String> {
 /// Other servers and other top-level keys are kept; broken JSON is refused rather than
 /// overwritten.
 pub fn merge_entry(existing: Option<&str>, section: &str, entry: Value) -> Result<String, String> {
-    let mut root = match existing.map(str::trim) {
+    let cleaned = existing.map(strip_jsonc);
+    let mut root = match cleaned.as_deref().map(str::trim) {
         None | Some("") => Value::Object(Map::new()),
         Some(s) => serde_json::from_str::<Value>(s).map_err(|e| {
-            format!("the existing file is not plain JSON ({e}); add the entry by hand instead")
+            format!(
+                "the existing file is not valid JSON even when comments and trailing commas are \
+                 allowed ({e}); add the entry by hand instead"
+            )
         })?,
     };
     let obj = root
@@ -208,12 +255,105 @@ pub fn merge_entry(existing: Option<&str>, section: &str, entry: Value) -> Resul
     Ok(out)
 }
 
-fn read_existing(file: &Path) -> Result<Option<String>, String> {
-    match fs::read_to_string(file) {
-        Ok(s) => Ok(Some(s)),
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(e) => Err(format!("cannot read {}: {e}", file.display())),
+/// Turn JSONC (what VS Code, Cursor and Zed accept) into plain JSON: drop a byte-order
+/// mark, `//` and `/* */` comments and trailing commas, leaving strings untouched.
+pub fn strip_jsonc(src: &str) -> String {
+    let c: Vec<char> = src.trim_start_matches('\u{feff}').chars().collect();
+    let mut out = String::with_capacity(c.len());
+    let mut i = 0;
+    while i < c.len() {
+        match c[i] {
+            '"' => {
+                out.push('"');
+                i += 1;
+                while i < c.len() {
+                    out.push(c[i]);
+                    if c[i] == '\\' && i + 1 < c.len() {
+                        out.push(c[i + 1]);
+                        i += 2;
+                        continue;
+                    }
+                    i += 1;
+                    if c[i - 1] == '"' {
+                        break;
+                    }
+                }
+            }
+            '/' if c.get(i + 1) == Some(&'/') => {
+                while i < c.len() && c[i] != '\n' {
+                    i += 1;
+                }
+            }
+            '/' if c.get(i + 1) == Some(&'*') => {
+                i += 2;
+                while i < c.len() && !(c[i] == '*' && c.get(i + 1) == Some(&'/')) {
+                    i += 1;
+                }
+                i += 2;
+                out.push(' ');
+            }
+            ',' => {
+                let mut j = i + 1;
+                loop {
+                    while j < c.len() && c[j].is_whitespace() {
+                        j += 1;
+                    }
+                    if c.get(j) == Some(&'/') && c.get(j + 1) == Some(&'/') {
+                        while j < c.len() && c[j] != '\n' {
+                            j += 1;
+                        }
+                    } else if c.get(j) == Some(&'/') && c.get(j + 1) == Some(&'*') {
+                        j += 2;
+                        while j < c.len() && !(c[j] == '*' && c.get(j + 1) == Some(&'/')) {
+                            j += 1;
+                        }
+                        j += 2;
+                    } else {
+                        break;
+                    }
+                }
+                if !matches!(c.get(j), Some('}' | ']')) {
+                    out.push(',');
+                }
+                i += 1;
+            }
+            ch => {
+                out.push(ch);
+                i += 1;
+            }
+        }
     }
+    out
+}
+
+fn read_existing(file: &Path) -> Result<Option<String>, String> {
+    let bytes = match fs::read(file) {
+        Ok(b) => b,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(format!("cannot read {}: {e}", file.display())),
+    };
+    // PowerShell's `>` writes UTF-16 with a byte-order mark; read that too.
+    if let [a, b, rest @ ..] = bytes.as_slice()
+        && ((*a, *b) == (0xFF, 0xFE) || (*a, *b) == (0xFE, 0xFF))
+    {
+        let le = *a == 0xFF;
+        let units: Vec<u16> = rest
+            .chunks_exact(2)
+            .map(|p| {
+                if le {
+                    u16::from_le_bytes([p[0], p[1]])
+                } else {
+                    u16::from_be_bytes([p[0], p[1]])
+                }
+            })
+            .collect();
+        return String::from_utf16(&units)
+            .map(Some)
+            .map_err(|_| format!("{} is not valid text", file.display()));
+    }
+    String::from_utf8(bytes)
+        .map(Some)
+        .map_err(|_| format!("{} is not valid UTF-8 text", file.display()))
 }
 
 fn pct(s: &str) -> String {
@@ -277,13 +417,14 @@ pub fn plan(
 
     // Claude Desktop and Windsurf have no notion of a workspace: they need the path.
     // Project files that are committed use each tool's own workspace variable.
+    let mut extra_paths: Vec<PathBuf> = Vec::new();
     let (file, section, repo_arg, typed): (Option<PathBuf>, &str, String, bool) = match tool {
-        Tool::ClaudeDesktop => (
-            Some(claude_desktop_file()?),
-            "mcpServers",
-            repo_abs.clone(),
-            false,
-        ),
+        Tool::ClaudeDesktop => {
+            let mut all = claude_desktop_files()?;
+            let first = all.remove(0);
+            extra_paths = all;
+            (Some(first), "mcpServers", repo_abs.clone(), false)
+        }
         Tool::Windsurf => (
             Some(
                 home()?
@@ -353,6 +494,15 @@ pub fn plan(
         }
         None => (None, false),
     };
+    let mut extra = Vec::new();
+    for f in extra_paths {
+        let text = read_existing(&f)?;
+        extra.push(ExtraFile {
+            contents: merge_entry(text.as_deref(), section, entry.clone())?,
+            existing: text.is_some(),
+            file: f,
+        });
+    }
 
     let quoted: Vec<String> = args.iter().map(|a| shell_quote(a)).collect();
     let shell = match tool {
@@ -393,7 +543,7 @@ pub fn plan(
     };
 
     let next = match tool {
-        Tool::ClaudeDesktop => "Quit Claude Desktop completely and open it again, then look for fknow under the tools icon.",
+        Tool::ClaudeDesktop => "Quit Claude Desktop completely (right-click its tray icon, Quit; closing the window is not enough), open it again, then look for fknow under the + button, Connectors.",
         Tool::ClaudeCode => "Start `claude` in the project and run /mcp to see fknow.",
         Tool::Cursor => "Open Cursor settings, MCP, and switch fknow on (reload the window if it is not listed).",
         Tool::Vscode => "Open the Command Palette, run MCP: List Servers, and start fknow; trust it when asked.",
@@ -408,6 +558,7 @@ pub fn plan(
         file,
         contents,
         existing,
+        extra,
         snippet,
         deep_link,
         shell,
@@ -428,16 +579,11 @@ fn shell_quote(s: &str) -> String {
     }
 }
 
-/// Write the planned file. An existing file is copied to `<name>.bak` first. Returns the
-/// path written, or `None` when the plan has no file (paste the snippet instead).
-pub fn apply(plan: &Plan) -> Result<Option<PathBuf>, String> {
-    let (Some(file), Some(contents)) = (&plan.file, &plan.contents) else {
-        return Ok(None);
-    };
+fn write_one(file: &Path, contents: &str, existing: bool) -> Result<(), String> {
     if let Some(dir) = file.parent() {
         fs::create_dir_all(dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     }
-    if plan.existing {
+    if existing {
         let mut bak = file.as_os_str().to_owned();
         bak.push(".bak");
         fs::copy(file, PathBuf::from(bak))
@@ -447,8 +593,23 @@ pub fn apply(plan: &Plan) -> Result<Option<PathBuf>, String> {
     tmp.push(".tmp");
     let tmp = PathBuf::from(tmp);
     fs::write(&tmp, contents).map_err(|e| format!("cannot write {}: {e}", tmp.display()))?;
-    fs::rename(&tmp, file).map_err(|e| format!("cannot replace {}: {e}", file.display()))?;
-    Ok(Some(file.clone()))
+    fs::rename(&tmp, file).map_err(|e| format!("cannot replace {}: {e}", file.display()))
+}
+
+/// Write the planned files (the main one and any extras). Each existing file is copied to
+/// `<name>.bak` first. Returns every path written; empty when the plan has no file (paste
+/// the snippet instead).
+pub fn apply(plan: &Plan) -> Result<Vec<PathBuf>, String> {
+    let mut written = Vec::new();
+    if let (Some(file), Some(contents)) = (&plan.file, &plan.contents) {
+        write_one(file, contents, plan.existing)?;
+        written.push(file.clone());
+    }
+    for x in &plan.extra {
+        write_one(&x.file, &x.contents, x.existing)?;
+        written.push(x.file.clone());
+    }
+    Ok(written)
 }
 
 #[cfg(test)]
@@ -485,7 +646,7 @@ mod tests {
 
     #[test]
     fn merge_refuses_broken_or_wrong_shaped_json() {
-        assert!(merge_entry(Some("{ // comment\n}"), "servers", json!({})).is_err());
+        assert!(merge_entry(Some("{ nope }"), "servers", json!({})).is_err());
         assert!(merge_entry(Some("[1]"), "servers", json!({})).is_err());
         assert!(merge_entry(Some(r#"{"servers": 3}"#), "servers", json!({})).is_err());
     }
@@ -539,11 +700,57 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let p = plan(Tool::ClaudeCode, &dir, Scope::Project, Some(Launcher::Bare)).unwrap();
         assert!(!p.existing);
-        let f = apply(&p).unwrap().unwrap();
+        let f = apply(&p).unwrap().remove(0);
         assert!(f.ends_with(".mcp.json"));
         let again = plan(Tool::ClaudeCode, &dir, Scope::Project, Some(Launcher::Bare)).unwrap();
         assert!(again.existing);
         apply(&again).unwrap();
         assert!(dir.join(".mcp.json.bak").exists());
+    }
+
+    #[test]
+    fn merge_accepts_bom_comments_and_trailing_commas() {
+        let old = "\u{feff}// my servers\n{\n  /* block */ \"mcpServers\": {\n    \"a\": {\"command\": \"x//y\", \"args\": [\"1\",],},\n  },\n}\n";
+        let out = merge_entry(Some(old), "mcpServers", json!({"command": "fknow"})).unwrap();
+        let v: Value = serde_json::from_str(&out).unwrap();
+        assert_eq!(v["mcpServers"]["a"]["command"], "x//y");
+        assert_eq!(v["mcpServers"]["a"]["args"][0], "1");
+        assert_eq!(v["mcpServers"]["fknow"]["command"], "fknow");
+        // a file that is only a BOM, or only comments, is the same as empty
+        for src in ["\u{feff}", "// nothing\n", "/* x */"] {
+            assert!(
+                merge_entry(Some(src), "servers", json!({})).is_ok(),
+                "{src:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn claude_desktop_prefers_the_store_copy_and_keeps_the_standard_one() {
+        let base = env::temp_dir().join("fk-claude-cands");
+        let _ = fs::remove_dir_all(&base);
+        let roaming = base.join("Roaming");
+        let local = base.join("Local");
+        // nothing exists: the standard path
+        let none = claude_desktop_candidates(&roaming, Some(&local));
+        assert_eq!(
+            none,
+            vec![roaming.join("Claude").join("claude_desktop_config.json")]
+        );
+        // store build present
+        let store = local
+            .join("Packages")
+            .join("Claude_pzs8sxrjxfjjc")
+            .join("LocalCache")
+            .join("Roaming")
+            .join("Claude");
+        fs::create_dir_all(&store).unwrap();
+        let one = claude_desktop_candidates(&roaming, Some(&local));
+        assert_eq!(one, vec![store.join("claude_desktop_config.json")]);
+        // both present: store first, then standard
+        fs::create_dir_all(roaming.join("Claude")).unwrap();
+        let both = claude_desktop_candidates(&roaming, Some(&local));
+        assert_eq!(both.len(), 2);
+        assert_eq!(both[0], store.join("claude_desktop_config.json"));
     }
 }
