@@ -27,7 +27,8 @@ export function FlowEdge(props: EdgeProps) {
   const kind = data?.kind ?? "call";
   const color = data?.color ?? "oklch(55.2% 0.014 286)";
   const dim = (data as { dim?: boolean } | undefined)?.dim;
-  const strong = kind === "http" || kind === "sql";
+  const routeHot = (data as { routeHot?: boolean } | undefined)?.routeHot;
+  const strong = kind === "http" || kind === "sql" || !!routeHot;
   const width = Math.min(2 + Math.log2((data?.count ?? 1) + 1) * 0.9, 6) + (strong ? 1.2 : 0);
   return (
     <>

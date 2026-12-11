@@ -73,6 +73,7 @@ function Inner({ built, onOpen, onNavigate }: Props) {
   const select = useStore((s) => s.select);
   const travel = useStore((s) => s.travel);
   const hops = useStore((s) => s.hops);
+  const route = useStore((s) => s.route);
   const dark = useTheme((s) => s.resolved === "dark");
   const box = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
@@ -147,6 +148,22 @@ function Inner({ built, onOpen, onNavigate }: Props) {
   }, [built, rf]);
 
   const view = useMemo(() => {
+    if (route) {
+      const ids = new Set(route.ids);
+      const pos = new Map(route.ids.map((id, i) => [id, i]));
+      return {
+        nodes: nodes.map((n) => ({
+          ...n,
+          data: { ...n.data, dim: !ids.has(n.id), hot: n.id === route.at },
+        })),
+        edges: edges.map((e) => {
+          const a = pos.get(e.source);
+          const b = pos.get(e.target);
+          const on = a !== undefined && b !== undefined && Math.abs(a - b) === 1;
+          return { ...e, data: { ...e.data, dim: !on, routeHot: on } };
+        }),
+      };
+    }
     const hopIds = new Set(hops.map((h) => h.id));
     const focus = selected && nodes.some((n) => n.id === selected) ? selected : null;
     if (!focus) {
@@ -172,7 +189,14 @@ function Inner({ built, onOpen, onNavigate }: Props) {
         data: { ...e.data, dim: !(keep.has(e.source) && keep.has(e.target)) },
       })),
     };
-  }, [nodes, edges, selected, hops]);
+  }, [nodes, edges, selected, hops, route]);
+
+  // Route playback: glide the camera to the step in view once its boxes are laid out.
+  const routeAt = route?.at;
+  useEffect(() => {
+    if (!routeAt || !nodes.some((n) => n.id === routeAt)) return;
+    void rf.fitView({ nodes: [{ id: routeAt }], duration: 600, padding: 0.6, maxZoom: 1.1 });
+  }, [routeAt, nodes, rf]);
 
   /** Fly the camera along an edge (following the travelling dot), then navigate. */
   const journey = (edge: Edge, target: string, reverse: boolean) => {
