@@ -29,7 +29,7 @@ mod story;
 use ark_link::{LinkInputs, ParsedFile, file_id, fn_id, link};
 use ark_ontology::Ontology;
 use ark_parse::{EXTRACTOR_VERSION, FileFacts, parse_file};
-use ark_scan::{Language, OtherKind, ScanOptions, scan};
+use ark_scan::{Language, OtherKind, ScanOptions, scan_with};
 use ark_schema::{
     FunctionNode, GeneratorInfo, NonCodeKind, NonCodeNode, Parameter, SchemaVersion, Signature,
     SourceFileNode, SubsystemCluster, SystemArchitectureGraph, TierLabel, TierNode,
@@ -78,6 +78,12 @@ pub struct RunStats {
     pub parsed: usize,
     pub cached: usize,
     pub millis: u64,
+    /// Set when a size cap cut the scan short, so the picture is partial.
+    #[serde(default)]
+    pub truncated: Option<String>,
+    /// Source files whose parser crashed; they are kept as empty files.
+    #[serde(default)]
+    pub failed: usize,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -86,6 +92,8 @@ pub enum CoreError {
     Scan(#[from] ark_scan::ScanError),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    #[error("Cancelled")]
+    Cancelled,
 }
 
 /// Per-user cache location for a repository root.
@@ -126,8 +134,25 @@ pub fn analyze(
             total,
         })
     };
+    let cancelled = || {
+        opts.scan
+            .cancel
+            .as_ref()
+            .is_some_and(|c| c.load(std::sync::atomic::Ordering::Relaxed))
+    };
     say(Stage::Scan, "Walking the repository".into(), 0, 0);
-    let scanned = scan(root, &opts.scan)?;
+    let scanned = scan_with(root, &opts.scan, &|seen, kept| {
+        say(
+            Stage::Scan,
+            format!("Walking the repository ({seen} entries seen, {kept} kept)"),
+            0,
+            0,
+        )
+    })
+    .map_err(|e| match e {
+        ark_scan::ScanError::Cancelled => CoreError::Cancelled,
+        e => CoreError::Scan(e),
+    })?;
     let total = scanned.files.len() as u64;
     let code: Vec<_> = scanned
         .files
@@ -188,13 +213,24 @@ pub fn analyze(
         code.len() as u64,
     );
     let done = std::sync::atomic::AtomicU64::new(cached as u64);
+    let failed = std::sync::atomic::AtomicUsize::new(0);
     let parsed: Vec<(usize, FileFacts)> = misses
         .par_iter()
-        .map(|&i| {
+        .filter_map(|&i| {
+            if cancelled() {
+                return None;
+            }
             let f = &code[i];
             let src = fs::read(root.join(&f.path)).unwrap_or_default();
             let src = String::from_utf8_lossy(&src);
-            let out = parse_file(f.language.expect("code"), &f.path, &src);
+            // One bad file must not take the whole run down.
+            let out = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                parse_file(f.language.expect("code"), &f.path, &src)
+            }))
+            .unwrap_or_else(|_| {
+                failed.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                FileFacts::default()
+            });
             let d = done.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
             if d.is_multiple_of(64) {
                 progress(Progress {
@@ -204,9 +240,12 @@ pub fn analyze(
                     total: code.len() as u64,
                 });
             }
-            (i, out)
+            Some((i, out))
         })
         .collect();
+    if cancelled() {
+        return Err(CoreError::Cancelled);
+    }
     if let Some(s) = store.as_mut() {
         let blobs: Vec<(String, Vec<u8>)> = parsed
             .iter()
@@ -618,6 +657,8 @@ pub fn analyze(
         parsed: n_parsed,
         cached,
         millis: t0.elapsed().as_millis() as u64,
+        truncated: scanned.truncated.clone(),
+        failed: failed.load(std::sync::atomic::Ordering::Relaxed),
     };
     say(
         Stage::Done,
