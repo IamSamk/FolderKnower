@@ -15,6 +15,7 @@ import {
   Network,
   Package,
   PencilLine,
+  Plug,
   RefreshCw,
   Route,
   Search,
@@ -116,6 +117,12 @@ function SettingsMenu() {
       label: "Local AI models",
       hint: "Pick, download or link the models that explain your code",
       run: () => useStore.setState({ setupOpen: true }),
+    },
+    {
+      icon: <Plug size={15} strokeWidth={2.4} />,
+      label: "Connect to your AI tool",
+      hint: "Claude Desktop, Cursor, VS Code and more can read this project",
+      run: () => useStore.setState({ connectOpen: true }),
     },
     {
       icon: <Laptop size={15} strokeWidth={2.4} />,
