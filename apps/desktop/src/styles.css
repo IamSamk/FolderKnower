@@ -24,6 +24,11 @@
   --mono: "JetBrains Mono Variable", ui-monospace, monospace;
   --ease: cubic-bezier(0.65, 0, 0.35, 1);
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  /* Motion tokens: quick but calm. Every transition uses these, so nothing cuts hard. */
+  --ease-calm: cubic-bezier(0.32, 0.72, 0, 1);
+  --t-fast: 140ms;
+  --t-med: 240ms;
+  --t-slow: 380ms;
   --r-sm: 9px;
   --r: 14px;
   --r-lg: 20px;
@@ -6339,4 +6344,39 @@ button.ak-sys-row:hover {
 }
 .ak-route-step.on .ak-route-go {
   font-weight: 700;
+}
+
+/* ---- Calm motion (shared tokens) ---- */
+/* Low-specificity baseline: any control that has no transition of its own eases between
+   states instead of snapping. Rules written later for a specific control still win. */
+:where(button, [role="button"], [role="menuitem"], a, summary, input, select) {
+  transition:
+    background-color var(--t-fast) var(--ease-calm),
+    color var(--t-fast) var(--ease-calm),
+    border-color var(--t-fast) var(--ease-calm),
+    opacity var(--t-fast) var(--ease-calm),
+    box-shadow var(--t-med) var(--ease-calm),
+    transform var(--t-fast) var(--ease-calm);
+}
+@keyframes ak-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
