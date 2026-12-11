@@ -96,9 +96,11 @@ export default function App() {
               <div className="relative z-10 max-w-lg text-center">
                 <div className="text-lg font-semibold">Analysis failed</div>
                 <div className="ak-muted ak-mono mt-2 text-sm break-all">{error}</div>
-                <button type="button" className="ak-btn mt-4" onClick={reset}>
-                  Back
-                </button>
+                <div className="mt-4 flex justify-center gap-2">
+                  <button type="button" className="ak-btn" onClick={reset}>
+                    Back
+                  </button>
+                </div>
               </div>
             </div>
           )}
