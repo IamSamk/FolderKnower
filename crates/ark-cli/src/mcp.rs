@@ -16,7 +16,8 @@ use std::{
 };
 
 use ark_core::{
-    Options, analyze, ark_schema::SystemArchitectureGraph, expect, integrity, proposal, request,
+    Options, analyze, ark_schema::SystemArchitectureGraph, expect, focus, history, integrity, plan,
+    proposal, request,
 };
 use serde_json::{Value, json};
 
@@ -147,6 +148,88 @@ fn tools() -> Value {
             "description": "Saved proposals, newest first: id, title, files, function counts and score change.",
             "inputSchema": none,
             "annotations": ro,
+        },
+        {
+            "name": "save_plan",
+            "title": "Save a plan",
+            "description": "Lay out the steps of a coming change before writing code. Each step names what it touches in `targets` (function ids from `find`, file paths, or new paths) so FolderKnower lights them up on the Code map, down to single functions. Does NOT write source files. Saves .fknow/plans/<id>.json; pass `replaces` to rework a plan. Link a step to its proposal with `proposal`.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "title": str_prop("Short title of the plan."),
+                    "intent": str_prop("Why, in a sentence or two."),
+                    "replaces": str_prop("Optional id of the plan this one replaces."),
+                    "steps": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "title": str_prop("What this step does."),
+                                "note": str_prop("Optional detail."),
+                                "kind": {"type": "string", "enum": ["add", "change", "remove", "check"]},
+                                "targets": {"type": "array", "items": {"type": "string"}},
+                                "proposal": str_prop("Optional proposal id that carries out this step."),
+                                "done": {"type": "boolean"},
+                            },
+                            "required": ["title"],
+                            "additionalProperties": false,
+                        },
+                    },
+                },
+                "required": ["title", "steps"],
+                "additionalProperties": false,
+            },
+        },
+        {
+            "name": "list_plans",
+            "title": "List plans",
+            "description": "Saved plans, newest first, with how many steps are done.",
+            "inputSchema": none,
+            "annotations": ro,
+        },
+        {
+            "name": "get_plan",
+            "title": "Get a plan",
+            "description": "One plan in full, each step's targets resolved to Code map nodes (or marked new).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {"id": str_prop("Plan id from save_plan or list_plans.")},
+                "required": ["id"],
+                "additionalProperties": false,
+            },
+            "annotations": ro,
+        },
+        {
+            "name": "history",
+            "title": "Past changes",
+            "description": "Recent commits with their integrity score; with `from` (and optionally `to`, default HEAD) also the functions and files added, removed and changed between the two.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+                    "from": str_prop("Older commit sha."),
+                    "to": str_prop("Newer commit sha; default HEAD."),
+                },
+                "additionalProperties": false,
+            },
+            "annotations": ro,
+        },
+        {
+            "name": "show",
+            "title": "Show in FolderKnower",
+            "description": "Ask the open FolderKnower window to show a plan, a proposal or a stretch of history on the Code map. Writes only .fknow/focus.json.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "kind": {"type": "string", "enum": ["plan", "proposal", "history"]},
+                    "id": str_prop("Plan or proposal id."),
+                    "from": str_prop("History: older commit sha."),
+                    "to": str_prop("History: newer commit sha; default HEAD."),
+                },
+                "required": ["kind"],
+                "additionalProperties": false,
+            },
         },
         {
             "name": "get_proposal",
@@ -335,6 +418,19 @@ fn proposal_summary(p: &proposal::Proposal) -> Value {
     })
 }
 
+fn plan_steps(g: &SystemArchitectureGraph, p: &plan::Plan) -> Value {
+    json!(
+        p.steps
+            .iter()
+            .enumerate()
+            .map(|(i, st)| json!({
+                "n": i + 1, "title": st.title, "note": st.note, "kind": st.kind,
+                "done": st.done, "proposal": st.proposal, "targets": plan::resolve(g, st),
+            }))
+            .collect::<Vec<_>>()
+    )
+}
+
 fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
     match name {
         "overview" => Ok(overview(&s.graph()?, &s.root)),
@@ -421,6 +517,51 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
                 .map(|r| json!({"id": r.id, "anchor": r.anchor, "prompt": r.prompt, "context": r.context, "brief": request::text(r)}))
                 .collect::<Vec<_>>()
         )),
+        "save_plan" => {
+            let input: plan::PlanInput =
+                serde_json::from_value(args.clone()).map_err(|e| format!("bad arguments: {e}"))?;
+            let p = plan::make(&s.root, input)?;
+            let path = plan::save(&s.root, &p).map_err(|e| e.to_string())?;
+            let g = s.graph()?;
+            Ok(json!({"id": p.id, "saved": path.display().to_string(), "steps": plan_steps(&g, &p)}))
+        }
+        "list_plans" => Ok(json!(
+            plan::list(&s.root)
+                .iter()
+                .map(|p| json!({"id": p.id, "title": p.title, "steps": p.steps.len(), "done": p.steps.iter().filter(|x| x.done).count()}))
+                .collect::<Vec<_>>()
+        )),
+        "get_plan" => {
+            let id = args["id"].as_str().ok_or("id is required")?;
+            let p = plan::load(&s.root, id).ok_or_else(|| format!("no plan {id:?}"))?;
+            Ok(json!({"id": p.id, "title": p.title, "intent": p.intent, "steps": plan_steps(&s.graph()?, &p)}))
+        }
+        "history" => {
+            let limit = args["limit"].as_u64().unwrap_or(20).clamp(1, 100) as usize;
+            let log = history::log(&s.root, limit)?;
+            let scores = history::known_scores(&s.root, &log);
+            let mut out = json!({"commits": log, "scores": scores});
+            if let Some(from) = args["from"].as_str() {
+                let before = history::graph_at(&s.root, from)?;
+                let after = match args["to"].as_str() {
+                    Some(to) => history::graph_at(&s.root, to)?,
+                    None => s.graph()?,
+                };
+                out["diff"] = json!(history::diff(&before, &after));
+            }
+            Ok(out)
+        }
+        "show" => {
+            let kind = args["kind"].as_str().ok_or("kind is required")?;
+            let g = |k: &str| args[k].as_str().unwrap_or_default();
+            if kind == "plan" && plan::load(&s.root, g("id")).is_none() {
+                return Err("no plan with that id; see list_plans".into());
+            }
+            if kind == "proposal" && proposal::load(&s.root, g("id")).is_none() {
+                return Err("no proposal with that id; see list_proposals".into());
+            }
+            Ok(json!(focus::write(&s.root, kind, g("id"), g("from"), g("to"))?))
+        }
         "get_proposal" => {
             let id = args["id"].as_str().ok_or("id is required")?;
             proposal::load(&s.root, id)
@@ -585,7 +726,7 @@ mod tests {
             &json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
         )
         .unwrap();
-        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 12);
+        assert_eq!(list["result"]["tools"].as_array().unwrap().len(), 17);
         let call = |name: &str, args: Value| {
             handle(&s, &json!({"jsonrpc": "2.0", "id": 9, "method": "tools/call", "params": {"name": name, "arguments": args}}))
                 .unwrap()["result"]

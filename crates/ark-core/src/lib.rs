@@ -14,6 +14,7 @@ use std::{
 pub mod expect;
 pub mod export;
 mod features;
+pub mod focus;
 pub mod footprint;
 pub mod gitmode;
 mod health;
