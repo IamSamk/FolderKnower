@@ -56,10 +56,12 @@ fknow expect path/to/repo                           # check .fknow/expectations.
 fknow history path/to/repo --at <commit>            # what changed since a commit, integrity then and now
 fknow where path/to/repo "rate limit logins"       # where a new feature most likely belongs
 fknow mcp path/to/repo                              # MCP server for IDEs and AI agents
+fknow connect cursor                                # add the MCP server to Claude Desktop, Cursor, VS Code ...
 ```
 
 `fknow mcp` lets an AI agent read the architecture and propose changes that you review as
-green/red boxes. Setup for Claude Code, Cursor, VS Code, Windsurf and Zed:
+green/red boxes. One step: `npx -y fknow connect claude-desktop` (or cursor, vscode, windsurf,
+claude-code), or Settings, **Connect to your AI tool** in the app. By hand, for Claude Code, Cursor, VS Code, Windsurf and Zed:
 [docs/integrations/mcp.md](docs/integrations/mcp.md).
 
 ## Build from source
