@@ -51,6 +51,17 @@ async function call<T>(cmd: string, args: Record<string, unknown>): Promise<T> {
   return invoke<T>(cmd, args);
 }
 
+export const gitCancel = () => call<void>("git_cancel", {});
+
+/** Percent (0 to 100) updates for the version being read. Returns the unsubscribe. */
+export async function onGitProgress(fn: (pct: number) => void): Promise<() => void> {
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<{ pct: number }>("git-progress", (e) => fn(e.payload.pct));
+}
+
+/** True when an error is the person pressing Cancel, not a failure. */
+export const wasCancelled = (e: unknown) => /cancel/i.test(String(e));
+
 export const gitInfo = (root: string) => call<GitInfo>("git_info", { root });
 export const gitBranch = (root: string, name: string, limit = 300) =>
   call<Branch>("git_branch", { root, name, limit });
@@ -108,3 +119,47 @@ export const LEGEND: { status: Change | "same"; word: string; hint: string }[] =
   { status: "removed", word: "Removed", hint: "Gone in this version, drawn as a struck box" },
   { status: "same", word: "Same", hint: "Not touched" },
 ];
+
+/** One stop on the "go to changes" tour. */
+export interface ChangeItem {
+  /** Node id to open on the Code map. */
+  id: string;
+  kind: "file" | "fn";
+  status: Change;
+  /** What to show: a file name, or `name()`. */
+  name: string;
+  /** Where it lives, for functions. */
+  path: string;
+}
+
+const ORDER: Record<Change, number> = { added: 0, changed: 1, removed: 2 };
+
+/** Files first, then functions, each grouped by file; added, changed, removed within a file. */
+export function changeList(diff: GraphDiff): ChangeItem[] {
+  const files: ChangeItem[] = diff.files.map((f) => ({
+    id: f.id,
+    kind: "file",
+    status: f.status,
+    name: f.name.split("/").pop() ?? f.name,
+    path: f.name,
+  }));
+  const fns: ChangeItem[] = diff.functions.map((f) => ({
+    id: f.id,
+    kind: "fn",
+    status: f.status,
+    name: `${f.name}()`,
+    path: f.id.replace(/^fn:/, "").split("#")[0] ?? "",
+  }));
+  const by = (a: ChangeItem, b: ChangeItem) =>
+    a.path.localeCompare(b.path) ||
+    ORDER[a.status] - ORDER[b.status] ||
+    a.name.localeCompare(b.name);
+  return [...files.sort(by), ...fns.sort(by)];
+}
+
+/** Next or previous index in a list of `n`, wrapping around. */
+export function step(at: number | null, dir: 1 | -1, n: number): number {
+  if (n <= 0) return 0;
+  if (at === null) return dir === 1 ? 0 : n - 1;
+  return (at + dir + n) % n;
+}

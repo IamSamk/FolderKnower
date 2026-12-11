@@ -104,6 +104,13 @@ interface State {
   gitBranch: string | null;
   setGitBranch: (name: string | null) => void;
   setGitMode: (on: boolean) => void;
+  /** Git work in progress, for the progress bar. `pct` null means unknown. */
+  gitBusy: { label: string; pct: number | null; cancel?: () => void } | null;
+  setGitBusy: (b: State["gitBusy"]) => void;
+  /** The change the Code map should fly to; `n` makes the same id fly again. */
+  changeFocus: { id: string; n: number } | null;
+  /** Open a changed file or function on the Code map, zoom to it and highlight it. */
+  goToChange: (id: string, kind: "file" | "fn", removed?: boolean) => void;
   /** Git mode: what changed from `base` to `head`, drawn on the boxes of the head version. */
   compare: { base: Commit | null; head: Commit; diff: GraphDiff; before: Indexed } | null;
   showCompare: (
@@ -225,6 +232,32 @@ export const useStore = create<State>((set, get) => ({
       };
     }),
   gitMode: false,
+  gitBusy: null,
+  setGitBusy: (gitBusy) => set({ gitBusy }),
+  changeFocus: null,
+  goToChange(id, kind, removed = false) {
+    const s = get();
+    if (!s.ix) return;
+    // A removed item is not in the open version: find its place in the older one.
+    const old = s.compare?.before;
+    const fileId = kind === "file" ? id : `file:${id.replace(/^fn:/, "").split("#")[0]}`;
+    const fe = s.ix.files.get(fileId) ?? old?.files.get(fileId);
+    if (!fe) return;
+    const stack: Focus[] = [
+      { level: "system" },
+      { level: "tier", tier: fe.tier },
+      { level: "cluster", clusterId: fe.cluster.id },
+    ];
+    if (kind === "fn" && s.ix.files.has(fileId)) stack.push({ level: "file", fileId });
+    const node = removed ? `gone:${id}` : id;
+    set({
+      view: "architecture",
+      stack,
+      selected: removed ? null : id,
+      hops: [],
+      changeFocus: { id: node, n: (s.changeFocus?.n ?? 0) + 1 },
+    });
+  },
   gitBranch: null,
   setGitBranch: (name) => set({ gitBranch: name }),
   setGitMode: (on) => {
