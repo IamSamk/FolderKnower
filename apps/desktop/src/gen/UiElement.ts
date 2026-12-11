@@ -3,7 +3,12 @@
 /**
  * A clickable/typeable element in a UI component: the "inspect element" entry point.
  */
-export type UiElement = { id: string, tag: string, label?: string, fileId: string, line: number, 
+export type UiElement = { id: string, tag: string, 
+/**
+ * Plain-language name worked out from the element's own text, aria-label, icon,
+ * handler, id or class: `Send message button`, `Search box`.
+ */
+name?: string, label?: string, fileId: string, line: number, 
 /**
  * Enclosing component function id.
  */

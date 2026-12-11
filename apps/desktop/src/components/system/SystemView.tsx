@@ -194,7 +194,7 @@ function Preview({ run, step }: { run: ExampleRun; step: number }) {
               className={`ak-sys-button ${hop?.node === u.id && hop.kind === "ui" ? "on" : ""}`}
               animate={{ scale: hop?.node === u.id && hop.kind === "ui" ? [1, 0.9, 1] : 1 }}
             >
-              {u.label ?? `<${u.tag}>`}
+              {u.label ?? u.name ?? `<${u.tag}>`}
             </motion.div>
           ),
         )}

@@ -748,6 +748,11 @@ pub struct RouteNode {
 pub struct UiElement {
     pub id: String,
     pub tag: String,
+    /// Plain-language name worked out from the element's own text, aria-label, icon,
+    /// handler, id or class: `Send message button`, `Search box`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub label: Option<String>,

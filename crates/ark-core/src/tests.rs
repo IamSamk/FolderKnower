@@ -174,7 +174,7 @@ fn graph_rag_run_walks_both_lanes_before_fusion() {
     .unwrap();
     let runs = crate::story::example_runs(&g);
     let run = runs.first().expect("the Ask button reaches the backend");
-    assert_eq!(run.title, "Ask → POST /api/ask");
+    assert_eq!(run.title, "Ask button → POST /api/ask");
     let at = |name: &str| {
         run.hops
             .iter()

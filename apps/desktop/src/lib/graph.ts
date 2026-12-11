@@ -108,7 +108,7 @@ export function index(g: SystemArchitectureGraph): Indexed {
     const r = routes.get(id);
     if (r) return `${r.method} ${r.path}`;
     const u = ui.get(id);
-    if (u) return `<${u.tag}>${u.label ? ` ${u.label}` : ""}`;
+    if (u) return uiTitle(u);
     if (id.startsWith("fn:")) return id.split("#").pop() ?? id;
     if (id.startsWith("file:")) return id.slice(5).split("/").pop() ?? id;
     return id;
@@ -145,6 +145,16 @@ export interface Hop {
   line?: number;
 }
 
+/** How a UI element is named for people: plain-language name, then its text, then `<tag>`. */
+export function uiTitle(u: { tag: string; name?: string; label?: string }): string {
+  if (u.name) {
+    return u.label && !u.name.toLowerCase().includes(u.label.toLowerCase())
+      ? `${u.name} “${u.label}”`
+      : u.name;
+  }
+  return `<${u.tag}>${u.label ? ` “${u.label}”` : ""}`;
+}
+
 /**
  * Follow an element (or function) through the system the way a request would travel:
  * UI element -> handler -> calls -> HTTP -> route handler -> calls -> SQL -> table.
@@ -158,7 +168,7 @@ export function trace(ix: Indexed, startId: string): Hop[] {
     hops.push({
       id: u.id,
       kind: "ui",
-      label: `<${u.tag}>${u.label ? ` “${u.label}”` : ""}`,
+      label: uiTitle(u),
       tier: ix.tierOf(u.fileId),
       fileId: u.fileId,
       line: u.line,

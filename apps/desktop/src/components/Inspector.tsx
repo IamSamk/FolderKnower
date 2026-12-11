@@ -396,8 +396,8 @@ function Details({ id, ix }: { id: string; ix: Indexed }) {
         <Head
           color={TIER_COLOR[ix.tierOf(u.fileId) ?? "Frontend"]}
           kind={`UI element · ${u.event ?? "static"}`}
-          title={`<${u.tag}>`}
-          sub={`${u.label ?? ""} · ${u.fileId.slice(5)}:${u.line}`}
+          title={u.name ?? `<${u.tag}>`}
+          sub={`<${u.tag}>${u.label ? ` “${u.label}”` : ""} · ${u.fileId.slice(5)}:${u.line}`}
         />
         <TraceList ix={ix} />
       </>

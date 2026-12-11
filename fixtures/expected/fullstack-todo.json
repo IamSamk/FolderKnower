@@ -2323,6 +2323,7 @@
     {
       "id": "ui:web/src/App.tsx:7:32",
       "tag": "LoginForm",
+      "name": "Token clickable area",
       "fileId": "file:web/src/App.tsx",
       "line": 7,
       "component": "fn:web/src/App.tsx#App",
@@ -2332,6 +2333,7 @@
     {
       "id": "ui:web/src/components/LoginForm.tsx:14:4",
       "tag": "form",
+      "name": "Submit form",
       "fileId": "file:web/src/components/LoginForm.tsx",
       "line": 14,
       "component": "fn:web/src/components/LoginForm.tsx#LoginForm",
@@ -2341,6 +2343,7 @@
     {
       "id": "ui:web/src/components/LoginForm.tsx:15:6",
       "tag": "input",
+      "name": "Email field",
       "label": "Email",
       "fileId": "file:web/src/components/LoginForm.tsx",
       "line": 15,
@@ -2351,6 +2354,7 @@
     {
       "id": "ui:web/src/components/LoginForm.tsx:16:6",
       "tag": "input",
+      "name": "Password field",
       "label": "Password",
       "fileId": "file:web/src/components/LoginForm.tsx",
       "line": 16,
@@ -2361,6 +2365,7 @@
     {
       "id": "ui:web/src/components/LoginForm.tsx:17:6",
       "tag": "button",
+      "name": "Sign in button",
       "label": "Sign in",
       "fileId": "file:web/src/components/LoginForm.tsx",
       "line": 17,
@@ -2371,6 +2376,7 @@
     {
       "id": "ui:web/src/components/TodoList.tsx:20:6",
       "tag": "input",
+      "name": "What needs doing? field",
       "label": "What needs doing?",
       "fileId": "file:web/src/components/TodoList.tsx",
       "line": 20,
@@ -2381,6 +2387,7 @@
     {
       "id": "ui:web/src/components/TodoList.tsx:21:6",
       "tag": "button",
+      "name": "Add todo button",
       "label": "Add todo",
       "fileId": "file:web/src/components/TodoList.tsx",
       "line": 21,
@@ -2391,6 +2398,7 @@
     {
       "id": "ui:web/src/components/TodoList.tsx:35:6",
       "tag": "button",
+      "name": "Done button",
       "label": "Done",
       "fileId": "file:web/src/components/TodoList.tsx",
       "line": 35,
@@ -2487,7 +2495,7 @@
   "exampleRuns": [
     {
       "id": "run:ui:web/src/components/LoginForm.tsx:14:4",
-      "title": "<form> → POST /auth/login",
+      "title": "Submit form → POST /auth/login",
       "start": "ui:web/src/components/LoginForm.tsx:14:4",
       "sampleInput": "Email",
       "hops": [
@@ -2505,13 +2513,13 @@
         {
           "node": "ui:web/src/components/LoginForm.tsx:14:4",
           "kind": "ui",
-          "label": "<form>",
+          "label": "Submit form",
           "via": "handler",
           "proof": [
             "web/src/components/LoginForm.tsx:14"
           ],
           "confidence": 1.0,
-          "explain": "The user submits this form."
+          "explain": "The user submits this Submit form."
         },
         {
           "node": "fn:web/src/components/LoginForm.tsx#submit",
@@ -2587,7 +2595,7 @@
     },
     {
       "id": "run:ui:web/src/components/LoginForm.tsx:17:6",
-      "title": "Sign in → POST /auth/login",
+      "title": "Sign in button → POST /auth/login",
       "start": "ui:web/src/components/LoginForm.tsx:17:6",
       "sampleInput": "Email",
       "hops": [
@@ -2605,13 +2613,13 @@
         {
           "node": "ui:web/src/components/LoginForm.tsx:17:6",
           "kind": "ui",
-          "label": "<button> “Sign in”",
+          "label": "Sign in button",
           "via": "handler",
           "proof": [
             "web/src/components/LoginForm.tsx:17"
           ],
           "confidence": 1.0,
-          "explain": "The user submits this button."
+          "explain": "The user submits this Sign in button."
         },
         {
           "node": "fn:web/src/components/LoginForm.tsx#submit",
@@ -2687,19 +2695,19 @@
     },
     {
       "id": "run:ui:web/src/components/TodoList.tsx:35:6",
-      "title": "Done → PATCH /todos/:param/complete",
+      "title": "Done button → PATCH /todos/:param/complete",
       "start": "ui:web/src/components/TodoList.tsx:35:6",
       "hops": [
         {
           "node": "ui:web/src/components/TodoList.tsx:35:6",
           "kind": "ui",
-          "label": "<button> “Done”",
+          "label": "Done button",
           "via": "start",
           "proof": [
             "web/src/components/TodoList.tsx:35"
           ],
           "confidence": 1.0,
-          "explain": "The user clicks this button."
+          "explain": "The user clicks this Done button."
         },
         {
           "node": "fn:web/src/lib/api.ts#completeTodo",

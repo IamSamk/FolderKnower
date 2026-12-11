@@ -1509,6 +1509,7 @@
     {
       "id": "ui:frontend/src/App.jsx:13:6",
       "tag": "input",
+      "name": "Ask the books field",
       "label": "Ask the books",
       "fileId": "file:frontend/src/App.jsx",
       "line": 13,
@@ -1519,6 +1520,7 @@
     {
       "id": "ui:frontend/src/App.jsx:14:6",
       "tag": "button",
+      "name": "Ask button",
       "label": "Ask",
       "fileId": "file:frontend/src/App.jsx",
       "line": 14,
@@ -1915,7 +1917,7 @@
   "exampleRuns": [
     {
       "id": "run:ui:frontend/src/App.jsx:14:6",
-      "title": "Ask → POST /api/ask",
+      "title": "Ask button → POST /api/ask",
       "start": "ui:frontend/src/App.jsx:14:6",
       "sampleInput": "Ask the books",
       "hops": [
@@ -1934,14 +1936,14 @@
         {
           "node": "ui:frontend/src/App.jsx:14:6",
           "kind": "ui",
-          "label": "<button> “Ask”",
+          "label": "Ask button",
           "service": "svc:web",
           "via": "handler",
           "proof": [
             "frontend/src/App.jsx:14"
           ],
           "confidence": 1.0,
-          "explain": "The user clicks this button."
+          "explain": "The user clicks this Ask button."
         },
         {
           "node": "fn:frontend/src/App.jsx#onAsk",

@@ -2971,6 +2971,13 @@
           "format": "uint32",
           "minimum": 0
         },
+        "name": {
+          "description": "Plain-language name worked out from the element's own text, aria-label, icon,\nhandler, id or class: `Send message button`, `Search box`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "tag": {
           "type": "string"
         }

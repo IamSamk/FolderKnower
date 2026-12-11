@@ -222,14 +222,7 @@ impl Run<'_, '_> {
         self.push(RunHop {
             node: u.id.clone(),
             kind: RunHopKind::Ui,
-            label: format!(
-                "<{}>{}",
-                u.tag,
-                u.label
-                    .as_ref()
-                    .map(|l| format!(" “{l}”"))
-                    .unwrap_or_default()
-            ),
+            label: ui_title(u),
             service: svc_id(svc),
             via: if self.hops.is_empty() {
                 RunVia::Start
@@ -245,7 +238,7 @@ impl Run<'_, '_> {
                     Some("onChange") => "edits",
                     _ => "clicks",
                 },
-                u.tag
+                u.name.as_deref().unwrap_or(&u.tag)
             ),
         });
         let Some(h) = u.handler.as_deref() else {
@@ -751,7 +744,7 @@ pub fn example_runs(g: &SystemArchitectureGraph) -> Vec<ExampleRun> {
         }
         let title = format!(
             "{} → {}",
-            u.label.clone().unwrap_or_else(|| format!("<{}>", u.tag)),
+            u.name.clone().or_else(|| u.label.clone()).unwrap_or_else(|| format!("<{}>", u.tag)),
             r.hops
                 .iter()
                 .find(|h| h.kind == RunHopKind::Route)
@@ -1070,5 +1063,17 @@ pub fn system_headline(g: &mut SystemArchitectureGraph) {
                 evidence: vec!["insights.ai".into()],
             },
         );
+    }
+}
+
+/// How a UI element is named in a run: its plain-language name, then its text, then `<tag>`.
+fn ui_title(u: &ark_schema::UiElement) -> String {
+    match (&u.name, &u.label) {
+        (Some(n), Some(l)) if !n.to_lowercase().contains(&l.to_lowercase()) => {
+            format!("{n} “{l}”")
+        }
+        (Some(n), _) => n.clone(),
+        (None, Some(l)) => format!("<{}> “{l}”", u.tag),
+        (None, None) => format!("<{}>", u.tag),
     }
 }

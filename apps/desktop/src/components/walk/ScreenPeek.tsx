@@ -6,7 +6,7 @@ import type { UiElement } from "../../gen";
 import { type PreviewAsset, usePreview } from "../../lib/preview";
 
 function Sketch({ el, on }: { el: UiElement; on?: boolean }) {
-  const label = el.label ?? `<${el.tag}>`;
+  const label = el.label ?? el.name ?? `<${el.tag}>`;
   const cls = `ak-peek-el ${on ? "on" : ""}`;
   switch (el.tag) {
     case "input":

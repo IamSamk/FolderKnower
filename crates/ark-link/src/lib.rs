@@ -520,6 +520,7 @@ pub fn link(files: &[ParsedFile], inputs: &LinkInputs) -> Linked {
             out.ui_elements.push(UiElement {
                 id: format!("ui:{path}:{}:{}", u.line, u.column),
                 tag: u.tag.clone(),
+                name: u.name.clone(),
                 label: u.label.clone(),
                 file_id: file_id(path),
                 line: u.line,

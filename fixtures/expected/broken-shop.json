@@ -677,6 +677,7 @@
     {
       "id": "ui:web/src/App.tsx:12:6",
       "tag": "button",
+      "name": "Open cart button",
       "label": "Open cart",
       "fileId": "file:web/src/App.tsx",
       "line": 12,

@@ -35,7 +35,7 @@ function Mock({
   onPick: () => void;
   onHover: (b: boolean) => void;
 }) {
-  const label = el.label ?? el.tag;
+  const label = el.label ?? el.name ?? el.tag;
   const common = {
     onMouseEnter: () => onHover(true),
     onMouseLeave: () => onHover(false),
