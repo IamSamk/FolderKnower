@@ -572,6 +572,78 @@ fn call_tool(s: &Server, name: &str, args: &Value) -> Result<Value, String> {
     }
 }
 
+/// Slash commands: MCP prompts. Clients list them as `/fkplan`, `/mcp__fknow__fkplan`, etc.
+fn prompts() -> Value {
+    let arg = |n: &str, d: &str, req: bool| json!({"name": n, "description": d, "required": req});
+    json!([
+        {
+            "name": "fkplan",
+            "title": "Plan a change",
+            "description": "Plan a change step by step and show it on FolderKnower's Code map before writing code.",
+            "arguments": [arg("task", "What you want to build or change.", true)],
+        },
+        {
+            "name": "fksee",
+            "title": "Show it in FolderKnower",
+            "description": "Show a plan, proposal or the latest change on the Code map.",
+            "arguments": [arg("what", "Plan or proposal id, or words like 'latest plan'. Optional.", false)],
+        },
+        {
+            "name": "fkhistory",
+            "title": "Show past changes",
+            "description": "Show what an earlier stretch of git history changed, as diffs on the Code map.",
+            "arguments": [arg("range", "Commits, e.g. 'last 5 commits' or two shas. Optional.", false)],
+        },
+        {
+            "name": "fkreview",
+            "title": "Answer Code map requests",
+            "description": "Answer the change requests waiting in FolderKnower as proposals.",
+            "arguments": [],
+        },
+    ])
+}
+
+fn get_prompt(name: &str, args: &Value) -> Result<Value, String> {
+    let a = |k: &str| args[k].as_str().unwrap_or("").trim().to_owned();
+    let (desc, text) = match name {
+        "fkplan" => {
+            let task = a("task");
+            if task.is_empty() {
+                return Err("task is required".into());
+            }
+            ("Plan a change", format!(
+                "Plan this change with FolderKnower, without editing files: {task}\n\n\
+1. Call `overview`, then `find` and `impact` on what you would touch.\n\
+2. Call `save_plan` with small steps. Each step: a title, a kind (add, change, remove, check) \
+and `targets`: function ids from `find`, file paths, or new paths. Be as specific as one function.\n\
+3. Call `show` with kind plan and the plan id so the Code map opens it.\n\
+4. Reply with the plan in a few lines. Do not write the code until I say so; then use \
+`propose_change` per step and link it with `save_plan` replaces."))
+        }
+        "fksee" => {
+            let what = a("what");
+            ("Show in FolderKnower", format!(
+                "Show {} in FolderKnower. Use `list_plans` and `list_proposals` to find it, then \
+call `show` (kind plan or proposal) and tell me in one line what is on screen.",
+                if what.is_empty() { "the latest plan or proposal".to_owned() } else { what }))
+        }
+        "fkhistory" => {
+            let range = a("range");
+            ("Show past changes", format!(
+                "Show what changed in git history ({}) in FolderKnower. Call `history` to pick the \
+commits, then `show` with kind history, `from` and `to`. Summarise the added, removed and changed \
+functions in a few lines.",
+                if range.is_empty() { "the last few commits".to_owned() } else { range }))
+        }
+        "fkreview" => ("Answer Code map requests",
+            "Call `list_requests`. For each, read the brief, `impact` the anchor, then answer with \
+`propose_change` passing `request`. Do not edit files. Then call `show` for the proposal and say what \
+you proposed.".to_owned()),
+        _ => return Err(format!("unknown prompt {name:?}")),
+    };
+    Ok(json!({"description": desc, "messages": [{"role": "user", "content": {"type": "text", "text": text}}]}))
+}
+
 fn handle(s: &Server, msg: &Value) -> Option<Value> {
     let id = msg.get("id")?.clone(); // notifications get no reply
     let method = msg["method"].as_str().unwrap_or_default();
@@ -584,7 +656,7 @@ fn handle(s: &Server, msg: &Value) -> Option<Value> {
     let result = match method {
         "server/discover" => Ok(cache(json!({
             "supportedVersions": VERSIONS,
-            "capabilities": {"tools": {}},
+            "capabilities": {"tools": {}, "prompts": {}},
             "instructions": INSTRUCTIONS,
         }))),
         "initialize" => {
@@ -596,7 +668,7 @@ fn handle(s: &Server, msg: &Value) -> Option<Value> {
             };
             Ok(json!({
                 "protocolVersion": v,
-                "capabilities": {"tools": {}},
+                "capabilities": {"tools": {}, "prompts": {}},
                 "serverInfo": server_info(),
                 "instructions": INSTRUCTIONS,
             }))
@@ -625,7 +697,12 @@ fn handle(s: &Server, msg: &Value) -> Option<Value> {
             }
         }
         "resources/list" => Ok(cache(json!({"resources": []}))),
-        "prompts/list" => Ok(cache(json!({"prompts": []}))),
+        "prompts/list" => Ok(cache(json!({"prompts": prompts()}))),
+        "prompts/get" => get_prompt(
+            params["name"].as_str().unwrap_or_default(),
+            params.get("arguments").unwrap_or(&json!({})),
+        )
+        .map_err(|e| (-32602, e)),
         _ => Err((-32601, format!("method not found: {method}"))),
     };
     Some(match result {
@@ -765,5 +842,10 @@ mod tests {
         );
         assert!(w["structuredContent"]["items"].is_array(), "{w}");
         assert_eq!(call("where_would_this_go", json!({}))["isError"], true);
+        let pl = handle(&s, &json!({"jsonrpc": "2.0", "id": 9, "method": "prompts/list"})).unwrap();
+        assert_eq!(pl["result"]["prompts"].as_array().unwrap().len(), 4);
+        let pg = handle(&s, &json!({"jsonrpc": "2.0", "id": 10, "method": "prompts/get", "params": {"name": "fkplan", "arguments": {"task": "add login"}}})).unwrap();
+        assert!(pg["result"]["messages"][0]["content"]["text"].as_str().unwrap().contains("add login"));
+        assert!(handle(&s, &json!({"jsonrpc": "2.0", "id": 11, "method": "prompts/get", "params": {"name": "nope"}})).unwrap()["error"].is_object());
     }
 }
