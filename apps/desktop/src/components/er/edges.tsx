@@ -5,7 +5,12 @@ import {
   getSmoothStepPath,
   Position,
 } from "@xyflow/react";
+import { createContext, useContext, useMemo } from "react";
 import type { End, LinkKind } from "./model";
+import { type Rect, roundedPath, routeEdge } from "./route";
+
+/** Committed table boxes (absolute), so edges can route around them. */
+export const BoxesCtx = createContext<Rect[]>([]);
 
 export interface ErEdgeData {
   kind: LinkKind;
@@ -78,7 +83,19 @@ export function ErEdge(props: EdgeProps) {
   const { id, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, selected } =
     props;
   const data = props.data as ErEdgeData;
-  const [path, lx, ly] = getSmoothStepPath({
+  const boxes = useContext(BoxesCtx);
+  const routed = useMemo(() => {
+    if (!boxes.length) return null;
+    const pts = routeEdge(
+      { x: sourceX, y: sourceY },
+      dir(sourcePosition),
+      { x: targetX, y: targetY },
+      dir(targetPosition),
+      boxes,
+    );
+    return pts ? roundedPath(pts) : null;
+  }, [boxes, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition]);
+  const [smooth, sx, sy] = getSmoothStepPath({
     sourceX,
     sourceY,
     targetX,
@@ -88,6 +105,9 @@ export function ErEdge(props: EdgeProps) {
     borderRadius: 12,
     offset: 26,
   });
+  const path = routed?.d ?? smooth;
+  const lx = routed?.mid.x ?? sx;
+  const ly = routed?.mid.y ?? sy;
   const hot = data.hot || selected;
   const kind = data.kind;
   const color = hot ? "var(--accent)" : "var(--er-line)";
