@@ -4,6 +4,10 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-11
+
+- Connect to your AI tool is more forgiving and tells you if it worked: config files with a byte-order mark, comments or trailing commas are read (the old copy is kept as `.bak`); Claude Desktop from the Microsoft Store is found and written too; and the dialog shows **Connected: Cursor, last seen 2 min ago** once the tool has used the project.
+
 - Git mode: a **Changes** list for the picked commit or compare. Each changed file and function is a row. Click one and the Code map flies to its box and lights it up. Previous and next buttons step through the list.
 - Reading Git no longer flashes console windows on Windows. Every child process starts hidden. A calm progress bar with a percentage and a Cancel button shows while a commit is compared or rated.
 - Diagram PNG and SVG export: arrowheads are solid and edge colours are written plainly, so arrows stay thin and clear.
