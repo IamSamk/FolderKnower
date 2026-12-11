@@ -125,7 +125,11 @@ pub fn make(root: &Path, input: PlanInput) -> Result<Plan, String> {
             let seed = format!(
                 "{}\n{}",
                 input.title,
-                steps.iter().map(|s| s.title.as_str()).collect::<Vec<_>>().join("\n")
+                steps
+                    .iter()
+                    .map(|s| s.title.as_str())
+                    .collect::<Vec<_>>()
+                    .join("\n")
             );
             blake3::hash(seed.as_bytes()).to_hex()[..12].to_owned()
         }
@@ -154,7 +158,10 @@ pub fn load(root: &Path, id: &str) -> Option<Plan> {
     if !valid_id(id) {
         return None;
     }
-    serde_json::from_str(&std::fs::read_to_string(root.join(PLANS_DIR).join(format!("{id}.json"))).ok()?).ok()
+    serde_json::from_str(
+        &std::fs::read_to_string(root.join(PLANS_DIR).join(format!("{id}.json"))).ok()?,
+    )
+    .ok()
 }
 
 /// Saved plans, newest first.

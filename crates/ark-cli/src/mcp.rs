@@ -641,7 +641,9 @@ functions in a few lines.",
 you proposed.".to_owned()),
         _ => return Err(format!("unknown prompt {name:?}")),
     };
-    Ok(json!({"description": desc, "messages": [{"role": "user", "content": {"type": "text", "text": text}}]}))
+    Ok(
+        json!({"description": desc, "messages": [{"role": "user", "content": {"type": "text", "text": text}}]}),
+    )
 }
 
 fn handle(s: &Server, msg: &Value) -> Option<Value> {
@@ -842,10 +844,19 @@ mod tests {
         );
         assert!(w["structuredContent"]["items"].is_array(), "{w}");
         assert_eq!(call("where_would_this_go", json!({}))["isError"], true);
-        let pl = handle(&s, &json!({"jsonrpc": "2.0", "id": 9, "method": "prompts/list"})).unwrap();
+        let pl = handle(
+            &s,
+            &json!({"jsonrpc": "2.0", "id": 9, "method": "prompts/list"}),
+        )
+        .unwrap();
         assert_eq!(pl["result"]["prompts"].as_array().unwrap().len(), 4);
         let pg = handle(&s, &json!({"jsonrpc": "2.0", "id": 10, "method": "prompts/get", "params": {"name": "fkplan", "arguments": {"task": "add login"}}})).unwrap();
-        assert!(pg["result"]["messages"][0]["content"]["text"].as_str().unwrap().contains("add login"));
+        assert!(
+            pg["result"]["messages"][0]["content"]["text"]
+                .as_str()
+                .unwrap()
+                .contains("add login")
+        );
         assert!(handle(&s, &json!({"jsonrpc": "2.0", "id": 11, "method": "prompts/get", "params": {"name": "nope"}})).unwrap()["error"].is_object());
     }
 }

@@ -44,8 +44,11 @@ pub fn write(root: &Path, kind: &str, id: &str, from: &str, to: &str) -> Result<
         at,
     };
     std::fs::create_dir_all(root.join(".fknow")).map_err(|e| e.to_string())?;
-    std::fs::write(root.join(FOCUS_FILE), serde_json::to_string(&f).unwrap_or_default())
-        .map_err(|e| e.to_string())?;
+    std::fs::write(
+        root.join(FOCUS_FILE),
+        serde_json::to_string(&f).unwrap_or_default(),
+    )
+    .map_err(|e| e.to_string())?;
     Ok(f)
 }
 
