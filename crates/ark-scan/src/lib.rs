@@ -9,6 +9,10 @@ use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use ignore::WalkBuilder;
@@ -53,6 +57,47 @@ pub const DENY_DIRS: &[&str] = &[
     "third-party",
     "thirdparty",
     "external-crates",
+    // Installed packages and environments: someone else's code, and miles of it.
+    "site-packages",
+    "dist-packages",
+    "pkgs",
+    "envs",
+    "conda-meta",
+    ".conda",
+    ".tox",
+    ".nox",
+    ".eggs",
+    "bower_components",
+    "jspm_packages",
+    ".pnpm-store",
+    ".cargo",
+    ".rustup",
+    ".npm",
+    ".m2",
+    "$Recycle.Bin",
+    "System Volume Information",
+    "AppData",
+];
+
+/// Top-level folders of a drive root that hold the operating system, not a project.
+pub const SYSTEM_TOP_DIRS: &[&str] = &[
+    "Windows",
+    "Program Files",
+    "Program Files (x86)",
+    "ProgramData",
+    "proc",
+    "sys",
+    "dev",
+    "run",
+    "usr",
+    "lib",
+    "lib64",
+    "bin",
+    "sbin",
+    "System",
+    "Library",
+    "Applications",
+    "private",
 ];
 
 /// Source languages FolderKnower recognises by extension but cannot parse yet.
@@ -249,12 +294,21 @@ pub struct ScanResult {
     /// Source files in languages that are recognised but not parsed yet, by language.
     #[serde(default)]
     pub unparsed: BTreeMap<String, u32>,
+    /// Why the walk stopped early, when a size cap was hit. The result is then partial.
+    #[serde(default)]
+    pub truncated: Option<String>,
 }
 
 #[derive(Debug, Clone)]
 pub struct ScanOptions {
     pub max_file_bytes: u64,
     pub respect_gitignore: bool,
+    /// Stop after keeping this many files and say so in [`ScanResult::truncated`].
+    pub max_files: usize,
+    /// Stop after visiting this many directory entries (files and folders).
+    pub max_entries: u64,
+    /// Set from another thread to abandon the walk with [`ScanError::Cancelled`].
+    pub cancel: Option<Arc<AtomicBool>>,
 }
 
 impl Default for ScanOptions {
@@ -262,6 +316,9 @@ impl Default for ScanOptions {
         Self {
             max_file_bytes: 1024 * 1024,
             respect_gitignore: true,
+            max_files: 40_000,
+            max_entries: 1_500_000,
+            cancel: None,
         }
     }
 }
@@ -272,6 +329,8 @@ pub enum ScanError {
     NotADirectory(PathBuf),
     #[error(transparent)]
     Io(#[from] std::io::Error),
+    #[error("cancelled")]
+    Cancelled,
 }
 
 fn is_minified(name: &str) -> bool {
@@ -294,9 +353,20 @@ fn is_lockfile(name: &str) -> bool {
 
 /// Walk `root` and hash every relevant file.
 pub fn scan(root: &Path, opts: &ScanOptions) -> Result<ScanResult, ScanError> {
+    scan_with(root, opts, &|_, _| {})
+}
+
+/// Like [`scan`], reporting `(entries visited, files kept)` every few hundred entries.
+pub fn scan_with(
+    root: &Path,
+    opts: &ScanOptions,
+    on_progress: &dyn Fn(u64, u64),
+) -> Result<ScanResult, ScanError> {
     if !root.is_dir() {
         return Err(ScanError::NotADirectory(root.to_path_buf()));
     }
+    // A drive or filesystem root: skip the operating system's own folders.
+    let is_fs_root = root.parent().is_none();
     let walker = WalkBuilder::new(root)
         .follow_links(false)
         .hidden(false)
@@ -305,18 +375,47 @@ pub fn scan(root: &Path, opts: &ScanOptions) -> Result<ScanResult, ScanError> {
         .git_exclude(opts.respect_gitignore)
         .ignore(opts.respect_gitignore)
         .require_git(false)
-        .filter_entry(|e| {
+        .filter_entry(move |e| {
             let name = e.file_name().to_string_lossy();
-            e.depth() == 0
-                || !(e.file_type().is_some_and(|t| t.is_dir())
-                    && DENY_DIRS.contains(&name.as_ref()))
+            if e.depth() == 0 || !e.file_type().is_some_and(|t| t.is_dir()) {
+                return true;
+            }
+            !(DENY_DIRS.contains(&name.as_ref())
+                || (is_fs_root && e.depth() == 1 && SYSTEM_TOP_DIRS.contains(&name.as_ref())))
         })
         .build();
 
     let mut files = Vec::new();
     let mut skipped_large = Vec::new();
     let mut unparsed: BTreeMap<String, u32> = BTreeMap::new();
+    let mut truncated = None;
+    let mut visited = 0u64;
     for entry in walker.flatten() {
+        visited += 1;
+        if visited.is_multiple_of(256) {
+            if opts
+                .cancel
+                .as_ref()
+                .is_some_and(|c| c.load(Ordering::Relaxed))
+            {
+                return Err(ScanError::Cancelled);
+            }
+            on_progress(visited, files.len() as u64);
+        }
+        if visited > opts.max_entries {
+            truncated = Some(format!(
+                "Stopped after looking at {} folders and files. This looks like a whole drive or an environment, pick the project folder for a full picture.",
+                opts.max_entries
+            ));
+            break;
+        }
+        if files.len() >= opts.max_files {
+            truncated = Some(format!(
+                "Stopped after {} files. Pick a smaller folder to see everything.",
+                opts.max_files
+            ));
+            break;
+        }
         let Some(ft) = entry.file_type() else {
             continue;
         };
@@ -359,7 +458,9 @@ pub fn scan(root: &Path, opts: &ScanOptions) -> Result<ScanResult, ScanError> {
             skipped_large.push(rel);
             continue;
         }
-        let bytes = fs::read(entry.path())?;
+        let Ok(bytes) = fs::read(entry.path()) else {
+            continue; // locked or unreadable files are skipped, not fatal
+        };
         files.push(ScannedFile {
             path: rel,
             size,
@@ -376,6 +477,7 @@ pub fn scan(root: &Path, opts: &ScanOptions) -> Result<ScanResult, ScanError> {
         root_hash,
         skipped_large,
         unparsed,
+        truncated,
     })
 }
 
@@ -506,5 +608,44 @@ mod tests {
             let b = merkle_root(shuffled.iter().map(|(p, h)| (p.as_str(), h.as_str())));
             prop_assert_eq!(a, b);
         }
+    }
+
+    #[test]
+    fn cancel_flag_stops_the_walk() {
+        let d = tempfile::tempdir().unwrap();
+        for n in 0..600 {
+            std::fs::write(d.path().join(format!("f{n}.py")), "x = 1\n").unwrap();
+        }
+        let opts = ScanOptions {
+            cancel: Some(Arc::new(AtomicBool::new(true))),
+            ..ScanOptions::default()
+        };
+        assert!(matches!(scan(d.path(), &opts), Err(ScanError::Cancelled)));
+    }
+
+    #[test]
+    fn file_cap_truncates_and_says_so() {
+        let d = tempfile::tempdir().unwrap();
+        for n in 0..50 {
+            std::fs::write(d.path().join(format!("f{n}.py")), "x = 1\n").unwrap();
+        }
+        let opts = ScanOptions {
+            max_files: 10,
+            ..ScanOptions::default()
+        };
+        let r = scan(d.path(), &opts).unwrap();
+        assert_eq!(r.files.len(), 10);
+        assert!(r.truncated.is_some());
+    }
+
+    #[test]
+    fn environments_are_skipped() {
+        let d = tempfile::tempdir().unwrap();
+        let sp = d.path().join("Lib/site-packages/pkg");
+        std::fs::create_dir_all(&sp).unwrap();
+        std::fs::write(sp.join("a.py"), "x = 1\n").unwrap();
+        std::fs::write(d.path().join("main.py"), "x = 1\n").unwrap();
+        let r = scan(d.path(), &ScanOptions::default()).unwrap();
+        assert_eq!(r.files.len(), 1);
     }
 }
