@@ -341,3 +341,80 @@
 .ak-gitbar .ak-gitbar-pair {
   max-width: 34ch;
 }
+
+/* Progress bar for Git work. */
+.ak-gitprog {
+  flex: none;
+  overflow: hidden;
+  padding: 0 14px;
+  border-bottom: 1px solid color-mix(in oklch, var(--line) 12%, transparent);
+  background: color-mix(in oklch, var(--accent) 8%, var(--surface));
+}
+.ak-gitprog-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 6px;
+  font-size: 12.5px;
+}
+.ak-gitprog-row > span:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.ak-gitprog-track {
+  height: 6px;
+  margin-bottom: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--line) 14%, transparent);
+}
+.ak-gitprog-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  transition: width var(--t-med) var(--ease-calm);
+}
+.ak-gitprog-fill.slide {
+  width: 35%;
+  animation: ak-gitprog-slide 1.4s var(--ease-calm) infinite;
+}
+@keyframes ak-gitprog-slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ak-gitprog-fill.slide {
+    animation: none;
+    width: 100%;
+    opacity: 0.5;
+  }
+}
+
+/* The change tour: a list you step through, each stop flies the Code map to its box. */
+.ak-gitchanges-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.ak-gitchanges-nav .count {
+  flex: 1;
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ak-git-file.on {
+  background: color-mix(in oklch, var(--accent) 22%, transparent);
+}
+.ak-git-file .ak-git-path {
+  margin-left: auto;
+  color: var(--ink-3);
+  font-size: 11px;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

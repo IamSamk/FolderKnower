@@ -4,6 +4,8 @@
 
 import {
   Activity,
+  ChevronLeft,
+  ChevronRight,
   GitBranch,
   GitCommitHorizontal,
   Link2,
@@ -15,26 +17,47 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   type Branch,
   canTravel,
+  changeList,
   commitUrl,
   type GitInfo,
   gitBranch,
+  gitCancel,
   gitCompare,
   gitInfo,
   gitPickApply,
   gitPickPreview,
   gitSetRemote,
+  onGitProgress,
   type Picked,
+  step,
   tally,
   validRemote,
+  wasCancelled,
 } from "../../lib/gitmode";
 import { type Commit, diffSummary, type Score, scoreAt, toScore } from "../../lib/history";
 import { useStore } from "../../store";
 import "./git.css";
 import { Legend } from "./GitBar";
+import { GitProgress } from "./GitProgress";
 
 const short = (sha: string) => sha.slice(0, 7);
 const day = (iso: string) => iso.slice(0, 10);
 const SIGN = { added: "+", removed: "-", changed: "~" } as const;
+
+/** Run Git work behind the progress bar (percent from the backend, Cancel stops it). */
+async function withProgress<T>(label: string, run: () => Promise<T>): Promise<T> {
+  const { setGitBusy } = useStore.getState();
+  const cancel = () => void gitCancel();
+  setGitBusy({ label, pct: 0, cancel });
+  let off = () => {};
+  try {
+    off = await onGitProgress((pct) => setGitBusy({ label, pct, cancel }));
+    return await run();
+  } finally {
+    off();
+    setGitBusy(null);
+  }
+}
 
 function Remote({ root, info, onSaved }: { root: string; info: GitInfo; onSaved: () => void }) {
   const [url, setUrl] = useState("");
@@ -114,9 +137,9 @@ function PickCard({
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    gitPickPreview(root, commit.sha).then(
+    withProgress("Checking what it changes", () => gitPickPreview(root, commit.sha)).then(
       (c) => setSummary(diffSummary(c.diff)),
-      (e) => setErr(String(e)),
+      (e) => setErr(wasCancelled(e) ? "Cancelled." : String(e)),
     );
   }, [root, commit.sha]);
   const confirm = async () => {
@@ -162,8 +185,6 @@ export function GitPanel() {
   const root = useStore((s) => s.root);
   const compare = useStore((s) => s.compare);
   const showCompare = useStore((s) => s.showCompare);
-  const reveal = useStore((s) => s.reveal);
-  const setView = useStore((s) => s.setView);
   const branchName = useStore((s) => s.gitBranch);
   const setBranch = useStore((s) => s.setGitBranch);
   const [info, setInfo] = useState<GitInfo | null>(null);
@@ -224,11 +245,13 @@ export function GitPanel() {
     setBusy(c.sha);
     setErr(null);
     try {
-      const r = await gitCompare(root, base?.sha ?? null, c.sha);
+      const r = await withProgress(`Reading ${short(c.sha)}`, () =>
+        gitCompare(root, base?.sha ?? null, c.sha),
+      );
       const baseCommit = base ?? data?.commits.find((x) => x.sha === r.compare.base) ?? null;
       showCompare(c, baseCommit, r.before, r.after, r.compare.diff);
     } catch (e) {
-      setErr(String(e));
+      if (!wasCancelled(e)) setErr(String(e));
     } finally {
       setBusy(null);
     }
@@ -242,25 +265,49 @@ export function GitPanel() {
     if (!root || !data) return;
     stop.current = false;
     setScoring(true);
+    const todo = toScore(data.commits, scores);
+    const { setGitBusy } = useStore.getState();
+    const cancel = () => {
+      stop.current = true;
+    };
     try {
-      for (const c of toScore(data.commits, scores)) {
+      let k = 0;
+      for (const c of todo) {
         if (stop.current) break;
+        setGitBusy({
+          label: `Rating commit ${k + 1} of ${todo.length}`,
+          pct: Math.round((k / todo.length) * 100),
+          cancel,
+        });
         const s = await scoreAt(root, c.sha);
         setExtra((m) => new Map(m).set(s.sha, s));
+        k += 1;
       }
     } catch (e) {
       setErr(String(e));
     } finally {
+      setGitBusy(null);
       setScoring(false);
     }
   };
 
-  const files = compare?.diff.files ?? [];
+  const items = useMemo(() => (compare ? changeList(compare.diff) : []), [compare]);
+  const [at, setAt] = useState<number | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new compare starts the tour over
+  useEffect(() => setAt(null), [compare]);
+  const goToChange = useStore((s) => s.goToChange);
+  const go = (i: number) => {
+    const c = items[i];
+    if (!c) return;
+    setAt(i);
+    goToChange(c.id, c.kind, c.status === "removed");
+  };
   const fns = compare ? tally(compare.diff.functions) : null;
   const current = info?.refs.current ?? "the current checkout";
 
   return (
     <aside className="ak-gitpanel" aria-label="Git history">
+      <GitProgress />
       {root && info && <Remote root={root} info={info} onSaved={loadInfo} />}
       <section>
         <h3>Branch</h3>
@@ -400,27 +447,45 @@ export function GitPanel() {
       {compare && (
         <section>
           <h3>
-            Changed files{" "}
-            <span className="ak-muted">
-              {files.length}
+            Changes <span className="ak-muted">{items.length}</span>
+          </h3>
+          <div className="ak-gitchanges-nav">
+            <button
+              type="button"
+              className="ak-btn"
+              aria-label="Previous change"
+              disabled={items.length === 0}
+              onClick={() => go(step(at, -1, items.length))}
+            >
+              <ChevronLeft size={14} strokeWidth={2.6} />
+            </button>
+            <span className="count">
+              {at === null ? "Step through them" : `${at + 1} of ${items.length}`}
               {fns ? ` · functions +${fns.added} ~${fns.changed} -${fns.removed}` : ""}
             </span>
-          </h3>
+            <button
+              type="button"
+              className="ak-btn"
+              aria-label="Next change"
+              disabled={items.length === 0}
+              onClick={() => go(step(at, 1, items.length))}
+            >
+              <ChevronRight size={14} strokeWidth={2.6} />
+            </button>
+          </div>
           <div className="ak-git-files">
-            {files.length === 0 && <span className="ak-muted">No code files changed.</span>}
-            {files.map((f) => (
+            {items.length === 0 && <span className="ak-muted">No code changed.</span>}
+            {items.map((c, i) => (
               <button
-                key={f.id}
+                key={`${c.kind}:${c.id}`}
                 type="button"
-                className={`ak-git-file ${f.status}`}
-                disabled={f.status === "removed"}
-                onClick={() => {
-                  setView("architecture");
-                  reveal(f.id);
-                }}
+                className={`ak-git-file ${c.status} ${at === i ? "on" : ""}`}
+                title={`${c.path}: go to it on the Code map`}
+                onClick={() => go(i)}
               >
-                <span>{SIGN[f.status]}</span>
-                <span className="truncate">{f.name}</span>
+                <span>{SIGN[c.status]}</span>
+                <span className="truncate">{c.name}</span>
+                {c.kind === "fn" && <span className="ak-git-path">{c.path.split("/").pop()}</span>}
               </button>
             ))}
           </div>
