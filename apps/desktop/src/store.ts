@@ -98,6 +98,18 @@ interface State {
   version: { commit: Commit; diff: GraphDiff; now: Indexed } | null;
   showVersion: (commit: Commit, graph: SystemArchitectureGraph, diff: GraphDiff) => void;
   backToNow: () => void;
+  /** Git mode: the app is tinted green and shows compare on the maps. */
+  gitMode: boolean;
+  setGitMode: (on: boolean) => void;
+  /** Git mode: what changed from `base` to `head`, drawn on the boxes of the head version. */
+  compare: { base: Commit | null; head: Commit; diff: GraphDiff; before: Indexed } | null;
+  showCompare: (
+    head: Commit,
+    base: Commit | null,
+    before: SystemArchitectureGraph,
+    after: SystemArchitectureGraph,
+    diff: GraphDiff,
+  ) => void;
   /** The expectation whose path is drawn on the Code map (green proves, red breaks). */
   expectFocus: Outcome | null;
   setExpectFocus: (o: Outcome | null) => void;
@@ -209,12 +221,36 @@ export const useStore = create<State>((set, get) => ({
         expectFocus: null,
       };
     }),
+  gitMode: false,
+  setGitMode: (on) => {
+    document.documentElement.dataset.mode = on ? "git" : "";
+    if (!on) get().backToNow();
+    set({ gitMode: on, proposalsOpen: false, healthOpen: false, integrityOpen: false });
+  },
+  compare: null,
+  showCompare: (head, base, before, after, diff) =>
+    set((s) => {
+      const now = s.version?.now ?? s.ix;
+      if (!now) return {};
+      return {
+        // The head's graph stands in for the open map; `diff` is base to head.
+        version: { commit: head, diff, now },
+        compare: { base, head, diff, before: index(before) },
+        ix: index(after),
+        stack: [{ level: "system" }],
+        selected: null,
+        hops: [],
+        previewProposal: null,
+        expectFocus: null,
+      };
+    }),
   backToNow: () =>
     set((s) =>
       s.version
         ? {
             ix: s.version.now,
             version: null,
+            compare: null,
             stack: [{ level: "system" }],
             selected: null,
             hops: [],
@@ -260,6 +296,7 @@ export const useStore = create<State>((set, get) => ({
         result,
         ix: index(result.graph),
         version: null,
+        compare: null,
         phase: "ready",
         stack: [{ level: "system" }],
         selected: null,
@@ -297,7 +334,8 @@ export const useStore = create<State>((set, get) => ({
     }
   },
 
-  reset: () =>
+  reset: () => {
+    document.documentElement.dataset.mode = "";
     set({
       survey: null,
       phase: "welcome",
@@ -315,7 +353,10 @@ export const useStore = create<State>((set, get) => ({
       askRefines: null,
       expectFocus: null,
       version: null,
-    }),
+      compare: null,
+      gitMode: false,
+    });
+  },
   setView: (view) =>
     set((s) => ({ view, workflowOpen: view === "architecture" ? s.workflowOpen : false })),
   drill: (f) => set((s) => ({ stack: [...s.stack, f] })),
