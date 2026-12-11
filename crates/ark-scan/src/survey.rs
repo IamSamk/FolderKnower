@@ -361,6 +361,102 @@ fn skipped_dirs(root: &Path, is_fs_root: bool) -> BTreeMap<String, u32> {
     out
 }
 
+/// Human size: `1.4 GB`, `12 MB`, `800 B`.
+pub fn human(b: u64) -> String {
+    const U: [&str; 5] = ["B", "KB", "MB", "GB", "TB"];
+    let mut v = b as f64;
+    let mut i = 0;
+    while v >= 1024.0 && i < U.len() - 1 {
+        v /= 1024.0;
+        i += 1;
+    }
+    if i == 0 {
+        format!("{b} B")
+    } else if v >= 100.0 {
+        format!("{v:.0} {}", U[i])
+    } else {
+        format!("{v:.1} {}", U[i])
+    }
+}
+
+fn bar(share: f64) -> String {
+    let n = (share * 20.0).round() as usize;
+    format!("{}{}", "#".repeat(n.min(20)), ".".repeat(20 - n.min(20)))
+}
+
+/// Plain-text report: kinds with a bar, top types, the folder tree two levels deep and
+/// the largest files. This is what `fknow storage` prints.
+pub fn text(s: &Survey, top: usize) -> String {
+    let mut o = format!("{} files, {}\n", s.files, human(s.bytes));
+    if let Some(t) = &s.truncated {
+        o.push_str(&format!("(partial) {t}\n"));
+    }
+    o.push_str("\nBy kind\n");
+    for k in &s.kinds {
+        let share = if s.bytes == 0 {
+            0.0
+        } else {
+            k.bytes as f64 / s.bytes as f64
+        };
+        o.push_str(&format!(
+            "  {:<24} {} {:>9} {:>7} files\n",
+            k.kind.title(),
+            bar(share),
+            human(k.bytes),
+            k.files
+        ));
+    }
+    o.push_str("\nBy type\n");
+    for t in s.types.iter().take(top) {
+        o.push_str(&format!(
+            "  .{:<10} {:<26} {:>9} {:>7} files  [{}]\n",
+            t.ext,
+            t.label,
+            human(t.bytes),
+            t.files,
+            t.support.title()
+        ));
+    }
+    o.push_str("\nFolders\n");
+    tree_lines(&s.tree, 0, top, &mut o);
+    o.push_str("\nLargest files\n");
+    for f in s.largest.iter().take(top) {
+        o.push_str(&format!(
+            "  {:>9}  {}  ({})\n",
+            human(f.bytes),
+            f.path,
+            f.label
+        ));
+    }
+    if !s.skipped_dirs.is_empty() {
+        let names: Vec<&str> = s.skipped_dirs.keys().map(String::as_str).collect();
+        o.push_str(&format!("\nLeft out, not measured: {}\n", names.join(", ")));
+    }
+    o
+}
+
+fn tree_lines(t: &Tile, depth: usize, top: usize, o: &mut String) {
+    o.push_str(&format!(
+        "  {}{} {} ({})\n",
+        "  ".repeat(depth),
+        t.name,
+        human(t.bytes),
+        t.kind.title()
+    ));
+    if depth >= 1 {
+        return;
+    }
+    for c in t
+        .children
+        .iter()
+        .flatten()
+        .filter(|c| c.children.is_some() || c.rest)
+        .take(top)
+    {
+        tree_lines(c, depth + 1, top, o);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -394,6 +490,9 @@ mod tests {
         assert_eq!(s.tree.bytes, 7415);
         assert_eq!(s.tree.kind, FileKind::Video);
         assert_eq!(s.storage_bytes, 5000 + 300 + 2000 + 10);
+        let t = text(&s, 5);
+        assert!(t.contains("Video") && t.contains("intro.mp4"), "{t}");
+        assert_eq!(human(1536), "1.5 KB");
     }
 
     #[test]

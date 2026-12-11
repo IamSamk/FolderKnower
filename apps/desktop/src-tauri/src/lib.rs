@@ -3,6 +3,7 @@
 
 mod ai;
 mod footprint;
+mod storage;
 mod history;
 mod preview;
 mod proposals;
@@ -322,6 +323,7 @@ pub fn run() {
             preview::preview_capture,
             preview::inspect_open,
             footprint::footprint_measure,
+            storage::storage_survey,
             proposals::proposals_list,
             proposals::proposal_accept,
             proposals::proposal_reject,

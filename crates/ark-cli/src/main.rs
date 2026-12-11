@@ -70,6 +70,18 @@ enum Cmd {
         #[arg(long)]
         json: bool,
     },
+    /// Storage view of any folder: size by kind (video, images, PDFs, archives, datasets,
+    /// models, code), top file types, folders and the largest files. Nothing is parsed.
+    Storage {
+        /// Folder to look at.
+        path: PathBuf,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+        /// Rows to show in each list.
+        #[arg(long, default_value_t = 15)]
+        top: usize,
+    },
     /// Copy-ready Markdown digest: size, tiers, Mermaid diagrams of the tiers,
     /// containers and AI pipeline, routes, data models and health.
     Export {
@@ -174,6 +186,22 @@ fn main() -> ExitCode {
             text,
         } => run_cmd(&path, from.as_deref(), list, text),
         Cmd::Check { path, json } => check_cmd(&path, json),
+        Cmd::Storage { path, json, top } => {
+            match ark_scan::survey::survey(&path, &ark_scan::ScanOptions::default()) {
+                Ok(s) if json => {
+                    println!("{}", serde_json::to_string_pretty(&s).expect("json"));
+                    ExitCode::SUCCESS
+                }
+                Ok(s) => {
+                    print!("{}", ark_scan::survey::text(&s, top));
+                    ExitCode::SUCCESS
+                }
+                Err(e) => {
+                    eprintln!("{e}");
+                    ExitCode::FAILURE
+                }
+            }
+        }
         Cmd::Mcp { path } => mcp::serve(&path),
         Cmd::Integrity { path, json, min } => {
             let graph = match load_graph(&path) {

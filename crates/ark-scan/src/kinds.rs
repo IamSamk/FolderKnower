@@ -436,6 +436,20 @@ const KNOWN_NAMES: &[(&str, FileKind, &str)] = &[
     (".eslintrc", K::Config, "ESLint settings"),
 ];
 
+fn lang_title(l: Language) -> &'static str {
+    match l {
+        Language::TypeScript => "TypeScript",
+        Language::Tsx => "TSX",
+        Language::JavaScript => "JavaScript",
+        Language::Python => "Python",
+        Language::Rust => "Rust",
+        Language::Go => "Go",
+        Language::Java => "Java",
+        Language::CSharp => "C#",
+        Language::Scala => "Scala",
+    }
+}
+
 fn ext_of(name: &str) -> Option<&str> {
     let (stem, ext) = name.rsplit_once('.')?;
     (!stem.is_empty() && !ext.is_empty()).then_some(ext)
@@ -461,7 +475,7 @@ pub fn classify(path: &str) -> Option<Classified> {
         return Some(Classified {
             kind: K::Code,
             support: Support::CodeMap,
-            label: format!("{} source", lang.name()),
+            label: format!("{} source", lang_title(lang)),
         });
     }
     if let Some(o) = OtherKind::from_path(path) {
