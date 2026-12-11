@@ -4,6 +4,9 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Connect to your AI tool: Settings, **Connect to your AI tool** writes the FolderKnower MCP entry into Claude Desktop, Cursor, VS Code, Claude Code or Windsurf (Zed: copy and paste), after showing exactly what it will write. Your other servers are kept and the old file is saved as `.bak`. Cursor and VS Code also get a one-click install link. The same from a terminal: `fknow connect <tool>`.
+- `npx -y fknow ...` works: the new `fknow` npm package downloads the matching prebuilt binary from the release, checks its SHA-256, and runs it, so MCP configs and CI need no Rust and no manual install.
+
 ## [0.15.1] - 2026-12-11
 
 - Fixed a crash that stopped the analysis on SQL files with arrow or accented characters in comments, which also left the app unable to analyse anything else afterwards. A problem file now only skips itself.
