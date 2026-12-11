@@ -74,6 +74,7 @@ function Inner({ built, onOpen, onNavigate }: Props) {
   const travel = useStore((s) => s.travel);
   const hops = useStore((s) => s.hops);
   const route = useStore((s) => s.route);
+  const changeFocus = useStore((s) => s.changeFocus);
   const dark = useTheme((s) => s.resolved === "dark");
   const box = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
@@ -165,6 +166,7 @@ function Inner({ built, onOpen, onNavigate }: Props) {
       };
     }
     const hopIds = new Set(hops.map((h) => h.id));
+    if (changeFocus) hopIds.add(changeFocus.id);
     const focus = selected && nodes.some((n) => n.id === selected) ? selected : null;
     if (!focus) {
       if (hopIds.size === 0) return { nodes, edges };
@@ -189,7 +191,21 @@ function Inner({ built, onOpen, onNavigate }: Props) {
         data: { ...e.data, dim: !(keep.has(e.source) && keep.has(e.target)) },
       })),
     };
-  }, [nodes, edges, selected, hops, route]);
+  }, [nodes, edges, selected, hops, route, changeFocus]);
+
+  // Git mode "go to change": fly to the box once it is laid out, once per request.
+  const flown = useRef(0);
+  useEffect(() => {
+    if (!changeFocus || flown.current === changeFocus.n) return;
+    if (!nodes.some((n) => n.id === changeFocus.id)) return;
+    flown.current = changeFocus.n;
+    void rf.fitView({
+      nodes: [{ id: changeFocus.id }],
+      duration: 600,
+      padding: 0.9,
+      maxZoom: 1.2,
+    });
+  }, [changeFocus, nodes, rf]);
 
   // Route playback: glide the camera to the step in view once its boxes are laid out.
   const routeAt = route?.at;
