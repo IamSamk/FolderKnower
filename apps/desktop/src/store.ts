@@ -66,6 +66,8 @@ interface State {
   portal: PortalOrigin | null;
   lens: { id: number; x: number; y: number; label?: string; color?: string } | null;
   setupOpen: boolean;
+  /** The "Connect to your AI tool" dialog. */
+  connectOpen: boolean;
   /** The clean-path (workflow) drawer; `workflowFn` picks the function shown. */
   workflowOpen: boolean;
   workflowFn: string | null;
@@ -157,6 +159,7 @@ export const useStore = create<State>((set, get) => ({
   portal: null,
   lens: null,
   setupOpen: false,
+  connectOpen: false,
   workflowOpen: false,
   workflowFn: null,
   openWorkflow(fnId) {

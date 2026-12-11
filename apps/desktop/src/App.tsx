@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { AboutSystem } from "./components/AboutSystem";
 import { Analyzing } from "./components/Analyzing";
+import { Connect } from "./components/Connect";
 import { DataErView } from "./components/er/ErView";
 import { Inspector } from "./components/Inspector";
 import { InsightsView } from "./components/insights/InsightsView";
@@ -93,6 +94,7 @@ export default function App() {
         >
           {phase === "welcome" && <Welcome />}
           <Setup />
+          <Connect />
           {phase === "analyzing" && <Analyzing />}
           {phase === "ready" && <Workspace />}
           {phase === "error" && (
