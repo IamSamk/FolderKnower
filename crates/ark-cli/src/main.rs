@@ -145,6 +145,25 @@ enum Cmd {
         /// Repository root.
         path: PathBuf,
     },
+    /// Connect `fknow mcp` to an AI tool: writes the right config entry for Claude Desktop,
+    /// Claude Code, Cursor, VS Code or Windsurf (Zed: prints it). Other servers in the file
+    /// are kept and a `.bak` copy is made. Run without a tool to list them.
+    Connect {
+        /// claude-desktop, claude-code, cursor, vscode, windsurf or zed.
+        tool: Option<String>,
+        /// The repository to serve (default: the current folder).
+        #[arg(long, default_value = ".")]
+        path: PathBuf,
+        /// Write the tool's per-user config instead of a file in the repository.
+        #[arg(long)]
+        global: bool,
+        /// Start the server with `npx -y fknow` instead of a local binary.
+        #[arg(long)]
+        npx: bool,
+        /// Show what would be written and the install link; change nothing.
+        #[arg(long)]
+        dry_run: bool,
+    },
     /// Live UI: find the viewable frontend, or, with `--url`, open its pages in a headless
     /// Chrome/Edge, crop each button, field and link, and link each crop to its source line.
     /// Start the dev server yourself first; only localhost pages are opened.
@@ -203,6 +222,13 @@ fn main() -> ExitCode {
             }
         }
         Cmd::Mcp { path } => mcp::serve(&path),
+        Cmd::Connect {
+            tool,
+            path,
+            global,
+            npx,
+            dry_run,
+        } => connect_cmd(tool.as_deref(), &path, global, npx, dry_run),
         Cmd::Integrity { path, json, min } => {
             let graph = match load_graph(&path) {
                 Ok(g) => g,
@@ -635,4 +661,69 @@ fn load_graph(path: &std::path::Path) -> Result<ark_schema::SystemArchitectureGr
             Err(ExitCode::FAILURE)
         }
     }
+}
+
+fn connect_cmd(
+    tool: Option<&str>,
+    path: &std::path::Path,
+    global: bool,
+    npx: bool,
+    dry: bool,
+) -> ExitCode {
+    use ark_core::connect::{Launcher, Scope, TOOLS, Tool, apply, plan};
+    let Some(name) = tool else {
+        println!(
+            "Connect FolderKnower to your AI tool:  fknow connect <tool> [--path <repo>] [--global]\n"
+        );
+        for t in TOOLS {
+            println!("  {:<15} {}", t.id(), t.label());
+        }
+        println!("\nExample: fknow connect claude-desktop --path D:\\Projects\\my-app");
+        return ExitCode::SUCCESS;
+    };
+    let Some(tool) = Tool::parse(name) else {
+        eprintln!("fknow: unknown tool `{name}`; run `fknow connect` to list them");
+        return ExitCode::from(2);
+    };
+    let scope = if global { Scope::User } else { Scope::Project };
+    let launcher = npx.then_some(Launcher::Npx);
+    let p = match plan(tool, path, scope, launcher) {
+        Ok(p) => p,
+        Err(e) => {
+            eprintln!("fknow: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    match (&p.file, dry) {
+        (Some(f), true) => println!(
+            "Would write {}:\n{}",
+            f.display(),
+            p.contents.as_deref().unwrap_or_default()
+        ),
+        (Some(_), false) => match apply(&p) {
+            Ok(Some(f)) => println!(
+                "Added fknow to {}{}",
+                f.display(),
+                if p.existing {
+                    " (old copy kept as .bak)"
+                } else {
+                    ""
+                }
+            ),
+            Ok(None) => {}
+            Err(e) => {
+                eprintln!("fknow: {e}");
+                return ExitCode::FAILURE;
+            }
+        },
+        (None, _) => println!("Add this to {}'s config:\n{}", p.label, p.snippet),
+    }
+    if let Some(l) = &p.deep_link {
+        println!("\nOne-click install link:\n  {l}");
+    }
+    if let Some(s) = &p.shell {
+        println!("\nOr from a terminal:\n  {s}");
+    }
+    println!("\nNext: {}", p.next);
+    ExitCode::SUCCESS
 }
