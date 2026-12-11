@@ -32,6 +32,12 @@ pub fn connect_apply(tool: String, root: String, global: bool) -> Result<Vec<Str
         .collect())
 }
 
+/// The AI tools that have used this project's MCP server (from `.fknow/clients.json`).
+#[tauri::command]
+pub fn connect_status(root: String) -> Vec<connect::ClientSeen> {
+    connect::clients(&PathBuf::from(root))
+}
+
 /// Open a tool's one-click MCP install link. Only the two known install links are allowed.
 #[tauri::command]
 pub fn connect_open_link(url: String) -> Result<(), String> {

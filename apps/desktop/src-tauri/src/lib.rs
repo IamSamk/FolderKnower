@@ -328,6 +328,7 @@ pub fn run() {
             storage::storage_survey,
             connect::connect_plan,
             connect::connect_apply,
+            connect::connect_status,
             connect::connect_open_link,
             proposals::proposals_list,
             proposals::proposal_accept,
