@@ -51,7 +51,7 @@ pub fn connect_open_link(url: String) -> Result<(), String> {
         return Err("not an MCP install link".into());
     }
     #[cfg(target_os = "windows")]
-    let status = std::process::Command::new("rundll32")
+    let status = ark_core::proc::command("rundll32")
         .args(["url.dll,FileProtocolHandler", &url])
         .status();
     #[cfg(target_os = "macos")]

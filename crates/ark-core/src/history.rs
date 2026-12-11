@@ -10,7 +10,6 @@
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
-    process::Command,
 };
 
 use ark_schema::{SourceFileNode, SystemArchitectureGraph};
@@ -74,7 +73,7 @@ pub struct GraphDiff {
 }
 
 pub(crate) fn git(root: &Path, args: &[&str]) -> Result<String, String> {
-    let out = Command::new("git")
+    let out = crate::proc::command("git")
         .arg("-C")
         .arg(root)
         .args(args)
@@ -227,7 +226,7 @@ fn extract_and_analyze(
     let index = work.join(".index");
     let files = work.join("files");
     let run = |args: &[&str]| -> Result<(), String> {
-        let out = Command::new("git")
+        let out = crate::proc::command("git")
             .arg("-C")
             .arg(root)
             .args(args)
@@ -331,6 +330,7 @@ pub fn diff(before: &SystemArchitectureGraph, after: &SystemArchitectureGraph) -
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::process::Command;
 
     fn sh(dir: &Path, args: &[&str]) {
         let ok = Command::new("git")

@@ -25,6 +25,7 @@ mod memory;
 mod packages;
 pub mod place;
 pub mod plan;
+pub mod proc;
 pub mod proposal;
 pub mod request;
 mod rules;
