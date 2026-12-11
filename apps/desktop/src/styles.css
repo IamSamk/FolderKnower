@@ -3067,11 +3067,15 @@ a {
   pointer-events: none;
   color: color-mix(in srgb, var(--ink) 45%, transparent);
 }
-.ak-sys-links path {
+.ak-sys-links g > path {
   fill: none;
   stroke: currentColor;
   stroke-width: 2;
   stroke-dasharray: 6 5;
+}
+.ak-sys-links marker path {
+  fill: currentColor;
+  stroke: none;
 }
 .ak-sys-links text {
   font: 600 10.5px var(--mono);
@@ -3080,7 +3084,7 @@ a {
 .ak-sys-links g.on {
   color: var(--accent);
 }
-.ak-sys-links g.on path {
+.ak-sys-links g.on > path {
   stroke-width: 3;
   stroke-dasharray: none;
 }

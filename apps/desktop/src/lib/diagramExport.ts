@@ -27,6 +27,22 @@ const SVG_PROPS = [
   "font-weight",
 ] as const;
 
+const COLOUR_PROPS = new Set(["fill", "stroke", "color"]);
+let ctx: CanvasRenderingContext2D | null | undefined;
+
+// Turn any CSS colour (color-mix, oklch, var) into a plain rgba() that every SVG renderer reads.
+function plainColour(v: string): string {
+  if (!v || v === "none" || v.startsWith("url(")) return v;
+  ctx ??= document.createElement("canvas").getContext("2d");
+  if (!ctx) return v;
+  ctx.clearRect(0, 0, 1, 1);
+  ctx.fillStyle = "#000";
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  return `rgba(${r}, ${g}, ${b}, ${+(a / 255).toFixed(3)})`;
+}
+
 // html-to-image can drop stylesheet-driven SVG paint, leaving paths filled black. Pin the
 // computed paint onto each SVG element as attributes for the capture, then put things back.
 function pinSvgPaint(root: HTMLElement): () => void {
@@ -37,7 +53,8 @@ function pinSvgPaint(root: HTMLElement): () => void {
       const cs = getComputedStyle(el);
       for (const p of SVG_PROPS) {
         const prev = el.getAttribute(p);
-        el.setAttribute(p, cs.getPropertyValue(p));
+        const v = cs.getPropertyValue(p);
+        el.setAttribute(p, COLOUR_PROPS.has(p) ? plainColour(v) : v);
         undo.push(() => (prev === null ? el.removeAttribute(p) : el.setAttribute(p, prev)));
       }
     });
