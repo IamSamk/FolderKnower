@@ -1,0 +1,343 @@
+/* Git mode (M14). A green palette on top of light or dark, faded in so nothing cuts hard.
+   Registered colour properties let the whole app ease from violet to green. */
+
+@property --paper {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(95% 0.011 275);
+}
+@property --paper-dot {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(83% 0.027 279);
+}
+@property --surface {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(100% 0 0);
+}
+@property --surface-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(97.7% 0.005 275);
+}
+@property --ink {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(24.6% 0.047 286);
+}
+@property --ink-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(45.9% 0.044 290);
+}
+@property --ink-3 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(65.2% 0.038 291);
+}
+@property --line {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(24.6% 0.047 286);
+}
+@property --shade {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(24.6% 0.047 286);
+}
+@property --accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(55% 0.253 278);
+}
+@property --code-bg {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: oklch(97.5% 0.007 295);
+}
+
+:root {
+  transition:
+    --paper var(--t-slow) var(--ease-calm),
+    --paper-dot var(--t-slow) var(--ease-calm),
+    --surface var(--t-slow) var(--ease-calm),
+    --surface-2 var(--t-slow) var(--ease-calm),
+    --ink var(--t-slow) var(--ease-calm),
+    --ink-2 var(--t-slow) var(--ease-calm),
+    --ink-3 var(--t-slow) var(--ease-calm),
+    --line var(--t-slow) var(--ease-calm),
+    --shade var(--t-slow) var(--ease-calm),
+    --accent var(--t-slow) var(--ease-calm),
+    --code-bg var(--t-slow) var(--ease-calm);
+}
+
+:root[data-mode="git"],
+:root[data-mode="git"][data-theme="light"] {
+  --paper: oklch(95.5% 0.03 155);
+  --paper-dot: oklch(82% 0.06 155);
+  --surface: oklch(99% 0.01 155);
+  --surface-2: oklch(96.5% 0.02 155);
+  --ink: oklch(24% 0.05 165);
+  --ink-2: oklch(44% 0.06 160);
+  --ink-3: oklch(62% 0.06 158);
+  --line: oklch(24% 0.05 165);
+  --shade: oklch(24% 0.05 165);
+  --accent: oklch(50% 0.14 155);
+  --on-accent: oklch(99% 0.01 155);
+  --code-bg: oklch(96.5% 0.02 155);
+  --prop-add: oklch(60% 0.2 148);
+}
+:root[data-mode="git"][data-theme="dark"] {
+  --paper: oklch(21% 0.045 160);
+  --paper-dot: oklch(32% 0.07 158);
+  --surface: oklch(27% 0.055 160);
+  --surface-2: oklch(24.5% 0.05 160);
+  --ink: oklch(96% 0.025 150);
+  --ink-2: oklch(79% 0.06 152);
+  --ink-3: oklch(60% 0.07 155);
+  --line: oklch(13.5% 0.04 160);
+  --shade: oklch(13.5% 0.04 160);
+  --accent: oklch(74% 0.17 152);
+  --on-accent: oklch(17% 0.05 160);
+  --code-bg: oklch(24% 0.05 160);
+  --prop-add: oklch(75% 0.19 150);
+}
+
+/* The Git bar under the top bar. */
+.ak-gitbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 16px;
+  border-bottom: var(--b) solid color-mix(in oklch, var(--line) 18%, transparent);
+  background: color-mix(in oklch, var(--accent) 10%, var(--surface));
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.ak-gitbar > * {
+  flex: none;
+}
+.ak-gitbar .ak-gitbar-pair {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ak-gitlegend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ak-gitlegend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-2);
+  font-size: 12.5px;
+}
+.ak-gswatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 5px;
+  border: 2px solid var(--sw);
+  background: color-mix(in oklch, var(--sw) 22%, var(--surface));
+}
+.ak-gswatch.removed {
+  border-style: dashed;
+}
+.ak-gswatch.same {
+  --sw: color-mix(in oklch, var(--ink) 35%, transparent);
+  background: transparent;
+}
+
+/* The Git panel: a column beside the map. */
+.ak-gitpanel {
+  flex: none;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-right: var(--b) solid color-mix(in oklch, var(--line) 18%, transparent);
+  background: var(--surface);
+}
+.ak-gitpanel section {
+  flex: none;
+  padding: 10px 14px;
+  border-bottom: 1px solid color-mix(in oklch, var(--line) 12%, transparent);
+}
+.ak-gitpanel h3 {
+  margin: 0 0 6px;
+  font-size: 11.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ak-git-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-align: left;
+  background: none;
+  color: inherit;
+  width: 100%;
+  transition:
+    background var(--t-fast) var(--ease-calm),
+    border-color var(--t-fast) var(--ease-calm);
+}
+.ak-git-row:hover,
+.ak-git-row:focus-visible {
+  background: color-mix(in oklch, var(--accent) 10%, transparent);
+}
+.ak-git-row.on {
+  background: color-mix(in oklch, var(--accent) 18%, transparent);
+  border-color: color-mix(in oklch, var(--accent) 55%, transparent);
+}
+.ak-git-row.base {
+  border-style: dashed;
+  border-color: var(--accent);
+}
+.ak-git-row-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.ak-git-row-top > .subject {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.ak-git-row small {
+  color: var(--ink-2);
+  font-size: 11.5px;
+}
+.ak-git-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 6px 8px;
+}
+.ak-git-stable {
+  color: var(--accent);
+  flex: none;
+}
+.ak-git-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.ak-git-files {
+  max-height: 180px;
+  overflow-y: auto;
+  font-size: 12px;
+}
+.ak-git-file {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 4px;
+  border-radius: 6px;
+  background: none;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ak-git-file:hover {
+  background: color-mix(in oklch, var(--accent) 12%, transparent);
+}
+.ak-git-file > span:first-child {
+  font-family: var(--mono);
+  font-weight: 700;
+}
+.ak-git-file.added > span:first-child {
+  color: var(--prop-add);
+}
+.ak-git-file.removed > span:first-child {
+  color: var(--prop-del);
+}
+.ak-git-file.changed > span:first-child {
+  color: var(--prop-chg);
+}
+.ak-git-confirm {
+  border: var(--b) solid var(--line);
+  border-radius: var(--r);
+  padding: 10px 12px;
+  background: color-mix(in oklch, var(--mark) 30%, var(--surface));
+  font-size: 12.5px;
+}
+.ak-git-input {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  border: var(--b) solid color-mix(in oklch, var(--line) 35%, transparent);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+.ak-git-select {
+  max-width: 220px;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    transition: none;
+  }
+}
+
+/* File counts on tier and subsystem boxes while a compare is open. */
+.ak-rollup {
+  position: absolute;
+  top: -11px;
+  right: 10px;
+  display: flex;
+  gap: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+.ak-roll {
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1.5px solid var(--sw);
+  background: color-mix(in oklch, var(--sw) 20%, var(--surface));
+  color: var(--ink);
+}
+.ak-roll.added {
+  --sw: var(--prop-add);
+}
+.ak-roll.changed {
+  --sw: var(--prop-chg);
+}
+.ak-roll.removed {
+  --sw: var(--prop-del);
+}
+
+/* Smaller buttons inside the Git bar and panel, so the bar stays on one line. */
+.ak-gitbar .ak-btn,
+.ak-gitpanel .ak-btn {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 12.5px;
+  gap: 5px;
+}
+.ak-gitbar {
+  flex-wrap: wrap;
+  row-gap: 6px;
+}
+.ak-gitbar .ak-gitbar-pair {
+  max-width: 34ch;
+}
