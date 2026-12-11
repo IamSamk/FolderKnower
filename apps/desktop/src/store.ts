@@ -7,6 +7,7 @@ import {
   type AnalyzeResult,
   aiStatus,
   analyze,
+  cancelAnalyze,
   type Progress,
   type SlmStatus,
   slmStatus,
@@ -40,6 +41,9 @@ export interface LogLine {
 
 interface State {
   phase: "welcome" | "analyzing" | "ready" | "error";
+  /** Timing for the Analyzing screen: run start, parse start, latest progress. */
+  run: { startedAt: number; parseAt: number | null; done: number; total: number } | null;
+  cancel: () => void;
   root: string | null;
   result: AnalyzeResult | null;
   ix: Indexed | null;
@@ -124,6 +128,10 @@ let logId = 0;
 
 export const useStore = create<State>((set, get) => ({
   phase: "welcome",
+  run: null,
+  cancel() {
+    void cancelAnalyze();
+  },
   root: null,
   result: null,
   ix: null,
@@ -213,11 +221,24 @@ export const useStore = create<State>((set, get) => ({
   },
 
   async start(path) {
-    set({ phase: "analyzing", root: path, log: [], error: null });
+    const startedAt = Date.now();
+    set({
+      phase: "analyzing",
+      root: path,
+      log: [],
+      error: null,
+      run: { startedAt, parseAt: null, done: 0, total: 0 },
+    });
     try {
       const result = await analyze(path, get().overrides, (p) =>
         set((s) => ({
           log: [...s.log, { id: logId++, stage: p.stage, text: p.message }].slice(-60),
+          run: s.run && {
+            ...s.run,
+            parseAt: p.stage === "parse" ? (s.run.parseAt ?? Date.now()) : s.run.parseAt,
+            done: p.stage === "parse" ? p.done : s.run.done,
+            total: p.stage === "parse" ? p.total : s.run.total,
+          },
         })),
       );
       set({
@@ -237,7 +258,11 @@ export const useStore = create<State>((set, get) => ({
       });
       void get().refreshSlm();
     } catch (e) {
-      set({ phase: "error", error: String(e) });
+      if (/cancelled/i.test(String(e))) {
+        set({ phase: "welcome", run: null, root: null, log: [], error: null });
+      } else {
+        set({ phase: "error", error: String(e).replace(/^Error:\s*/, ""), run: null });
+      }
     }
   },
 

@@ -30,6 +30,9 @@ export interface RunStats {
   parsed: number;
   cached: number;
   millis: number;
+  /** Set when a size cap cut the scan short. */
+  truncated?: string | null;
+  failed?: number;
 }
 
 export interface AnalyzeResult {
@@ -176,6 +179,12 @@ export async function analyze(
   } finally {
     un();
   }
+}
+
+/** Ask the running analysis to stop. */
+export async function cancelAnalyze(): Promise<void> {
+  if (!checkIsTauri()) return;
+  await invoke("cancel_analyze");
 }
 
 export async function readSource(root: string, path: string): Promise<string> {
