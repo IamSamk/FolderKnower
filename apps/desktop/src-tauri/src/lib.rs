@@ -2,6 +2,7 @@
 //! catalogue and the optional local-model layer to the UI.
 
 mod ai;
+mod connect;
 mod footprint;
 mod storage;
 mod history;
@@ -324,6 +325,9 @@ pub fn run() {
             preview::inspect_open,
             footprint::footprint_measure,
             storage::storage_survey,
+            connect::connect_plan,
+            connect::connect_apply,
+            connect::connect_open_link,
             proposals::proposals_list,
             proposals::proposal_accept,
             proposals::proposal_reject,
