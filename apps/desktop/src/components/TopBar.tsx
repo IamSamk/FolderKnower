@@ -7,6 +7,7 @@ import {
   Container,
   Database,
   Download,
+  GitBranch,
   GitPullRequestArrow,
   HardDrive,
   Laptop,
@@ -217,6 +218,8 @@ export function TopBar() {
   const toggleProposals = useStore((s) => s.toggleProposals);
   const root = useStore((s) => s.root);
   const editing = useStore((s) => s.editing);
+  const gitMode = useStore((s) => s.gitMode);
+  const setGitMode = useStore((s) => s.setGitMode);
   const toggleEditing = useStore((s) => s.toggleEditing);
   const { list: proposals } = useProposals();
   if (!ix) return null;
@@ -343,6 +346,18 @@ export function TopBar() {
               {rating.grade}
             </span>
             {rating.score}
+          </button>
+        )}
+        {canPropose(root) && (
+          <button
+            type="button"
+            className={`ak-tool ak-tool-label ${gitMode ? "on" : ""}`}
+            aria-pressed={gitMode}
+            onClick={() => setGitMode(!gitMode)}
+            title="Git mode: see how the project changed, commit by commit"
+          >
+            <GitBranch size={15} strokeWidth={2.4} />
+            Git
           </button>
         )}
         {canPropose(root) && view === "architecture" && (

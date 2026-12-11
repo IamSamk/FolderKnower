@@ -100,6 +100,9 @@ interface State {
   backToNow: () => void;
   /** Git mode: the app is tinted green and shows compare on the maps. */
   gitMode: boolean;
+  /** The branch or tag the Git panel lists; null until it has read the folder. */
+  gitBranch: string | null;
+  setGitBranch: (name: string | null) => void;
   setGitMode: (on: boolean) => void;
   /** Git mode: what changed from `base` to `head`, drawn on the boxes of the head version. */
   compare: { base: Commit | null; head: Commit; diff: GraphDiff; before: Indexed } | null;
@@ -222,6 +225,8 @@ export const useStore = create<State>((set, get) => ({
       };
     }),
   gitMode: false,
+  gitBranch: null,
+  setGitBranch: (name) => set({ gitBranch: name }),
   setGitMode: (on) => {
     document.documentElement.dataset.mode = on ? "git" : "";
     if (!on) get().backToNow();
@@ -355,6 +360,7 @@ export const useStore = create<State>((set, get) => ({
       version: null,
       compare: null,
       gitMode: false,
+      gitBranch: null,
     });
   },
   setView: (view) =>

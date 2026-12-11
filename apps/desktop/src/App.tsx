@@ -3,6 +3,8 @@ import { AboutSystem } from "./components/AboutSystem";
 import { Analyzing } from "./components/Analyzing";
 import { Connect } from "./components/Connect";
 import { DataErView } from "./components/er/ErView";
+import { GitBar } from "./components/git/GitBar";
+import { GitPanel } from "./components/git/GitPanel";
 import { Inspector } from "./components/Inspector";
 import { InsightsView } from "./components/insights/InsightsView";
 import { WorkflowDrawer } from "./components/insights/Workflow";
@@ -13,7 +15,6 @@ import { Lens, PortalScene } from "./components/Portal";
 import { Setup } from "./components/Setup";
 import { Sidebar } from "./components/Sidebar";
 import { StorageView } from "./components/StorageView";
-import { HistoryStrip, VersionBanner } from "./components/system/HistoryStrip";
 import { SystemView } from "./components/system/SystemView";
 import { TopBar } from "./components/TopBar";
 import { AskComposer } from "./components/tools/AskComposer";
@@ -29,10 +30,13 @@ import { useStore } from "./store";
 function Workspace() {
   const view = useStore((s) => s.view);
   const walking = useStore((s) => s.walking);
+  const gitMode = useStore((s) => s.gitMode);
   return (
     <div className="ak-shell">
       <TopBar />
+      {gitMode && <GitBar />}
       <div className="ak-body">
+        {gitMode && <GitPanel />}
         {view !== "insights" &&
           view !== "live" &&
           view !== "about" &&
@@ -40,9 +44,9 @@ function Workspace() {
           view !== "er" &&
           view !== "packages" &&
           view !== "storage" &&
+          !gitMode &&
           !walking && <Sidebar />}
         <main className="ak-main">
-          <VersionBanner />
           <PortalScene sceneKey={view}>
             {view === "system" && <SystemView />}
             {view === "architecture" && <ArchitectureView />}
@@ -55,7 +59,6 @@ function Workspace() {
             {view === "about" && <AboutSystem />}
           </PortalScene>
           <Lens />
-          {view === "system" && <HistoryStrip />}
           {view === "architecture" && <WorkflowDrawer />}
           <HealthDrawer />
           <IntegrityDrawer />
