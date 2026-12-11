@@ -5,6 +5,7 @@ use ark_schema::Visibility;
 use tree_sitter::Node;
 
 use crate::facts::*;
+use crate::uiname;
 use crate::util::*;
 
 struct X<'a, 'f> {
@@ -66,6 +67,38 @@ fn strip_type(t: &str) -> String {
 impl X<'_, '_> {
     fn t(&self, n: Node) -> &str {
         text(n, self.src)
+    }
+
+    /// Icon components rendered inside `node` (two levels deep): `<TrashIcon />`, `<FaSearch />`.
+    fn icon_children(&self, node: Node, depth: u8) -> Vec<String> {
+        let mut out = Vec::new();
+        for c in named_children(node) {
+            let tag = match c.kind() {
+                "jsx_self_closing_element" => c.child_by_field_name("name"),
+                "jsx_element" => c
+                    .child_by_field_name("open_tag")
+                    .and_then(|o| o.child_by_field_name("name")),
+                _ => None,
+            };
+            if let Some(t) = tag {
+                let n = self.t(t);
+                let up = |p: &str| {
+                    n.strip_prefix(p)
+                        .is_some_and(|r| r.starts_with(|c: char| c.is_ascii_uppercase()))
+                };
+                if n.ends_with("Icon")
+                    || ["Fa", "Lu", "Md", "Io", "Bs", "Ri", "Hi", "Fi", "Ai", "Tb"]
+                        .iter()
+                        .any(|p| up(p))
+                {
+                    out.push(n.to_owned());
+                }
+            }
+            if depth < 2 && matches!(c.kind(), "jsx_element" | "jsx_expression") {
+                out.extend(self.icon_children(c, depth + 1));
+            }
+        }
+        out
     }
 
     fn cur_fn(&self) -> Option<String> {
@@ -805,6 +838,7 @@ impl X<'_, '_> {
         let mut label_attr = None;
         let mut href = None;
         let mut type_attr = None;
+        let mut hints = uiname::Hints::default();
         for a in named_children(open) {
             if a.kind() != "jsx_attribute" {
                 continue;
@@ -814,6 +848,23 @@ impl X<'_, '_> {
                 continue;
             };
             let value = kids.get(1).copied();
+            {
+                let lit = value.and_then(|v| unquote(self.t(v)));
+                match name.as_str() {
+                    "aria-label" => hints.aria = lit,
+                    "title" => hints.title = lit,
+                    "placeholder" => hints.placeholder = lit,
+                    "alt" => hints.alt = lit,
+                    "role" => hints.role = lit,
+                    "id" => hints.id = lit,
+                    "name" => hints.name_attr = lit,
+                    "data-testid" | "data-test" | "data-cy" => hints.test_id = lit,
+                    "className" | "class" => {
+                        hints.class = lit.or_else(|| value.and_then(|v| first_string_lit(self.t(v))))
+                    }
+                    _ => {}
+                }
+            }
             if name.len() > 2
                 && name.starts_with("on")
                 && name[2..].starts_with(|c: char| c.is_ascii_uppercase())
@@ -904,8 +955,21 @@ impl X<'_, '_> {
         } else {
             label_attr
         };
+        hints.tag = tag.clone();
+        hints.text = label.clone();
+        hints.input_type = type_attr.clone();
+        hints.handler = handler.clone();
+        hints.event = event.clone();
+        hints.action = action.clone();
+        hints.href = href.clone();
+        hints.icons = self.icon_children(node, 0);
+        hints.component = self
+            .cur_fn()
+            .map(|q| q.rsplit(['#', '.']).next().unwrap_or(&q).to_owned());
+        let name = uiname::name(&hints);
         self.facts.ui_elements.push(UiFact {
             tag,
+            name,
             label,
             event,
             handler,
@@ -1086,4 +1150,14 @@ fn is_api_path(url: &str) -> bool {
     ["/api/", "/v1/", "/v2/", "/graphql"]
         .iter()
         .any(|p| url.starts_with(p))
+}
+
+/// First quoted string inside an expression like `cn("btn-send", x && "y")`.
+fn first_string_lit(expr: &str) -> Option<String> {
+    let i = expr.find(['"', '\'', '`'])?;
+    let q = expr[i..].chars().next()?;
+    let rest = &expr[i + 1..];
+    let j = rest.find(q)?;
+    let s = &rest[..j];
+    (!s.is_empty() && !s.contains("${")).then(|| s.to_owned())
 }

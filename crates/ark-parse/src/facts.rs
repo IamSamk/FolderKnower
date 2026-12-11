@@ -163,6 +163,8 @@ pub struct HttpCallFact {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct UiFact {
     pub tag: String,
+    /// Plain-language name, e.g. `Send message button`.
+    pub name: Option<String>,
     pub label: Option<String>,
     pub event: Option<String>,
     /// Handler as written: identifier or the first call inside an inline arrow.

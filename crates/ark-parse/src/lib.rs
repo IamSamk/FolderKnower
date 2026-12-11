@@ -10,6 +10,7 @@ mod js;
 mod jvm;
 mod python;
 mod rust;
+mod uiname;
 mod util;
 
 pub use facts::*;
