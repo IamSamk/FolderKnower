@@ -12,6 +12,42 @@ green/red boxes instead of editing your files.
 Install the CLI first (`curl -fsSL folderknower.vercel.app/i | sh`, Windows:
 `irm folderknower.vercel.app/i.ps1 | iex`) so `fknow` is on your PATH.
 
+## Easiest: connect in one step
+
+Pick one of these. Each writes the right entry for your tool, keeps your other servers, and
+saves the old file as `.bak`.
+
+- **In the app:** Settings (gear), **Connect to your AI tool**. Choose Claude Desktop, Cursor,
+  VS Code, Claude Code, Windsurf or Zed. It shows exactly what it will write, then writes it.
+  Cursor and VS Code also get an **Open in** button that uses the tool's own install link.
+- **From a terminal** (no install needed, only Node 18+):
+
+  ```sh
+  npx -y fknow connect claude-desktop --path /path/to/your/project
+  npx -y fknow connect cursor            # writes .cursor/mcp.json in the current folder
+  npx -y fknow connect vscode --global   # for every project
+  npx -y fknow connect                   # lists the tools
+  ```
+
+  Add `--dry-run` to see the file first, and `--npx` to make the entry start the server with
+  `npx -y fknow` instead of a local binary.
+
+| Tool | File written | Needs after |
+| --- | --- | --- |
+| Claude Desktop | `claude_desktop_config.json` in your user config folder | quit and reopen it |
+| Claude Code | `.mcp.json` in the project | run `/mcp` |
+| Cursor | `.cursor/mcp.json` (or `~/.cursor/mcp.json` with `--global`) | switch fknow on in MCP settings |
+| VS Code | `.vscode/mcp.json` (or your user `mcp.json` with `--global`) | MCP: List Servers, start it |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` | Cascade, MCP, Refresh |
+| Zed | printed only (its settings file allows comments) | paste into settings |
+
+Claude Desktop and Windsurf have no project folder, so they get the absolute path of the
+repository: run the command once per project you want them to read. Cursor, VS Code and
+Claude Code use their workspace variable and the file can be committed.
+
+If a config file has comments or is not plain JSON, `fknow connect` refuses to touch it and
+shows the entry to paste instead.
+
 ## Tools
 
 | Tool             | Use it to                                                           |
@@ -35,7 +71,8 @@ Install the CLI first (`curl -fsSL folderknower.vercel.app/i | sh`, Windows:
 `replacements` (`[{oldText, newText}]`, each `oldText` must match exactly once) or
 `delete: true`. The same edit on the same code always gets the same id.
 
-## Setup
+
+## Setup by hand
 
 Use an absolute repository path, or `.` where the client starts servers in the project.
 
