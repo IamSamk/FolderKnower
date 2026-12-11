@@ -6290,3 +6290,50 @@ button.ak-sys-row:hover {
 .ak-prop-code > .del {
   background: color-mix(in oklch, var(--prop-del) 22%, transparent);
 }
+
+.ak-route {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 10px;
+  border-left: 2px solid color-mix(in oklch, var(--ink, currentColor) 18%, transparent);
+}
+.ak-route-step {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 5px 0 5px 12px;
+}
+.ak-route-step::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 12px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 2px solid currentColor;
+}
+.ak-route-step.on::before {
+  background: currentColor;
+}
+.ak-route-role {
+  width: 48px;
+  flex: none;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.ak-route-go {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  font-size: 12.5px;
+}
+.ak-route-step.on .ak-route-go {
+  font-weight: 700;
+}

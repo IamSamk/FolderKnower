@@ -1,9 +1,10 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { TierLabel } from "../gen";
 import { CONCEPT_BY_ID } from "../lib/backend";
 import type { Indexed } from "../lib/graph";
 import { DSA_EXPLAIN, DSA_LABEL } from "../lib/insights";
+import { buildRoute, routeStart } from "../lib/route";
 import {
   BASIS_TEXT,
   BIGO_COLOR,
@@ -17,7 +18,7 @@ import { useStore } from "../store";
 import { CodeView } from "./CodeView";
 import { Explain } from "./Explain";
 
-type Tab = "details" | "code" | "explain";
+type Tab = "details" | "route" | "code" | "explain";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -527,6 +528,68 @@ function BigOCard({ label, o }: { label: string; o: string }) {
   );
 }
 
+const ROLE_LABEL = { caller: "In", self: "Here", callee: "Through", output: "Out" } as const;
+
+function RouteTab({ id, ix }: { id: string; ix: Indexed }) {
+  const steps = useMemo(() => buildRoute(ix, id), [ix, id]);
+  const route = useStore((s) => s.route);
+  const setRoute = useStore((s) => s.setRoute);
+  const routeGo = useStore((s) => s.routeGo);
+  const playing = route?.ids.join() === steps.map((s) => s.id).join();
+  const at = playing ? route?.at : null;
+  const idx = at ? steps.findIndex((s) => s.id === at) : -1;
+  const go = (i: number) => {
+    if (!playing) setRoute(steps.map((s) => s.id));
+    const t = steps[Math.max(0, Math.min(steps.length - 1, i))];
+    if (t) routeGo(t.id);
+  };
+  if (steps.length < 2)
+    return (
+      <p className="ak-muted text-[13px]">Nothing calls this and it calls nothing we can see.</p>
+    );
+  return (
+    <div>
+      <div className="mb-3 flex items-center gap-2">
+        <button type="button" className="ak-btn" onClick={() => go(0)}>
+          {playing ? "Restart" : "Play on map"}
+        </button>
+        <button
+          type="button"
+          className="ak-btn"
+          disabled={!playing || idx <= 0}
+          onClick={() => go(idx - 1)}
+        >
+          Prev
+        </button>
+        <button
+          type="button"
+          className="ak-btn"
+          disabled={!playing || idx >= steps.length - 1}
+          onClick={() => go(idx + 1)}
+        >
+          Next
+        </button>
+        {playing && (
+          <button type="button" className="ak-btn" onClick={() => setRoute(null)}>
+            Stop
+          </button>
+        )}
+      </div>
+      <ol className="ak-route">
+        {steps.map((s, i) => (
+          <li key={s.id} className={`ak-route-step ak-route-${s.role} ${i === idx ? "on" : ""}`}>
+            <span className="ak-route-role">{ROLE_LABEL[s.role]}</span>
+            <button type="button" className="ak-route-go" onClick={() => go(i)}>
+              <span className="ak-mono truncate">{s.label}</span>
+              {s.note && <span className="ak-muted text-[10.5px]">{s.note}</span>}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 export function Inspector() {
   const ix = useStore((s) => s.ix);
   const selected = useStore((s) => s.selected);
@@ -562,13 +625,15 @@ export function Inspector() {
             className="flex h-full min-h-0 flex-col"
           >
             <div className="ak-tabs">
-              {(["details", "code", "explain"] as Tab[]).map((t) => (
+              {(["details", "route", "code", "explain"] as Tab[]).map((t) => (
                 <button
                   key={t}
                   type="button"
                   className={`ak-tab ${tab === t ? "ak-tab-on" : ""}`}
                   onClick={() => setTab(t)}
-                  disabled={t === "code" && !target}
+                  disabled={
+                    (t === "code" && !target) || (t === "route" && !routeStart(ix, selected))
+                  }
                 >
                   {t === "explain" ? "Explain ✦" : t[0].toUpperCase() + t.slice(1)}
                   {tab === t && <motion.span layoutId="tabline" className="ak-tabline" />}
@@ -577,6 +642,7 @@ export function Inspector() {
             </div>
             <div className="min-h-0 flex-1 overflow-auto p-4">
               {tab === "details" && <Details id={selected} ix={ix} />}
+              {tab === "route" && <RouteTab id={selected} ix={ix} />}
               {tab === "code" && target && (
                 <CodeView root={root} path={target.path} range={target.range} />
               )}
