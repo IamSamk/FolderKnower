@@ -4,12 +4,12 @@
 mod ai;
 mod connect;
 mod footprint;
-mod storage;
 mod history;
 mod preview;
 mod proposals;
 mod run;
 mod slm;
+mod storage;
 mod telemetry;
 
 use std::{

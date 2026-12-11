@@ -6512,6 +6512,7 @@ button.ak-sys-row:hover {
 .ak-plan-target.new {
   border-style: dashed;
   cursor: default;
+}
 
 /* connect to your AI tool */
 .ak-connect {
