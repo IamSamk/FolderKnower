@@ -15,6 +15,9 @@ use std::{
     },
 };
 
+pub mod kinds;
+pub mod survey;
+
 use ignore::WalkBuilder;
 use serde::{Deserialize, Serialize};
 
