@@ -2960,10 +2960,13 @@ a {
   text-overflow: ellipsis;
 }
 .ak-sys-mem {
-  margin-left: auto;
-  min-width: 320px;
-  max-width: 520px;
-  flex: 1;
+  /* direct child of the column: never grow vertically (flex: 1 here ate half the view) */
+  flex: none;
+  align-self: flex-end;
+  box-sizing: border-box;
+  width: min(520px, 100%);
+  margin: 6px 20px 0 auto;
+  padding-left: 0;
 }
 .ak-sys-mem-title {
   display: flex;
