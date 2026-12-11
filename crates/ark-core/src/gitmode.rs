@@ -8,10 +8,12 @@
 //! names are looked up in the repository's own ref list and commits are hex ids.
 
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, atomic::AtomicBool};
 
 use ark_schema::SystemArchitectureGraph;
 use serde::{Deserialize, Serialize};
 
+use crate::Progress;
 use crate::history::{self, Commit, GraphDiff, Score, git, valid_sha};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -214,16 +216,40 @@ pub fn compare(
     base: Option<&str>,
     head: &str,
 ) -> Result<(SystemArchitectureGraph, SystemArchitectureGraph, Compare), String> {
+    compare_run(root, base, head, None, &|_| {})
+}
+
+/// `compare` with progress (0 to 1 over both versions) and a cancel flag.
+pub fn compare_run(
+    root: &Path,
+    base: Option<&str>,
+    head: &str,
+    cancel: Option<Arc<AtomicBool>>,
+    report: &(dyn Fn(f32) + Sync),
+) -> Result<(SystemArchitectureGraph, SystemArchitectureGraph, Compare), String> {
     let head_sha = resolve(root, head)?;
     let base_sha = match base {
         Some(b) => Some(resolve(root, b)?),
         None => parent_of(root, &head_sha)?,
     };
-    let after = history::graph_at(root, &head_sha)?;
+    let parts: f32 = if base_sha.is_some() { 2.0 } else { 1.0 };
+    // The analyser's stages are not strictly in order; the bar only ever moves forward.
+    let best = std::sync::Mutex::new(0.0_f32);
+    let forward = |f: f32| {
+        let mut b = best.lock().unwrap_or_else(|e| e.into_inner());
+        if f > *b {
+            *b = f;
+            report(f);
+        }
+    };
+    let step = |i: f32| move |p: Progress| forward((i + history::fraction(&p)) / parts);
+    let after = history::graph_at_run(root, &head_sha, cancel.clone(), &step(0.0))?;
+    forward(1.0 / parts);
     let before = match &base_sha {
-        Some(b) => history::graph_at(root, b)?,
+        Some(b) => history::graph_at_run(root, b, cancel, &step(1.0))?,
         None => empty_like(&after),
     };
+    forward(1.0);
     let diff = history::diff(&before, &after);
     Ok((
         before,
@@ -539,6 +565,37 @@ mod tests {
                 .iter()
                 .all(|f| f.status == history::Change::Added)
         );
+    }
+
+    #[test]
+    fn compare_reports_progress_and_can_be_cancelled() {
+        use std::sync::Mutex;
+        let t = repo();
+        let d = t.path();
+        let nonce = d.to_string_lossy().len() + d.file_name().map_or(0, |n| n.len());
+        commit(
+            d,
+            "a.py",
+            &format!("def one_{nonce}_{}():\n    return 1\n", d.display())
+                .replace(['/', '.', '-'], "_"),
+            "first",
+        );
+        let seen = Mutex::new(Vec::new());
+        let r = compare_run(d, None, "main", None, &|f| seen.lock().unwrap().push(f));
+        assert!(r.is_ok());
+        let v = seen.lock().unwrap().clone();
+        assert_eq!(v.last(), Some(&1.0));
+        assert!(v.windows(2).all(|w| w[0] <= w[1]), "{v:?}");
+
+        commit(
+            d,
+            "a.py",
+            &format!("def two_{}():\n    return 2\n", d.display()).replace(['/', '.', '-'], "_"),
+            "second",
+        );
+        let stop = Arc::new(AtomicBool::new(true));
+        let e = compare_run(d, None, "main", Some(stop), &|_| {}).unwrap_err();
+        assert!(e.to_lowercase().contains("cancelled"), "{e}");
     }
 
     #[test]

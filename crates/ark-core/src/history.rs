@@ -15,7 +15,9 @@ use std::{
 use ark_schema::{SourceFileNode, SystemArchitectureGraph};
 use serde::{Deserialize, Serialize};
 
-use crate::{Options, analyze, default_cache_path, integrity};
+use std::sync::{Arc, atomic::AtomicBool};
+
+use crate::{Options, Progress, Stage, analyze, default_cache_path, integrity};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -135,6 +137,35 @@ pub(crate) fn history_dir(root: &Path) -> PathBuf {
 
 /// The graph of `sha` (a full or short commit id). Cached by tree hash.
 pub fn graph_at(root: &Path, sha: &str) -> Result<SystemArchitectureGraph, String> {
+    graph_at_run(root, sha, None, &|_| {})
+}
+
+/// How far along an analysis is, 0 to 1, from its progress messages: the scan takes the
+/// first tenth, parsing the next seven tenths, linking and the rest the last two.
+pub fn fraction(p: &Progress) -> f32 {
+    let part = if p.total == 0 {
+        0.0
+    } else {
+        (p.done as f32 / p.total as f32).clamp(0.0, 1.0)
+    };
+    match p.stage {
+        Stage::Scan => 0.1 * part,
+        Stage::Parse => 0.1 + 0.7 * part,
+        Stage::Link => 0.8 + 0.08 * part,
+        Stage::Classify => 0.88 + 0.08 * part,
+        Stage::Assemble => 0.96 + 0.04 * part,
+        Stage::Done => 1.0,
+    }
+}
+
+/// Like `graph_at`, but reports progress and can be cancelled (set the flag; the call then
+/// returns an error saying cancelled). A cached version reports nothing and returns at once.
+pub fn graph_at_run(
+    root: &Path,
+    sha: &str,
+    cancel: Option<Arc<AtomicBool>>,
+    on: &(dyn Fn(Progress) + Sync),
+) -> Result<SystemArchitectureGraph, String> {
     if !valid_sha(sha) {
         return Err(format!("{sha:?} is not a commit id"));
     }
@@ -156,7 +187,7 @@ pub fn graph_at(root: &Path, sha: &str) -> Result<SystemArchitectureGraph, Strin
     let work = dir.join(format!("{tree}.tmp"));
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let result = extract_and_analyze(root, &tree, &work);
+    let result = extract_and_analyze(root, &tree, &work, cancel, on);
     let _ = std::fs::remove_dir_all(&work);
     let g = result?;
     if let Ok(s) = serde_json::to_string(&g) {
@@ -222,6 +253,8 @@ fn extract_and_analyze(
     root: &Path,
     tree: &str,
     work: &Path,
+    cancel: Option<Arc<AtomicBool>>,
+    on: &(dyn Fn(Progress) + Sync),
 ) -> Result<SystemArchitectureGraph, String> {
     let index = work.join(".index");
     let files = work.join("files");
@@ -243,11 +276,12 @@ fn extract_and_analyze(
     let mut prefix = files.to_string_lossy().replace('\\', "/");
     prefix.push('/');
     run(&["checkout-index", "-a", "-f", &format!("--prefix={prefix}")])?;
-    let opts = Options {
+    let mut opts = Options {
         cache_path: Some(default_cache_path(root)),
         ..Options::default()
     };
-    let (g, _) = analyze(&files, &opts, &|_| {}).map_err(|e| e.to_string())?;
+    opts.scan.cancel = cancel;
+    let (g, _) = analyze(&files, &opts, on).map_err(|e| e.to_string())?;
     Ok(g)
 }
 
@@ -330,6 +364,28 @@ pub fn diff(before: &SystemArchitectureGraph, after: &SystemArchitectureGraph) -
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn progress_fraction_only_goes_forward() {
+        let p = |stage, done, total| Progress {
+            stage,
+            message: String::new(),
+            done,
+            total,
+        };
+        let steps = [
+            fraction(&p(Stage::Scan, 0, 0)),
+            fraction(&p(Stage::Scan, 5, 10)),
+            fraction(&p(Stage::Parse, 0, 10)),
+            fraction(&p(Stage::Parse, 10, 10)),
+            fraction(&p(Stage::Link, 1, 1)),
+            fraction(&p(Stage::Classify, 1, 1)),
+            fraction(&p(Stage::Assemble, 1, 1)),
+            fraction(&p(Stage::Done, 0, 0)),
+        ];
+        assert!(steps.windows(2).all(|w| w[0] <= w[1]), "{steps:?}");
+        assert_eq!(steps[7], 1.0);
+    }
     use std::process::Command;
 
     fn sh(dir: &Path, args: &[&str]) {
