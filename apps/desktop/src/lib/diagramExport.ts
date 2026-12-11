@@ -15,6 +15,37 @@ function slug(s: string): string {
   );
 }
 
+const SVG_PROPS = [
+  "fill",
+  "stroke",
+  "stroke-width",
+  "stroke-dasharray",
+  "opacity",
+  "color",
+  "font-family",
+  "font-size",
+  "font-weight",
+] as const;
+
+// html-to-image can drop stylesheet-driven SVG paint, leaving paths filled black. Pin the
+// computed paint onto each SVG element as attributes for the capture, then put things back.
+function pinSvgPaint(root: HTMLElement): () => void {
+  const undo: Array<() => void> = [];
+  root
+    .querySelectorAll<SVGElement>("svg path, svg text, svg line, svg rect, svg circle")
+    .forEach((el) => {
+      const cs = getComputedStyle(el);
+      for (const p of SVG_PROPS) {
+        const prev = el.getAttribute(p);
+        el.setAttribute(p, cs.getPropertyValue(p));
+        undo.push(() => (prev === null ? el.removeAttribute(p) : el.setAttribute(p, prev)));
+      }
+    });
+  return () => {
+    for (const f of undo) f();
+  };
+}
+
 export async function downloadDiagram(
   node: HTMLElement,
   name: string,
@@ -31,6 +62,20 @@ export async function downloadDiagram(
     cacheBust: true,
   };
   const file = `${slug(name)}.${kind}`;
+  const restore = pinSvgPaint(node);
+  try {
+    return await render(node, opts, file, kind);
+  } finally {
+    restore();
+  }
+}
+
+async function render(
+  node: HTMLElement,
+  opts: Parameters<typeof toBlob>[1],
+  file: string,
+  kind: ImageKind,
+): Promise<string | null> {
   if (kind === "svg") {
     const url = await toSvg(node, opts);
     const svg = decodeURIComponent(url.slice(url.indexOf(",") + 1));
