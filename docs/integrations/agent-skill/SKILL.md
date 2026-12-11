@@ -43,6 +43,20 @@ removed when the new one is saved.
 Before writing a new feature from scratch, call `where_would_this_go` with the feature in
 plain words to pick its file, then `impact` on the nearest function.
 
+## Plans and slash commands
+
+The server also ships slash commands (MCP prompts): `/fkplan <task>`, `/fksee [what]`,
+`/fkhistory [range]`, `/fkreview` (shown by clients as `/mcp__fknow__fkplan` and similar).
+
+- Plan first: `find` and `impact` what you will touch, then `save_plan` with small steps.
+  Each step has a `kind` (add, change, remove, check) and `targets`: function ids, file
+  paths, or new paths. Then `show` kind `plan` so the open FolderKnower window marks every
+  target on the Code map, down to single functions. Do not write code until asked.
+- Link a step to its proposal by calling `save_plan` again with `replaces` set.
+- Past changes: `history` lists commits with scores; with `from` (and `to`) it returns the
+  functions added, removed and changed. `show` kind `history` opens that version.
+- `show` only writes `.fknow/focus.json`; the window polls it. No window open, no harm.
+
 ## Checking quality
 
 - `expectations` before proposing; if a proposal's `expectations` shows one that breaks,

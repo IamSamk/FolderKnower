@@ -96,3 +96,23 @@ printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"i
 
 `fknow expect <repo>` checks them (exit 1 on a failure, for CI). Every `propose_change`
 reports each one before and after the edit.
+
+## Plans, past changes and slash commands
+
+`fknow mcp` has 17 tools and 4 prompts. New since the proposals work:
+
+| Tool | What it does |
+| --- | --- |
+| `save_plan` | Steps with targets (function ids, paths, new paths), saved in `.fknow/plans/`. Plans are meant to be committed. |
+| `list_plans`, `get_plan` | Read plans; `get_plan` resolves each target to a Code map node or marks it new. |
+| `history` | Recent commits with scores; with `from`/`to` the functions and files changed between them. |
+| `show` | Asks the open window to show a plan, proposal or history range (`.fknow/focus.json`). |
+
+Prompts (slash commands in clients that support MCP prompts): `fkplan`, `fksee`,
+`fkhistory`, `fkreview`.
+
+In the app, plans appear at the top of the Plans and proposals drawer. The eye marks every
+step target on the Code map with a dotted rim and a numbered badge (green add, amber change,
+red remove, blue check). New things that are not in the code yet show dashed in the list.
+The window polls `.fknow` every two seconds, so a plan the agent just saved appears without
+a refresh.
