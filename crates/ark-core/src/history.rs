@@ -73,7 +73,7 @@ pub struct GraphDiff {
     pub grade_after: String,
 }
 
-fn git(root: &Path, args: &[&str]) -> Result<String, String> {
+pub(crate) fn git(root: &Path, args: &[&str]) -> Result<String, String> {
     let out = Command::new("git")
         .arg("-C")
         .arg(root)
@@ -88,16 +88,28 @@ fn git(root: &Path, args: &[&str]) -> Result<String, String> {
 }
 
 /// Only hex object names reach `git`, so a revision can never be read as an option.
-fn valid_sha(s: &str) -> bool {
+pub(crate) fn valid_sha(s: &str) -> bool {
     (4..=64).contains(&s.len()) && s.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
 /// The newest `limit` commits reachable from HEAD, newest first.
 pub fn log(root: &Path, limit: usize) -> Result<Vec<Commit>, String> {
+    log_from(root, "HEAD", limit)
+}
+
+/// The newest `limit` commits reachable from `rev`. The caller passes a revision it
+/// resolved itself (a full commit id), never text from the person.
+pub(crate) fn log_from(root: &Path, rev: &str, limit: usize) -> Result<Vec<Commit>, String> {
     let n = format!("-n{}", limit.clamp(1, 5000));
     let raw = git(
         root,
-        &["log", &n, "--format=%H%x1f%T%x1f%cI%x1f%an%x1f%s%x1e"],
+        &[
+            "log",
+            &n,
+            "--format=%H%x1f%T%x1f%cI%x1f%an%x1f%s%x1e",
+            rev,
+            "--",
+        ],
     )?;
     Ok(raw
         .split('\u{1e}')
@@ -115,7 +127,7 @@ pub fn log(root: &Path, limit: usize) -> Result<Vec<Commit>, String> {
         .collect())
 }
 
-fn history_dir(root: &Path) -> PathBuf {
+pub(crate) fn history_dir(root: &Path) -> PathBuf {
     default_cache_path(root)
         .parent()
         .map_or_else(std::env::temp_dir, Path::to_path_buf)

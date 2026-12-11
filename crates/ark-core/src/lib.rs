@@ -15,6 +15,7 @@ pub mod expect;
 pub mod export;
 mod features;
 pub mod footprint;
+pub mod gitmode;
 mod health;
 pub mod history;
 pub mod integrity;
