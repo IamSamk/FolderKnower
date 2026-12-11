@@ -323,14 +323,18 @@ jobs:
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest
 
   # The npm package is a launcher that downloads this release's binaries, so it goes
-  # out only after the release is public. A failure here never un-publishes the release.
-  # always(): without it the skipped sign-windows ancestor makes the implicit success() false.
+  # out only after the release is public. npm Trusted Publishing matches the workflow that
+  # was started, not a reusable one it calls, so this starts npm-publish.yml as its own run
+  # (workflow_dispatch is allowed with the default token). A failure there never
+  # un-publishes the release. always(): the skipped sign-windows ancestor would otherwise
+  # make the implicit success() false.
   npm:
     needs: publish
     if: always() && needs.publish.result == 'success'
+    runs-on: ubuntu-latest
     permissions:
-      contents: read
-      id-token: write
-    uses: ./.github/workflows/npm-publish.yml
-    with:
-      tag: ${{ github.event.inputs.tag || github.ref_name }}
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run npm-publish.yml -R "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" -f tag="$TAG"
