@@ -21,6 +21,7 @@ import {
   Sparkles,
   Sun,
   TriangleAlert,
+  Volume2,
   X,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -29,9 +30,11 @@ import { copyDigest, exportJson, isTauri } from "../lib/backend";
 import { GRADE_COLOR } from "../lib/integrity";
 import { appProfile } from "../lib/profile";
 import { canPropose } from "../lib/proposals";
+import { play, useSound } from "../lib/sound";
 import { TIER_COLOR } from "../lib/theme";
 import { type ThemePref, useTheme } from "../lib/themeMode";
 import { type Focus, useStore, type View } from "../store";
+import { LegendButton } from "./Legend";
 import { originOf } from "./Portal";
 import { useProposals } from "./tools/ProposalsDrawer";
 import { requestUpdateCheck } from "./UpdatePopup";
@@ -92,6 +95,7 @@ function SettingsMenu() {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const go = useStore((s) => s.go);
+  const sounds = useSound((s) => s.on);
   useEffect(() => {
     if (!open) return;
     const off = (e: PointerEvent) => {
@@ -120,6 +124,12 @@ function SettingsMenu() {
         const r = ref.current?.getBoundingClientRect();
         go({ x: r?.x ?? 800, y: r?.y ?? 0 }, "tab", () => useStore.getState().setView("about"));
       },
+    },
+    {
+      icon: <Volume2 size={15} strokeWidth={2.4} />,
+      label: sounds ? "Sounds: on" : "Sounds: off",
+      hint: "Soft cues when panels and tabs open",
+      run: () => useSound.getState().setOn(!sounds),
     },
     {
       icon: <RefreshCw size={15} strokeWidth={2.4} />,
@@ -233,6 +243,7 @@ export function TopBar() {
   ];
   const switchView = (k: View, el: Element) => {
     if (k === view) return;
+    play("tab");
     go(originOf(el), "tab", () => useStore.getState().setView(k));
   };
   const back = (i: number) => {
@@ -382,6 +393,7 @@ export function TopBar() {
         >
           <MousePointer2 size={15} strokeWidth={2.4} />
         </button>
+        <LegendButton />
         <SettingsMenu />
         {isTauri && (
           <button
