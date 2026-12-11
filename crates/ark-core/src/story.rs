@@ -744,7 +744,10 @@ pub fn example_runs(g: &SystemArchitectureGraph) -> Vec<ExampleRun> {
         }
         let title = format!(
             "{} → {}",
-            u.name.clone().or_else(|| u.label.clone()).unwrap_or_else(|| format!("<{}>", u.tag)),
+            u.name
+                .clone()
+                .or_else(|| u.label.clone())
+                .unwrap_or_else(|| format!("<{}>", u.tag)),
             r.hops
                 .iter()
                 .find(|h| h.kind == RunHopKind::Route)

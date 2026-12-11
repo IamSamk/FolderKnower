@@ -860,7 +860,8 @@ impl X<'_, '_> {
                     "name" => hints.name_attr = lit,
                     "data-testid" | "data-test" | "data-cy" => hints.test_id = lit,
                     "className" | "class" => {
-                        hints.class = lit.or_else(|| value.and_then(|v| first_string_lit(self.t(v))))
+                        hints.class =
+                            lit.or_else(|| value.and_then(|v| first_string_lit(self.t(v))))
                     }
                     _ => {}
                 }

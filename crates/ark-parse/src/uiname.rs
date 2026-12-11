@@ -57,8 +57,7 @@ pub fn words(s: &str) -> Vec<String> {
 }
 
 const NOISE_PREFIX: &[&str] = &[
-    "handle", "on", "do", "toggle_", "set", "use", "ctx", "this", "props", "self", "click",
-    "press",
+    "handle", "on", "do", "toggle_", "set", "use", "ctx", "this", "props", "self", "click", "press",
 ];
 
 /// `handleSendMessage` -> `send message`; `props.onClose` -> `close`.
@@ -69,7 +68,13 @@ fn handler_phrase(h: &str) -> Option<String> {
         w.remove(0);
     }
     // A lone generic verb says nothing ("handleClick", "onClick", "submit").
-    if w.is_empty() || (w.len() == 1 && matches!(w[0].as_str(), "click" | "change" | "press" | "handler" | "fn" | "callback")) {
+    if w.is_empty()
+        || (w.len() == 1
+            && matches!(
+                w[0].as_str(),
+                "click" | "change" | "press" | "handler" | "fn" | "callback"
+            ))
+    {
         return None;
     }
     Some(w.join(" "))
@@ -78,15 +83,86 @@ fn handler_phrase(h: &str) -> Option<String> {
 /// Utility-class soup (Tailwind, Bootstrap grid) carries no meaning; keep BEM-ish names.
 fn class_phrase(c: &str) -> Option<String> {
     const UTIL: &[&str] = &[
-        "flex", "grid", "block", "inline", "hidden", "relative", "absolute", "fixed", "sticky",
-        "rounded", "border", "shadow", "container", "wrapper", "inner", "outer", "row", "col",
-        "btn", "button", "primary", "secondary", "active", "disabled", "selected", "open",
-        "small", "large", "sm", "md", "lg", "xl", "full", "auto", "transition", "cursor",
-        "pointer", "truncate", "underline", "uppercase", "bold", "italic", "group", "peer",
-        "text", "bg", "ring", "outline", "gap", "space", "items", "justify", "self", "px",
-        "py", "pt", "pb", "pl", "pr", "mx", "my", "mt", "mb", "ml", "mr", "w", "h", "min",
-        "max", "z", "top", "left", "right", "bottom", "opacity", "font", "leading", "tracking",
-        "overflow", "ak",
+        "flex",
+        "grid",
+        "block",
+        "inline",
+        "hidden",
+        "relative",
+        "absolute",
+        "fixed",
+        "sticky",
+        "rounded",
+        "border",
+        "shadow",
+        "container",
+        "wrapper",
+        "inner",
+        "outer",
+        "row",
+        "col",
+        "btn",
+        "button",
+        "primary",
+        "secondary",
+        "active",
+        "disabled",
+        "selected",
+        "open",
+        "small",
+        "large",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "full",
+        "auto",
+        "transition",
+        "cursor",
+        "pointer",
+        "truncate",
+        "underline",
+        "uppercase",
+        "bold",
+        "italic",
+        "group",
+        "peer",
+        "text",
+        "bg",
+        "ring",
+        "outline",
+        "gap",
+        "space",
+        "items",
+        "justify",
+        "self",
+        "px",
+        "py",
+        "pt",
+        "pb",
+        "pl",
+        "pr",
+        "mx",
+        "my",
+        "mt",
+        "mb",
+        "ml",
+        "mr",
+        "w",
+        "h",
+        "min",
+        "max",
+        "z",
+        "top",
+        "left",
+        "right",
+        "bottom",
+        "opacity",
+        "font",
+        "leading",
+        "tracking",
+        "overflow",
+        "ak",
     ];
     for tok in c.split_whitespace() {
         if tok.contains(['$', '{', ':', '[', '/']) || tok.starts_with('-') {
@@ -100,14 +176,35 @@ fn class_phrase(c: &str) -> Option<String> {
         if kept.is_empty() || kept.iter().map(|x| x.len()).sum::<usize>() < 3 {
             continue;
         }
-        return Some(kept.iter().map(|s| s.as_str()).collect::<Vec<_>>().join(" "));
+        return Some(
+            kept.iter()
+                .map(|s| s.as_str())
+                .collect::<Vec<_>>()
+                .join(" "),
+        );
     }
     None
 }
 
 fn icon_phrase(i: &str) -> Option<String> {
     let mut w = words(i.rsplit('.').next().unwrap_or(i));
-    w.retain(|x| !matches!(x.as_str(), "icon" | "svg" | "outline" | "solid" | "fill" | "filled" | "lucide" | "fa" | "md" | "io" | "bs" | "ai"));
+    w.retain(|x| {
+        !matches!(
+            x.as_str(),
+            "icon"
+                | "svg"
+                | "outline"
+                | "solid"
+                | "fill"
+                | "filled"
+                | "lucide"
+                | "fa"
+                | "md"
+                | "io"
+                | "bs"
+                | "ai"
+        )
+    });
     // `Fa` style prefixes are dropped above; generic names are useless.
     if w.is_empty() {
         return None;
@@ -157,7 +254,9 @@ fn noun(h: &Hints, subject: &str) -> &'static str {
             "submit" | "button" | "reset" => "button",
             "password" | "email" | "number" | "tel" | "url" | "date" | "text" | "search" => {
                 if h.input_type.as_deref() == Some("search")
-                    || sw.iter().any(|w| matches!(*w, "search" | "find" | "query" | "filter"))
+                    || sw
+                        .iter()
+                        .any(|w| matches!(*w, "search" | "find" | "query" | "filter"))
                 {
                     "box"
                 } else {
@@ -195,10 +294,13 @@ fn ends_with_noun(subject: &str, noun: &str) -> bool {
     let s = subject.to_lowercase();
     s.ends_with(noun)
         || (matches!(noun, "button" | "clickable area")
-            && ["item", "card", "row", "tile", "cell", "tab", "link", "menu", "toggle"]
-                .iter()
-                .any(|w| s.ends_with(w)))
-        || (noun == "box" && (s.ends_with("search") || s.ends_with("input") || s.ends_with("field")))
+            && [
+                "item", "card", "row", "tile", "cell", "tab", "link", "menu", "toggle",
+            ]
+            .iter()
+            .any(|w| s.ends_with(w)))
+        || (noun == "box"
+            && (s.ends_with("search") || s.ends_with("input") || s.ends_with("field")))
         || (noun == "field" && (s.ends_with("input") || s.ends_with("field") || s.ends_with("box")))
 }
 
@@ -208,7 +310,10 @@ fn component_subject(c: &str) -> Option<String> {
         return None;
     }
     // `NotificationItem` is already a thing: "Notification item".
-    if matches!(w.last().map(String::as_str), Some("item" | "card" | "row" | "tile" | "cell")) {
+    if matches!(
+        w.last().map(String::as_str),
+        Some("item" | "card" | "row" | "tile" | "cell")
+    ) {
         return Some(w.join(" "));
     }
     w.truncate(4);

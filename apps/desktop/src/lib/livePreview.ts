@@ -37,6 +37,8 @@ export interface PageShot {
   path: string;
   title: string;
   found: number;
+  withSource?: number;
+  linked?: number;
   error: string | null;
 }
 export interface PreviewSet {
@@ -45,6 +47,7 @@ export interface PreviewSet {
   capturedAt: number;
   pages: PageShot[];
   crops: Crop[];
+  reached?: string | null;
 }
 
 interface LiveState {
@@ -54,6 +57,7 @@ interface LiveState {
   set: PreviewSet | null;
   byUi: Map<string, Crop>;
   busy: string | null;
+  busySince: number | null;
   error: string | null;
 }
 
@@ -64,6 +68,7 @@ export const useLive = create<LiveState>(() => ({
   set: null,
   byUi: new Map(),
   busy: null,
+  busySince: null,
   error: null,
 }));
 
@@ -115,13 +120,20 @@ function uiRefs(): { id: string; tag: string; label: string | null; path: string
 export async function liveCapture(t: FrontendTarget, url = t.url) {
   const root = useLive.getState().root;
   if (!root) return;
-  useLive.setState({ busy: "Opening the browser…", error: null });
+  useLive.setState({
+    busy: `Checking that ${url} answers…`,
+    busySince: Date.now(),
+    error: null,
+  });
   const { listen } = await import("@tauri-apps/api/event");
   const off = await listen<{ page: string; index: number; total: number }>(
     "preview-progress",
     (e) =>
       useLive.setState({
-        busy: `Page ${e.payload.index + 1} of ${e.payload.total}: ${e.payload.page}`,
+        busy:
+          e.payload.index < 0
+            ? e.payload.page
+            : `Page ${e.payload.index + 1} of ${e.payload.total}: ${e.payload.page}`,
       }),
   );
   try {
@@ -132,9 +144,9 @@ export async function liveCapture(t: FrontendTarget, url = t.url) {
       pages: [],
       ui: uiRefs(),
     });
-    useLive.setState({ set, byUi: index(set), busy: null });
+    useLive.setState({ set, byUi: index(set), busy: null, busySince: null });
   } catch (e) {
-    useLive.setState({ busy: null, error: String(e) });
+    useLive.setState({ busy: null, busySince: null, error: String(e) });
   } finally {
     off();
   }

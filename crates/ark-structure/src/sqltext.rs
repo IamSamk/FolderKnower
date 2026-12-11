@@ -66,7 +66,10 @@ pub fn normalize_delimiters(src: &str) -> String {
     let mut out = String::with_capacity(src.len());
     for line in src.lines() {
         let t = line.trim();
-        if t.len() > 10 && t.get(..9).is_some_and(|h| h.eq_ignore_ascii_case("delimiter")) {
+        if t.len() > 10
+            && t.get(..9)
+                .is_some_and(|h| h.eq_ignore_ascii_case("delimiter"))
+        {
             delim = t[9..].trim().to_owned();
             out.push('\n');
             continue;
@@ -284,7 +287,8 @@ mod delimiter_tests {
 
     #[test]
     fn non_ascii_near_delimiter_prefix_does_not_panic() {
-        let out = normalize_delimiters("-- VP → all 8\n\t→bdé,ß c😀.fbd\nDELIMITER $$\nselect 1 $$\n");
+        let out =
+            normalize_delimiters("-- VP → all 8\n\t→bdé,ß c😀.fbd\nDELIMITER $$\nselect 1 $$\n");
         assert!(out.contains("select 1 ;"));
     }
 }

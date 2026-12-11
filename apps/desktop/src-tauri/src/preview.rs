@@ -89,6 +89,10 @@ pub async fn preview_capture(
         return Err("Only pages on this computer (localhost) can be opened.".into());
     }
     let cache = cache_path(&app, &root)?;
+    let _ = app.emit(
+        "preview-progress",
+        serde_json::json!({ "page": "Opening a headless browser…", "index": -1, "total": 0 }),
+    );
     tauri::async_runtime::spawn_blocking(move || {
         let rootp = PathBuf::from(&root);
         let pages = if pages.is_empty() {

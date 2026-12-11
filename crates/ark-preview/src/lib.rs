@@ -105,6 +105,12 @@ pub struct PageShot {
     pub title: String,
     /// Elements found on the page.
     pub found: usize,
+    /// Of those, how many the dev build told us a source file for.
+    #[serde(default)]
+    pub with_source: usize,
+    /// Of those, how many were linked to a parsed UI element.
+    #[serde(default)]
+    pub linked: usize,
     pub error: Option<String>,
 }
 
@@ -117,6 +123,9 @@ pub struct PreviewSet {
     pub captured_at: u64,
     pub pages: Vec<PageShot>,
     pub crops: Vec<Crop>,
+    /// What the address answered before capturing, e.g. `HTTP 200`.
+    #[serde(default)]
+    pub reached: Option<String>,
 }
 
 /// True for `http(s)://localhost`, `127.x`, `[::1]` and `0.0.0.0` only.
@@ -132,6 +141,57 @@ pub fn is_local(url: &str) -> bool {
         host.split(':').next().unwrap_or("")
     };
     host == "localhost" || host.starts_with("127.") || host == "::1" || host == "0.0.0.0"
+}
+
+/// Check that something answers at `url` before a browser is started. Returns `HTTP 200`-style
+/// text, or why it cannot be reached. Plain `http` only gets a real request; `https` is a
+/// connect check.
+pub fn reach(url: &str) -> Result<String, Error> {
+    use std::io::{Read, Write};
+    use std::net::{TcpStream, ToSocketAddrs};
+    let tls = url.starts_with("https://");
+    let rest = url.split_once("://").map(|x| x.1).unwrap_or(url);
+    let (hostport, path) = rest.split_once('/').unwrap_or((rest, ""));
+    let host_only = if hostport.starts_with('[') {
+        hostport
+            .split(']')
+            .next()
+            .unwrap_or("")
+            .trim_start_matches('[')
+    } else {
+        hostport.split(':').next().unwrap_or("")
+    };
+    let port = hostport
+        .rsplit_once(':')
+        .filter(|(h, _)| !h.ends_with(']') || h.contains(']'))
+        .and_then(|(_, p)| p.parse::<u16>().ok())
+        .unwrap_or(if tls { 443 } else { 80 });
+    let addr = (host_only, port)
+        .to_socket_addrs()
+        .map_err(|e| Error::Other(format!("cannot resolve {host_only}: {e}")))?
+        .next()
+        .ok_or_else(|| Error::Other(format!("cannot resolve {host_only}")))?;
+    let mut c = TcpStream::connect_timeout(&addr, Duration::from_secs(3)).map_err(|e| {
+        Error::Other(format!(
+            "nothing is listening at {host_only}:{port} ({e}). Start the app first."
+        ))
+    })?;
+    if tls {
+        return Ok(format!("port {port} open"));
+    }
+    let _ = c.set_read_timeout(Some(Duration::from_secs(4)));
+    let req = format!(
+        "GET /{path} HTTP/1.1\r\nHost: {hostport}\r\nAccept: text/html\r\nConnection: close\r\n\r\n"
+    );
+    c.write_all(req.as_bytes())
+        .map_err(|e| Error::Other(format!("write: {e}")))?;
+    let mut buf = [0u8; 64];
+    let n = c.read(&mut buf).unwrap_or(0);
+    let head = String::from_utf8_lossy(&buf[..n]);
+    match head.split_whitespace().nth(1) {
+        Some(code) if code.len() == 3 => Ok(format!("HTTP {code}")),
+        _ => Ok(format!("port {port} open (no HTTP answer)")),
+    }
 }
 
 /// Strip the dev server's origin, query and leading `/@fs` so a reported file can be compared
@@ -245,6 +305,20 @@ fn link<'a>(hit: &Hit, ui: &'a [UiRef]) -> (Option<&'a UiRef>, &'static str, Opt
         let p = cands[0].path.clone();
         return (Some(cands[0]), "label", Some(p));
     }
+    // Looser: the rendered text contains (or is contained in) exactly one parsed label.
+    if hl.len() >= 3 {
+        let loose: Vec<&UiRef> = ui
+            .iter()
+            .filter(|u| {
+                let ul = u.label.as_deref().map(norm).unwrap_or_default();
+                tag_ok(u) && ul.len() >= 3 && (hl.contains(&ul) || ul.contains(&hl))
+            })
+            .collect();
+        if loose.len() == 1 {
+            let p = loose[0].path.clone();
+            return (Some(loose[0]), "label", Some(p));
+        }
+    }
     (None, "none", None)
 }
 
@@ -297,6 +371,7 @@ pub fn capture(
             "only pages on this computer (localhost) can be opened".into(),
         ));
     }
+    let reached = reach(base_url)?;
     let exe = cdp::find_browser().ok_or_else(|| {
         Error::Browser(
             "no Chrome, Edge, Chromium or Brave found; set FOLDERKNOWER_BROWSER to one".into(),
@@ -313,6 +388,7 @@ pub fn capture(
             .unwrap_or(0),
         pages: Vec::new(),
         crops: Vec::new(),
+        reached: Some(reached),
     };
     let mut seen = std::collections::HashSet::new();
     for (i, page) in pages.iter().enumerate() {
@@ -322,6 +398,8 @@ pub fn capture(
             path: page.clone(),
             title: String::new(),
             found: 0,
+            with_source: 0,
+            linked: 0,
             error: None,
         };
         let res = (|| -> Result<(), Error> {
@@ -332,8 +410,12 @@ pub fn capture(
                 serde_json::from_value(v).map_err(|e| Error::Cdp(format!("probe: {e}")))?;
             ps.title = p.title;
             ps.found = p.hits.len();
+            ps.with_source = p.hits.iter().filter(|h| h.src.is_some()).count();
             for h in &p.hits {
                 let (u, by, path) = link(h, ui);
+                if u.is_some() {
+                    ps.linked += 1;
+                }
                 // The same element on several pages (a nav bar) is shown once.
                 let key = match u {
                     Some(u) => u.id.clone(),
@@ -482,5 +564,32 @@ mod tests {
         );
         assert_eq!(clean_file("webpack-internal:///./src/a.tsx"), "./src/a.tsx");
         assert_eq!(suffix_score("/home/u/p/src/A.tsx", "src/A.tsx"), 2);
+    }
+}
+
+#[cfg(test)]
+mod reach_tests {
+    use super::*;
+
+    #[test]
+    fn reach_reports_closed_port_and_http_status() {
+        use std::io::{Read, Write};
+        let l = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = l.local_addr().unwrap().port();
+        let t = std::thread::spawn(move || {
+            let (mut c, _) = l.accept().unwrap();
+            let mut b = [0u8; 256];
+            let _ = c.read(&mut b);
+            let _ = c.write_all(b"HTTP/1.1 200 OK\r\n\r\nhi");
+        });
+        assert_eq!(
+            reach(&format!("http://127.0.0.1:{port}/")).unwrap(),
+            "HTTP 200"
+        );
+        t.join().unwrap();
+        let e = reach(&format!("http://127.0.0.1:{port}/"))
+            .unwrap_err()
+            .to_string();
+        assert!(e.contains("nothing is listening"), "{e}");
     }
 }
