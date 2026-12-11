@@ -345,8 +345,18 @@ fn epoch_day(iso: &str) -> Option<i64> {
 
 /// What a cherry-pick would change: the commit's own change, versus its parent.
 pub fn pick_preview(root: &Path, sha: &str) -> Result<Compare, String> {
+    pick_preview_run(root, sha, None, &|_| {})
+}
+
+/// `pick_preview` with progress and a cancel flag.
+pub fn pick_preview_run(
+    root: &Path,
+    sha: &str,
+    cancel: Option<Arc<AtomicBool>>,
+    report: &(dyn Fn(f32) + Sync),
+) -> Result<Compare, String> {
     refuse_merge(root, sha)?;
-    compare(root, None, sha).map(|(_, _, c)| c)
+    compare_run(root, None, sha, cancel, report).map(|(_, _, c)| c)
 }
 
 fn refuse_merge(root: &Path, sha: &str) -> Result<(), String> {

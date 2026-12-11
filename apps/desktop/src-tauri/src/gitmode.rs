@@ -1,7 +1,15 @@
 //! Git mode for the desktop app: branches, tags, remote address, compare of two commits
 //! and cherry-pick. A thin layer over `ark_core::gitmode`; see there for the rules.
 
-use std::path::PathBuf;
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, Ordering},
+    },
+};
+
+use tauri::{AppHandle, Emitter, State};
 
 use ark_core::{
     ark_schema::SystemArchitectureGraph,
@@ -84,14 +92,18 @@ pub struct Compared {
 
 #[tauri::command]
 pub async fn git_compare(
+    app: AppHandle,
+    job: State<'_, GitJob>,
     root: String,
     base: Option<String>,
     head: String,
 ) -> Result<Compared, String> {
     let root = root_of(&root)?;
+    let cancel = job.begin();
     blocking(move || {
         let base = base.filter(|b| !b.is_empty());
-        let (before, after, compare) = gitmode::compare(&root, base.as_deref(), &head)?;
+        let (before, after, compare) =
+            gitmode::compare_run(&root, base.as_deref(), &head, Some(cancel), &progress(&app))?;
         Ok(Compared {
             before,
             after,
@@ -99,6 +111,46 @@ pub async fn git_compare(
         })
     })
     .await
+}
+
+/// The running Git job's cancel flag. A new job replaces (and stops) an older one.
+#[derive(Default)]
+pub struct GitJob(Mutex<Option<Arc<AtomicBool>>>);
+
+impl GitJob {
+    fn begin(&self) -> Arc<AtomicBool> {
+        let flag = Arc::new(AtomicBool::new(false));
+        let mut slot = self.0.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(old) = slot.replace(flag.clone()) {
+            old.store(true, Ordering::Relaxed);
+        }
+        flag
+    }
+}
+
+/// Ask the running Git job to stop.
+#[tauri::command]
+pub fn git_cancel(job: State<'_, GitJob>) {
+    if let Some(f) = job.0.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+        f.store(true, Ordering::Relaxed);
+    }
+}
+
+#[derive(Clone, serde::Serialize)]
+struct GitProgress {
+    pct: u32,
+}
+
+/// Emits `git-progress` (0 to 100) for the progress bar.
+fn progress(app: &AppHandle) -> impl Fn(f32) + Sync + '_ {
+    move |f: f32| {
+        let _ = app.emit(
+            "git-progress",
+            GitProgress {
+                pct: (f.clamp(0.0, 1.0) * 100.0).round() as u32,
+            },
+        );
+    }
 }
 
 /// Store the remote address (never contacted).
@@ -110,9 +162,15 @@ pub async fn git_set_remote(root: String, url: String) -> Result<(), String> {
 
 /// What picking a commit would change. Changes nothing.
 #[tauri::command]
-pub async fn git_pick_preview(root: String, sha: String) -> Result<Compare, String> {
+pub async fn git_pick_preview(
+    app: AppHandle,
+    job: State<'_, GitJob>,
+    root: String,
+    sha: String,
+) -> Result<Compare, String> {
     let root = root_of(&root)?;
-    blocking(move || gitmode::pick_preview(&root, &sha)).await
+    let cancel = job.begin();
+    blocking(move || gitmode::pick_preview_run(&root, &sha, Some(cancel), &progress(&app))).await
 }
 
 /// Pick a commit onto a new branch. `confirmed` is true only after the person pressed

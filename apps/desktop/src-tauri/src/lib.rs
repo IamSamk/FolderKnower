@@ -285,6 +285,7 @@ pub fn run() {
         .manage(telemetry::TelemetryState::default())
         .manage(run::RunState::default())
         .manage(AnalyzeState::default())
+        .manage(gitmode::GitJob::default())
         .invoke_handler(tauri::generate_handler![
             analyze,
             cancel_analyze,
@@ -342,6 +343,7 @@ pub fn run() {
             proposals::request_close,
             proposals::expectations_check,
             proposals::where_would_this_go,
+            gitmode::git_cancel,
             gitmode::git_info,
             gitmode::git_branch,
             gitmode::git_compare,
