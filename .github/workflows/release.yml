@@ -324,9 +324,10 @@ jobs:
 
   # The npm package is a launcher that downloads this release's binaries, so it goes
   # out only after the release is public. A failure here never un-publishes the release.
+  # always(): without it the skipped sign-windows ancestor makes the implicit success() false.
   npm:
     needs: publish
-    if: needs.publish.result == 'success'
+    if: always() && needs.publish.result == 'success'
     permissions:
       contents: read
       id-token: write
