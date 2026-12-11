@@ -4,6 +4,8 @@ Notes for each version are shown in the in-app update pop-up and on the website'
 
 ## [Unreleased]
 
+- Storage tab: any folder sorted like a file explorer (WinDirStat, `tree`). A size map you open folder by folder, a kind bar and legend (video, images, PDFs and office files, archives, programs, fonts, AI models, datasets, databases, 3D and design, disk images), the file types with what FolderKnower does with each, and the largest files. Videos, PDFs and the like get a size, not a code map. A folder with no code opens on it, and the Storage tier on the Code map lists the biggest asset kinds. `fknow storage <folder>` prints the same in a terminal.
+- `docs/file-types.md` lists every file type: parsed with a code map, read as text, counted but not parsed yet, or only detected. A test keeps it in step with the code.
 - Connect to your AI tool: Settings, **Connect to your AI tool** writes the FolderKnower MCP entry into Claude Desktop, Cursor, VS Code, Claude Code or Windsurf (Zed: copy and paste), after showing exactly what it will write. Your other servers are kept and the old file is saved as `.bak`. Cursor and VS Code also get a one-click install link. The same from a terminal: `fknow connect <tool>`.
 - `npx -y fknow ...` works: the new `fknow` npm package downloads the matching prebuilt binary from the release, checks its SHA-256, and runs it, so MCP configs and CI need no Rust and no manual install.
 

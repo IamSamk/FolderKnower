@@ -64,6 +64,8 @@ green/red boxes. One step: `npx -y fknow connect claude-desktop` (or cursor, vsc
 claude-code), or Settings, **Connect to your AI tool** in the app. By hand, for Claude Code, Cursor, VS Code, Windsurf and Zed:
 [docs/integrations/mcp.md](docs/integrations/mcp.md).
 
+Which file types are parsed, read or only detected: [docs/file-types.md](docs/file-types.md). The Storage tab and `fknow storage` (a file-explorer view of any folder): [docs/guide/storage.md](docs/guide/storage.md).
+
 ## Build from source
 
 Prerequisites: Rust (the pinned toolchain installs itself via `rust-toolchain.toml`), Node.js LTS, and the [Tauri 2 system dependencies](https://v2.tauri.app/start/prerequisites/) for your OS (WebView2 on Windows is preinstalled on 10/11; on Linux install `libwebkit2gtk-4.1-dev librsvg2-dev`).

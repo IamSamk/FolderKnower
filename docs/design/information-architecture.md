@@ -40,3 +40,11 @@ places is removed.
 - `reveal(id)` stays the one way to jump to anything: data models open in Data, UI
   elements in UI map, everything else in Code map.
 - The Workflow panel only shows on Code map; leaving Code map closes it.
+
+## Storage (view key `storage`)
+
+- The one home for non-code files: media, documents, archives, datasets, models. They get a
+  size and a place, never a code map. The Code map and Diagrams do not list them.
+- The Storage tier card on the Code map shows the biggest asset kinds and links here.
+- A folder with no code opens on Storage. The survey lives in the store (`survey`) so the tab
+  and the tier card share one walk.
