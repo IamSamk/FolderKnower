@@ -183,6 +183,18 @@ export function Sidebar() {
         </div>
       )}
 
+      {result.stats.truncated && (
+        <div className="ak-section">
+          <div className="ak-section-title">Partial picture</div>
+          <div className="text-[12px] leading-relaxed">{result.stats.truncated}</div>
+        </div>
+      )}
+      {!!result.stats.failed && (
+        <div className="ak-section ak-muted text-[11.5px]">
+          {result.stats.failed} file(s) could not be read and were left out.
+        </div>
+      )}
+
       <div className="ak-section ak-muted text-[11px] leading-relaxed">
         {result.stats.files} files · {result.stats.parsed} parsed · {result.stats.cached} from cache
         · {result.stats.millis} ms
