@@ -6,6 +6,7 @@
 import { Check, Copy, Eye, GitPullRequestArrow, PencilLine, RefreshCw, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useCallback, useEffect, useState } from "react";
+import { useAgentSync } from "../../lib/agentSync";
 import { lineDiff } from "../../lib/lineDiff";
 import {
   acceptProposal,
@@ -19,6 +20,7 @@ import {
   rejectProposal,
 } from "../../lib/proposals";
 import { useStore } from "../../store";
+import { PlansSection, usePlans } from "./PlansSection";
 
 const SIGN = { added: "+", removed: "-", changed: "~" } as const;
 
@@ -286,13 +288,17 @@ export function ProposalsDrawer() {
   const root = useStore((s) => s.root);
   const { list, refresh } = useProposals();
   const { list: asks, refresh: refreshAsks } = useRequests();
+  const { list: plans, refresh: refreshPlans } = usePlans();
+  // Everything that listens for the window's focus re-reads when the agent saves something.
+  useAgentSync(() => window.dispatchEvent(new Event("focus")));
   const [note, setNote] = useState<string | null>(null);
   useEffect(() => {
     if (open) {
       refresh();
       refreshAsks();
+      refreshPlans();
     }
-  }, [open, refresh, refreshAsks]);
+  }, [open, refresh, refreshAsks, refreshPlans]);
   return (
     <AnimatePresence>
       {open && (
@@ -306,7 +312,7 @@ export function ProposalsDrawer() {
           <div className="ak-tools-top">
             <GitPullRequestArrow size={18} />
             <div>
-              <div className="text-[15px] font-bold">Proposals</div>
+              <div className="text-[15px] font-bold">Plans and proposals</div>
               <div className="ak-muted text-[12px]">
                 Changes your AI agent proposed through <code className="ak-tick">fknow mcp</code>.
                 Nothing is written until you accept.
@@ -335,10 +341,11 @@ export function ProposalsDrawer() {
                 <p className="ak-muted">Examples cannot receive proposals.</p>
               </div>
             )}
+            <PlansSection list={plans} refresh={refreshPlans} />
             {asks.map((r) => (
               <Waiting key={r.request.id} r={r} onDone={refreshAsks} />
             ))}
-            {canPropose(root) && list.length === 0 && asks.length === 0 && (
+            {canPropose(root) && list.length === 0 && asks.length === 0 && plans.length === 0 && (
               <div className="ak-tool-card">
                 <b>No proposals yet</b>
                 <p className="ak-muted">
