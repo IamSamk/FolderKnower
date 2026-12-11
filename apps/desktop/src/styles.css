@@ -6512,4 +6512,87 @@ button.ak-sys-row:hover {
 .ak-plan-target.new {
   border-style: dashed;
   cursor: default;
+
+/* connect to your AI tool */
+.ak-connect {
+  width: min(660px, 94vw);
+}
+.ak-connect .ak-modal-head h2 {
+  font-size: 24px;
+}
+.ak-connect-lede {
+  margin: 8px 0 14px;
+  line-height: 1.5;
+}
+.ak-connect-tools {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.ak-connect-tools button {
+  display: grid;
+  gap: 2px;
+  padding: 9px 11px;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: calc(var(--r-lg) - 14px);
+  background: var(--surface);
+  border: var(--b) solid var(--line);
+  transition:
+    background 0.22s ease,
+    transform 0.22s ease;
+}
+.ak-connect-tools button:hover {
+  transform: translateY(-1px);
+}
+.ak-connect-tools button.on {
+  background: color-mix(in srgb, var(--accent, currentColor) 14%, var(--surface));
+}
+.ak-connect-tools .ak-muted {
+  font-size: 12px;
+}
+.ak-connect-global {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.ak-connect-file {
+  margin-top: 14px;
+  font-size: 13px;
+  word-break: break-all;
+}
+.ak-connect-code {
+  margin: 8px 0 0;
+  padding: 10px 12px;
+  max-height: 200px;
+  overflow: auto;
+  font-size: 12px;
+  line-height: 1.5;
+  border-radius: calc(var(--r-lg) - 14px);
+  background: color-mix(in srgb, var(--paper) 70%, var(--surface));
+  border: var(--b) solid color-mix(in srgb, var(--line) 35%, transparent);
+}
+.ak-connect-foot {
+  flex-wrap: wrap;
+}
+.ak-connect-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+  font-size: 13px;
+}
+.ak-connect-err {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: oklch(52% 0.19 27);
+}
+@media (max-width: 560px) {
+  .ak-connect-tools {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
