@@ -710,7 +710,7 @@ pub fn clients(root: &Path) -> Vec<ClientSeen> {
             c.label = client_label(&c.name);
         }
     }
-    all.sort_by(|a, b| b.last_seen.cmp(&a.last_seen));
+    all.sort_by_key(|c| std::cmp::Reverse(c.last_seen));
     all
 }
 
