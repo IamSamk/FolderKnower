@@ -6,11 +6,20 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { GRADE_COLOR } from "../lib/integrity";
 import { play } from "../lib/sound";
+import {
+  isStorage,
+  KIND_ORDER,
+  KIND_TITLE,
+  kindColor,
+  SUPPORT_BLURB,
+  SUPPORT_TITLE,
+  type Support,
+} from "../lib/storage";
 import { BIGO_COLOR, PROTOCOL_COLOR, TIER_BLURB, TIER_COLOR, TIER_ORDER } from "../lib/theme";
 import { useStore, type View } from "../store";
 import { ErLegend } from "./er/ErView";
 
-type Section = "tiers" | "lines" | "marks" | "grades" | "bigo" | "data";
+type Section = "tiers" | "lines" | "marks" | "grades" | "bigo" | "data" | "kinds";
 
 /** Which colour groups each view uses, in reading order. */
 const SECTIONS: Partial<Record<View, Section[]>> = {
@@ -19,6 +28,7 @@ const SECTIONS: Partial<Record<View, Section[]>> = {
   ui: ["tiers", "marks"],
   er: ["data"],
   packages: ["grades"],
+  storage: ["kinds"],
 };
 
 const MARKS: { c: string; t: string; d: string }[] = [
@@ -103,6 +113,25 @@ function Body({ sections }: { sections: Section[] }) {
               </span>
             ))}
           </div>
+        </section>
+      )}
+      {sections.includes("kinds") && (
+        <section>
+          <h4>File kinds</h4>
+          {KIND_ORDER.map((k) => (
+            <div key={k} className="ak-lg-row">
+              <Swatch c={kindColor(k)} />
+              <b>{KIND_TITLE[k]}</b>
+              <span>{isStorage(k) ? "Storage or asset" : "In the Code map"}</span>
+            </div>
+          ))}
+          <h4>What FolderKnower does with a file</h4>
+          {(Object.keys(SUPPORT_TITLE) as Support[]).map((s) => (
+            <div key={s} className="ak-lg-row">
+              <b>{SUPPORT_TITLE[s]}</b>
+              <span>{SUPPORT_BLURB[s]}</span>
+            </div>
+          ))}
         </section>
       )}
       {sections.includes("data") && (

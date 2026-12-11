@@ -111,6 +111,13 @@ export const SUPPORT_TITLE: Record<Support, string> = {
   detected: "Detected by size",
 };
 
+export const SUPPORT_BLURB: Record<Support, string> = {
+  codemap: "Parsed: code map, call graph, health checks",
+  read: "Opened as text: manifests, config, docs, schemas",
+  recognised: "Counted by language. No code map yet",
+  detected: "Sorted and measured. The content is not opened",
+};
+
 /** Code, config and docs are what the Code map shows. Everything else is storage and assets. */
 export function isStorage(k: FileKind): boolean {
   return k !== "code" && k !== "config" && k !== "doc";
