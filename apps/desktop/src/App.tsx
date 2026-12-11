@@ -11,6 +11,7 @@ import { Palette } from "./components/Palette";
 import { Lens, PortalScene } from "./components/Portal";
 import { Setup } from "./components/Setup";
 import { Sidebar } from "./components/Sidebar";
+import { StorageView } from "./components/StorageView";
 import { HistoryStrip, VersionBanner } from "./components/system/HistoryStrip";
 import { SystemView } from "./components/system/SystemView";
 import { TopBar } from "./components/TopBar";
@@ -37,6 +38,7 @@ function Workspace() {
           view !== "system" &&
           view !== "er" &&
           view !== "packages" &&
+          view !== "storage" &&
           !walking && <Sidebar />}
         <main className="ak-main">
           <VersionBanner />
@@ -44,6 +46,7 @@ function Workspace() {
             {view === "system" && <SystemView />}
             {view === "architecture" && <ArchitectureView />}
             {view === "packages" && <PackagesView />}
+            {view === "storage" && <StorageView />}
             {view === "er" && <DataErView />}
             {view === "ui" && <UiMap />}
             {view === "insights" && <InsightsView />}
@@ -64,6 +67,7 @@ function Workspace() {
           view !== "system" &&
           view !== "er" &&
           view !== "packages" &&
+          view !== "storage" &&
           !walking && <Inspector />}
       </div>
       <Palette />

@@ -25,6 +25,7 @@ export type View =
   | "er"
   | "ui"
   | "insights"
+  | "storage"
   | "live"
   | "about";
 export type Focus =
@@ -256,9 +257,11 @@ export const useStore = create<State>((set, get) => ({
         selected: null,
         hops: [],
         view:
-          result.graph.insights?.deployment?.services.length || result.graph.exampleRuns?.length
-            ? "system"
-            : "architecture",
+          result.stats.codeFiles === 0
+            ? "storage"
+            : result.graph.insights?.deployment?.services.length || result.graph.exampleRuns?.length
+              ? "system"
+              : "architecture",
         workflowOpen: false,
         workflowFn: null,
       });

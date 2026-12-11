@@ -8,6 +8,7 @@ import {
   Database,
   Download,
   GitPullRequestArrow,
+  HardDrive,
   Laptop,
   Moon,
   MousePointer2,
@@ -239,6 +240,7 @@ export function TopBar() {
       label: profile.insightsLabel,
       icon: <Brain size={15} strokeWidth={2.4} />,
     },
+    { k: "storage", label: "Storage", icon: <HardDrive size={15} strokeWidth={2.4} /> },
     { k: "live", label: "Live", icon: <Activity size={15} strokeWidth={2.4} /> },
   ];
   const switchView = (k: View, el: Element) => {
