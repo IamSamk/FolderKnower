@@ -11,6 +11,7 @@ use std::{
     time::Instant,
 };
 
+pub mod connect;
 pub mod expect;
 pub mod export;
 mod features;
