@@ -40,16 +40,15 @@ function pct(part: number, whole: number): string {
 }
 
 function Treemap({
-  trail,
+  here,
   onOpen,
   only,
 }: {
-  trail: Tile[];
+  here: Tile;
   onOpen: (t: Tile) => void;
   only: FileKind | null;
 }) {
   const [ref, { w, h }] = useSize();
-  const here = trail[trail.length - 1];
   const tiles = useMemo(
     () =>
       squarify(
@@ -172,7 +171,7 @@ export function StorageView() {
           {human(here.bytes)} · {here.files.toLocaleString()} files
         </span>
       </nav>
-      <Treemap trail={trail} only={only} onOpen={(t) => setTrail([...trail, t])} />
+      <Treemap here={here} only={only} onOpen={(t) => setTrail([...trail, t])} />
 
       <div className="st-cols">
         <div>
