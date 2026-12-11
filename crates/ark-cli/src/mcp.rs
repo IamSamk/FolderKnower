@@ -31,9 +31,49 @@ with `propose_change` passing `request`. Every answer cites path:line; nothing i
 struct Server {
     root: PathBuf,
     opts: Options,
+    /// Note which AI tool is talking in `.fknow/clients.json` (off in tests).
+    heartbeat: bool,
+    client: std::sync::Mutex<Option<(String, String)>>,
+    last_beat: std::sync::Mutex<Option<std::time::Instant>>,
 }
 
 impl Server {
+    /// Remember which AI tool is on the other end (from `initialize`'s `clientInfo`, or the
+    /// `_meta` of a stateless request) and tell the app, at most every 15 seconds.
+    fn note_client(&self, msg: &Value) {
+        if !self.heartbeat {
+            return;
+        }
+        let method = msg["method"].as_str().unwrap_or_default();
+        let info = if method == "initialize" {
+            &msg["params"]["clientInfo"]
+        } else {
+            &msg["params"]["_meta"]["io.modelcontextprotocol/clientInfo"]
+        };
+        let (Ok(mut client), Ok(mut last)) = (self.client.lock(), self.last_beat.lock()) else {
+            return;
+        };
+        let mut fresh = false;
+        if let Some(name) = info["name"].as_str() {
+            let v = info["version"].as_str().unwrap_or_default().to_string();
+            if client.as_ref().map(|c| c.0.as_str()) != Some(name) {
+                fresh = true;
+            }
+            *client = Some((name.to_string(), v));
+        }
+        if client.is_none() && method != "initialize" {
+            // No identity yet (some clients only announce it once): do not guess.
+            return;
+        }
+        let due = fresh
+            || method == "initialize"
+            || last.is_none_or(|t| t.elapsed() >= std::time::Duration::from_secs(15));
+        if due && let Some((n, v)) = client.as_ref() {
+            let _ = ark_core::connect::record_client(&self.root, n, v);
+            *last = Some(std::time::Instant::now());
+        }
+    }
+
     fn graph(&self) -> Result<SystemArchitectureGraph, String> {
         analyze(&self.root, &self.opts, &|_| {})
             .map(|(g, _)| g)
@@ -647,6 +687,7 @@ you proposed.".to_owned()),
 }
 
 fn handle(s: &Server, msg: &Value) -> Option<Value> {
+    s.note_client(msg);
     let id = msg.get("id")?.clone(); // notifications get no reply
     let method = msg["method"].as_str().unwrap_or_default();
     let params = &msg["params"];
@@ -732,6 +773,9 @@ pub fn serve(root: &Path) -> ExitCode {
     let s = Server {
         root,
         opts: Options::default(),
+        heartbeat: true,
+        client: std::sync::Mutex::new(None),
+        last_beat: std::sync::Mutex::new(None),
     };
     let stdin = std::io::stdin();
     let mut out = std::io::stdout().lock();
@@ -771,6 +815,9 @@ mod tests {
                 no_cache: true,
                 ..Options::default()
             },
+            heartbeat: false,
+            client: std::sync::Mutex::new(None),
+            last_beat: std::sync::Mutex::new(None),
         }
     }
 
