@@ -110,6 +110,10 @@ interface State {
   hover: (id: string | null) => void;
   setInspect: (b: boolean) => void;
   reveal: (id: string) => void;
+  /** Route tab: the node ids being walked, and the one in view (Code map follows it). */
+  route: { ids: string[]; at: string | null } | null;
+  setRoute: (ids: string[] | null) => void;
+  routeGo: (id: string) => void;
   travel: (edgeId: string, then: () => void) => void;
   refreshSlm: () => Promise<void>;
   setModel: (m: string) => void;
@@ -271,7 +275,7 @@ export const useStore = create<State>((set, get) => ({
   back: (toIndex) => set((s) => ({ stack: s.stack.slice(0, toIndex + 1) })),
   select(id) {
     const ix = get().ix;
-    set({ selected: id, hops: id && ix ? trace(ix, id) : [] });
+    set({ selected: id, hops: id && ix ? trace(ix, id) : [], route: null });
   },
   hover: (id) => set({ hovered: id }),
   setInspect: (inspect) => set({ inspect }),
@@ -302,6 +306,33 @@ export const useStore = create<State>((set, get) => ({
     if (ix.fns.has(id) || ix.routes.has(id)) stack.push({ level: "file", fileId: fe.file.id });
     set({ view: "architecture", stack });
     get().select(id);
+  },
+
+  route: null,
+  setRoute: (ids) => set({ route: ids ? { ids, at: null } : null }),
+  routeGo(id) {
+    const ix = get().ix;
+    const r = get().route;
+    if (!ix || !r) return;
+    const main = document.querySelector(".ak-main")?.getBoundingClientRect();
+    if (ix.models.has(id)) {
+      set({ view: "er", route: { ...r, at: id } });
+      return;
+    }
+    const fileId = ix.fileOf(id);
+    const f = fileId ? ix.files.get(fileId) : undefined;
+    if (!f) return;
+    set({
+      portal: { x: (main?.width ?? 800) / 2, y: (main?.height ?? 600) / 2, dir: "tab" },
+      view: "architecture",
+      stack: [
+        { level: "system" },
+        { level: "tier", tier: f.tier },
+        { level: "cluster", clusterId: f.cluster.id },
+        { level: "file", fileId: f.file.id },
+      ],
+      route: { ...r, at: id },
+    });
   },
 
   travel(edgeId, then) {
