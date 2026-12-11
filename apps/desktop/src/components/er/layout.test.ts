@@ -21,7 +21,11 @@ describe("er layout", () => {
     ];
     const edges = items.slice(1).map((it, i) => ({ id: `e${i}`, source: "t0", target: it.id }));
     const { pos } = await layoutEr(items, [], edges);
-    const r = items.map((i) => ({ ...(pos.get(i.id) as { x: number; y: number }), w: i.w, h: i.h }));
+    const r = items.map((i) => ({
+      ...(pos.get(i.id) as { x: number; y: number }),
+      w: i.w,
+      h: i.h,
+    }));
     for (let i = 0; i < r.length; i++)
       for (let j = i + 1; j < r.length; j++) {
         const a = r[i];
