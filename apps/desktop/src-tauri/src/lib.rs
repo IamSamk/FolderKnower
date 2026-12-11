@@ -13,6 +13,10 @@ mod telemetry;
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
 
 use ark_core::{Options, Progress, RunStats, analyze as run_analyze, ark_schema};
@@ -29,9 +33,29 @@ struct AnalyzeResult {
     root: String,
 }
 
+/// The running analysis's cancel flag. Replaced on every run, so a crashed or cancelled
+/// run can never block the next one.
+#[derive(Default)]
+struct AnalyzeState(std::sync::Mutex<Option<Arc<AtomicBool>>>);
+
+impl AnalyzeState {
+    fn slot(&self) -> std::sync::MutexGuard<'_, Option<Arc<AtomicBool>>> {
+        // A poisoned lock only means an earlier thread panicked; the flag is still valid.
+        self.0.lock().unwrap_or_else(|e| e.into_inner())
+    }
+}
+
+#[tauri::command]
+fn cancel_analyze(state: tauri::State<'_, AnalyzeState>) {
+    if let Some(flag) = state.slot().as_ref() {
+        flag.store(true, Ordering::Relaxed);
+    }
+}
+
 #[tauri::command]
 async fn analyze(
     app: AppHandle,
+    state: tauri::State<'_, AnalyzeState>,
     path: String,
     overrides: Option<BTreeMap<String, TierLabel>>,
 ) -> Result<AnalyzeResult, String> {
@@ -39,25 +63,47 @@ async fn analyze(
     if !root.is_dir() {
         return Err(format!("{path} is not a folder"));
     }
-    let opts = Options {
+    let flag = Arc::new(AtomicBool::new(false));
+    if let Some(old) = state.slot().replace(flag.clone()) {
+        old.store(true, Ordering::Relaxed); // a stale run, if any, stops
+    }
+    let mut opts = Options {
         overrides: overrides.unwrap_or_default(),
         ..Options::default()
     };
+    opts.scan.cancel = Some(flag);
     let app2 = app.clone();
-    tauri::async_runtime::spawn_blocking(move || {
+    let out = tauri::async_runtime::spawn_blocking(move || {
         let progress = |p: Progress| {
             let _ = app2.emit("analyze-progress", p);
         };
-        run_analyze(&root, &opts, &progress)
-            .map(|(graph, stats)| AnalyzeResult {
-                graph,
-                stats,
-                root: root.to_string_lossy().into_owned(),
-            })
-            .map_err(|e| e.to_string())
+        let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            run_analyze(&root, &opts, &progress)
+        }));
+        match run {
+            Ok(r) => r
+                .map(|(graph, stats)| AnalyzeResult {
+                    graph,
+                    stats,
+                    root: root.to_string_lossy().into_owned(),
+                })
+                .map_err(|e| e.to_string()),
+            Err(p) => {
+                let why = p
+                    .downcast_ref::<String>()
+                    .map(String::as_str)
+                    .or_else(|| p.downcast_ref::<&str>().copied())
+                    .unwrap_or("unknown");
+                Err(format!(
+                    "Something in this folder crashed the analyzer ({why}). Nothing was changed, pick it again or choose another folder."
+                ))
+            }
+        }
     })
     .await
-    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+    *state.slot() = None;
+    out
 }
 
 /// Resolve `rel` inside `root`, refusing anything that escapes it.
@@ -235,8 +281,10 @@ pub fn run() {
         .manage(ai::AiState::default())
         .manage(telemetry::TelemetryState::default())
         .manage(run::RunState::default())
+        .manage(AnalyzeState::default())
         .invoke_handler(tauri::generate_handler![
             analyze,
+            cancel_analyze,
             read_source,
             ontology_catalog,
             export_json,
