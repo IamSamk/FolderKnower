@@ -1,0 +1,66 @@
+name: Publish npm package
+
+# Publishes `fknow` (npm/fknow) at the version of a release tag. The package is a launcher
+# that downloads the release's prebuilt binary, so this runs after the release is public.
+# Called by release.yml; run it by hand to retry a publish for an existing release.
+#
+# Secret: NPM_TOKEN (npmjs.com -> Access Tokens -> Granular, read and write on `fknow`,
+# bypass 2FA). Without it this job only runs the smoke test and skips the publish.
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        required: true
+        type: string
+    secrets:
+      NPM_TOKEN:
+        required: false
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v0.16.0)"
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  npm:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ inputs.tag }}
+      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Set the package version from the tag
+        working-directory: npm/fknow
+        run: npm version "${TAG#v}" --no-git-tag-version
+      - name: Unit tests
+        working-directory: npm/fknow
+        run: npm test
+      - name: Smoke test (download, verify and run the release binary)
+        working-directory: npm/fknow
+        run: |
+          out=$(node bin/fknow.js --version)
+          echo "$out"
+          test "$out" = "fknow ${TAG#v}"
+      - name: Publish
+        working-directory: npm/fknow
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "NPM_TOKEN is not set: skipping the publish (smoke test passed)."
+            exit 0
+          fi
+          if npm view "fknow@${TAG#v}" version >/dev/null 2>&1; then
+            echo "fknow@${TAG#v} is already on npm."
+            exit 0
+          fi
+          npm publish --provenance --access public
