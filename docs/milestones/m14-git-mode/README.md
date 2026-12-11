@@ -47,16 +47,17 @@ git@host:path). It never pushes. The URL is used to link each commit to its page
 
 ## Cherry-pick
 
-- Pick one or more commits, see the preview first: files and functions it would add,
-  remove or change on the current branch (a dry run: `git cherry-pick --no-commit` is not
-  used; the preview is a graph diff of the commit's own change).
-- Apply only after the person presses a confirm button naming the commits and the branch.
-- Refuses when the working tree has changes. On conflict it runs `git cherry-pick --abort`
-  and shows which files collide.
-- Applies on a new branch `fknow/pick-<short sha>` created from HEAD, so the current
-  branch is untouched. Merging it is the person's choice.
+- Pick a commit and see the preview first: the files and functions its own change adds,
+  removes or changes (a graph diff against its parent; nothing is applied for the preview).
+- Apply only after the person presses the confirm button; the API refuses without a
+  `confirmed` flag. Merge commits are refused.
+- Applies in a separate `git worktree` on a new branch `fknow/pick-<short sha>` made from
+  HEAD, so the open checkout, its branch and any unsaved changes are never touched. On a
+  conflict the worktree and branch are removed and the colliding files are named.
+  Merging the new branch is the person's choice.
+- One commit at a time. Several at once is future work.
 
-## Phases (micro commits each)
+## Phases (micro commits each). Status: 1 to 7 shipped on main, unreleased
 
 1. Rust: `ark_core::gitmode`: refs, tags, remote get/set, compare, stable, cherry-pick. Tests on temp repos.
 2. CLI and Tauri commands, TS client, store (`gitMode`, `compare`).
