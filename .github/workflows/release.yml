@@ -321,3 +321,16 @@ jobs:
         run: |
           gh release upload "$TAG" -R "$GITHUB_REPOSITORY" --clobber SHA256SUMS.txt $( [ -f SHA256SUMS.txt.asc ] && echo SHA256SUMS.txt.asc )
           gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --draft=false --latest
+
+  # The npm package is a launcher that downloads this release's binaries, so it goes
+  # out only after the release is public. A failure here never un-publishes the release.
+  npm:
+    needs: publish
+    if: needs.publish.result == 'success'
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/npm-publish.yml
+    with:
+      tag: ${{ github.event.inputs.tag || github.ref_name }}
+    secrets: inherit
