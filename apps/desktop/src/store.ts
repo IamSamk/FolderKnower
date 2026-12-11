@@ -15,6 +15,7 @@ import {
 import type { Outcome } from "./lib/expectations";
 import { type Hop, type Indexed, index, trace } from "./lib/graph";
 import type { Commit, GraphDiff } from "./lib/history";
+import type { Plan } from "./lib/plans";
 import type { Proposal } from "./lib/proposals";
 
 export type View =
@@ -80,6 +81,9 @@ interface State {
   toggleProposals: () => void;
   previewProposal: Proposal | null;
   setPreviewProposal: (p: Proposal | null) => void;
+  /** The agent's plan whose steps are marked on the Code map. */
+  previewPlan: Plan | null;
+  setPreviewPlan: (p: Plan | null) => void;
   /** Visual IDE mode on the Code map: Ctrl+K on the selected box asks for a change. */
   editing: boolean;
   toggleEditing: () => void;
@@ -172,6 +176,8 @@ export const useStore = create<State>((set, get) => ({
     set((s) => ({ proposalsOpen: !s.proposalsOpen, healthOpen: false, integrityOpen: false })),
   previewProposal: null,
   setPreviewProposal: (p) => set({ previewProposal: p }),
+  previewPlan: null,
+  setPreviewPlan: (p) => set({ previewPlan: p }),
   editing: false,
   toggleEditing: () => set((s) => ({ editing: !s.editing, askOn: null })),
   askOn: null,
@@ -286,6 +292,7 @@ export const useStore = create<State>((set, get) => ({
       overrides: {},
       log: [],
       previewProposal: null,
+      previewPlan: null,
       proposalsOpen: false,
       integrityOpen: false,
       editing: false,
