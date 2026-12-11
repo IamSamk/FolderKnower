@@ -208,7 +208,6 @@ pub const TABLE: &[(&str, FileKind, &str)] = &[
     ("mpg", K::Video, "MPEG video"),
     ("mpeg", K::Video, "MPEG video"),
     ("3gp", K::Video, "Phone video"),
-    ("ts_video", K::Video, "Transport stream"),
     ("m2ts", K::Video, "Blu-ray video"),
     ("vob", K::Video, "DVD video"),
     ("ogv", K::Video, "Ogg video"),
@@ -363,9 +362,7 @@ pub const TABLE: &[(&str, FileKind, &str)] = &[
     ("rdb", K::Database, "Redis snapshot"),
     ("duckdb", K::Database, "DuckDB database"),
     ("lmdb", K::Database, "LMDB database"),
-    ("mdx_db", K::Database, "Database"),
     // 3D, CAD and design.
-    ("obj3d", K::Design, "3D model"),
     ("fbx", K::Design, "FBX 3D model"),
     ("gltf", K::Design, "glTF 3D model"),
     ("glb", K::Design, "glTF 3D model"),
@@ -468,7 +465,11 @@ pub fn classify(path: &str) -> Option<Classified> {
         });
     }
     if let Some(o) = OtherKind::from_path(path) {
-        let kind = if o == OtherKind::Doc { K::Doc } else { K::Config };
+        let kind = if o == OtherKind::Doc {
+            K::Doc
+        } else {
+            K::Config
+        };
         let ext = ext_of(name).unwrap_or("");
         let label = TABLE
             .iter()
