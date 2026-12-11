@@ -17,6 +17,7 @@ import { type Hop, type Indexed, index, trace } from "./lib/graph";
 import type { Commit, GraphDiff } from "./lib/history";
 import type { Plan } from "./lib/plans";
 import type { Proposal } from "./lib/proposals";
+import { type Survey, storageSurvey } from "./lib/storage";
 
 export type View =
   | "system"
@@ -60,6 +61,9 @@ interface State {
   hops: Hop[];
   travelling: string | null;
   slm: SlmStatus | null;
+  /** Storage survey of the open folder (filled in after the analysis, for the Storage tab and the Storage tier). */
+  survey: Survey | null;
+  loadSurvey: () => Promise<void>;
   ai: AiStatus | null;
   model: string | null;
   paletteOpen: boolean;
@@ -153,6 +157,7 @@ export const useStore = create<State>((set, get) => ({
   hops: [],
   travelling: null,
   slm: null,
+  survey: null,
   ai: null,
   model: null,
   paletteOpen: false,
@@ -269,6 +274,9 @@ export const useStore = create<State>((set, get) => ({
         workflowFn: null,
       });
       void get().refreshSlm();
+      get()
+        .loadSurvey()
+        .catch(() => {}); // the Storage tab asks again and shows the reason
     } catch (e) {
       if (/cancelled/i.test(String(e))) {
         set({ phase: "welcome", run: null, root: null, log: [], error: null });
@@ -291,6 +299,7 @@ export const useStore = create<State>((set, get) => ({
 
   reset: () =>
     set({
+      survey: null,
       phase: "welcome",
       result: null,
       ix: null,
@@ -379,6 +388,14 @@ export const useStore = create<State>((set, get) => ({
       set({ travelling: null });
       then();
     }, 720);
+  },
+
+  async loadSurvey() {
+    const root = get().root;
+    if (!root) return;
+    set({ survey: null });
+    const survey = await storageSurvey(root);
+    if (get().root === root) set({ survey });
   },
 
   async refreshSlm() {

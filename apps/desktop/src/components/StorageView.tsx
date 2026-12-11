@@ -12,8 +12,6 @@ import {
   KIND_TITLE,
   kindColor,
   SUPPORT_TITLE,
-  type Survey,
-  storageSurvey,
   type Tile,
 } from "../lib/storage";
 import { squarify } from "../lib/treemap";
@@ -94,28 +92,19 @@ function Treemap({
 
 export function StorageView() {
   const root = useStore((s) => s.root);
-  const [data, setData] = useState<Survey | null>(null);
+  const data = useStore((s) => s.survey);
+  const loadSurvey = useStore((s) => s.loadSurvey);
   const [err, setErr] = useState<string | null>(null);
   const [trail, setTrail] = useState<Tile[]>([]);
   const [only, setOnly] = useState<FileKind | null>(null);
 
   useEffect(() => {
-    if (!root) return;
-    let live = true;
-    setData(null);
-    setErr(null);
-    storageSurvey(root).then(
-      (s) => {
-        if (!live) return;
-        setData(s);
-        setTrail([s.tree]);
-      },
-      (e) => live && setErr(String(e)),
-    );
-    return () => {
-      live = false;
-    };
-  }, [root]);
+    if (!data) return;
+    setTrail([data.tree]);
+  }, [data]);
+  useEffect(() => {
+    if (!data && root) loadSurvey().catch((e) => setErr(String(e)));
+  }, [data, root, loadSurvey]);
 
   if (err) return <section className="st-view st-note">{err}</section>;
   if (!data) return <section className="st-view st-note">Measuring every file…</section>;

@@ -5,6 +5,7 @@ import { CONCEPT_BY_ID } from "../lib/backend";
 import { expectMarks } from "../lib/expectations";
 import { DIM_WORD, offenderIndex } from "../lib/integrity";
 import { planMarks } from "../lib/plans";
+import { human, isStorage, KIND_TITLE, kindColor } from "../lib/storage";
 import { healthOf, issuesOf, SURFACE_TEXT, surfaceOf } from "../lib/surface";
 import { BIGO_COLOR, LAYER_COLOR, ROLE_ICON, TIER_BLURB, TIER_COLOR } from "../lib/theme";
 import { useStore } from "../store";
@@ -158,7 +159,28 @@ export function TierNodeView({ data, selected }: NodeProps) {
           </span>
         ))}
       </div>
+      {d.tier === "Storage" && <AssetChips />}
     </Shell>
+  );
+}
+
+/** Storage tier: the files that are not code (media, data, models, archives), by size. */
+function AssetChips() {
+  const survey = useStore((s) => s.survey);
+  const setView = useStore((s) => s.setView);
+  const kinds = survey?.kinds.filter((k) => isStorage(k.kind)).slice(0, 3) ?? [];
+  if (!kinds.length) return null;
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-1">
+      {kinds.map((k) => (
+        <span key={k.kind} className="ak-chip" style={{ background: kindColor(k.kind) }}>
+          {KIND_TITLE[k.kind]} {human(k.bytes)}
+        </span>
+      ))}
+      <button type="button" className="ak-chip nodrag" onClick={() => setView("storage")}>
+        Open Storage
+      </button>
+    </div>
   );
 }
 
