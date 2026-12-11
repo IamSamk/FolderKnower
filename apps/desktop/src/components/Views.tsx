@@ -1,7 +1,7 @@
 import type { Node } from "@xyflow/react";
 import { Play } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
-import { buildFocus, withProposal } from "../canvas/build";
+import { buildFocus, withProposal, withRemoved } from "../canvas/build";
 import { Canvas, type NavOrigin } from "../canvas/Canvas";
 import type { TierLabel } from "../gen";
 import { TIER_COLOR } from "../lib/theme";
@@ -32,6 +32,7 @@ function nodeLabel(n: Node): string {
     return ((d.file as { path: string }).path.split("/").pop() ?? "") as string;
   if (n.type === "fn") return `${(d.fn as { name: string }).name}()`;
   if (n.type === "model") return (d.model as { name: string }).name;
+  if (n.type === "gone") return `${d.name as string} (removed)`;
   if (n.type === "proposed") return `${d.name as string}() (proposed)`;
   return "";
 }
@@ -43,9 +44,11 @@ export function ArchitectureView() {
   const go = useStore((s) => s.go);
   const focus = stack[stack.length - 1];
   const proposal = useStore((s) => s.previewProposal);
+  const compare = useStore((s) => s.compare);
   const built = useMemo(
-    () => (ix ? withProposal(buildFocus(ix, focus), focus, proposal) : null),
-    [ix, focus, proposal],
+    () =>
+      ix ? withRemoved(withProposal(buildFocus(ix, focus), focus, proposal), focus, compare) : null,
+    [ix, focus, proposal, compare],
   );
   const runs = ix?.g.exampleRuns ?? [];
   const asked = useStore((s) => s.walkthroughRun);

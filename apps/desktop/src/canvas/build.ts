@@ -3,6 +3,7 @@
 import type { Edge, Node } from "@xyflow/react";
 import type { DataModel, FunctionNode, SourceFileNode, SubsystemCluster, TierLabel } from "../gen";
 import type { Indexed } from "../lib/graph";
+import type { GraphDiff } from "../lib/history";
 import type { Proposal } from "../lib/proposals";
 import { PROTOCOL_COLOR, TIER_COLOR, TIER_ORDER } from "../lib/theme";
 import type { Focus } from "../store";
@@ -42,6 +43,7 @@ export const SIZE: Record<string, { w: number; h: number }> = {
   fn: { w: 250, h: 104 },
   ghost: { w: 210, h: 64 },
   proposed: { w: 230, h: 92 },
+  gone: { w: 230, h: 72 },
   portal: { w: 210, h: 74 },
   model: { w: 250, h: 0 },
 };
@@ -491,4 +493,40 @@ export function withProposal(built: Built, focus: Focus, p: Proposal | null): Bu
     );
   if (!added.length && !arrows.length) return built;
   return { ...built, nodes, edges: [...built.edges, ...arrows] };
+}
+
+/**
+ * Git mode: draw what the open version no longer has as struck red boxes, so a removed
+ * function sits where it was (in its file) and a removed file in its subsystem. Added and
+ * changed boxes are marked by the node marks; only removals need nodes of their own.
+ */
+export function withRemoved(
+  built: Built,
+  focus: Focus,
+  compare: { diff: GraphDiff; before: Indexed } | null,
+): Built {
+  if (!compare || (focus.level !== "file" && focus.level !== "cluster")) return built;
+  const gone: Node[] = [];
+  if (focus.level === "file") {
+    const prefix = `fn:${focus.fileId.replace(/^file:/, "")}#`;
+    for (const f of compare.diff.functions) {
+      if (f.status === "removed" && f.id.startsWith(prefix))
+        gone.push(goneNode(f.id, `${f.name}()`, "function"));
+    }
+  } else {
+    const inCluster = new Set(
+      compare.before.clusters.get(focus.clusterId)?.cluster.files.map((f) => f.id) ?? [],
+    );
+    for (const f of compare.diff.files) {
+      if (f.status === "removed" && inCluster.has(f.id))
+        gone.push(goneNode(f.id, f.name.split("/").pop() ?? f.name, "file"));
+    }
+  }
+  if (!gone.length) return built;
+  const have = new Set(built.nodes.map((n) => n.id));
+  return { ...built, nodes: [...built.nodes, ...gone.filter((n) => !have.has(n.id))] };
+}
+
+function goneNode(id: string, name: string, what: string): Node {
+  return { id: `gone:${id}`, type: "gone", position: { x: 0, y: 0 }, data: { name, what } };
 }

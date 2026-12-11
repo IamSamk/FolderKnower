@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import type { DataModel, FunctionNode, SourceFileNode, SubsystemCluster, TierLabel } from "../gen";
 import { CONCEPT_BY_ID } from "../lib/backend";
 import { expectMarks } from "../lib/expectations";
+import { statusOf } from "../lib/gitmode";
 import { DIM_WORD, offenderIndex } from "../lib/integrity";
 import { planMarks } from "../lib/plans";
 import { human, isStorage, KIND_TITLE, kindColor } from "../lib/storage";
@@ -77,6 +78,7 @@ function useMarks(id: string) {
   const proposal = useStore((st) => st.previewProposal);
   const focus = useStore((st) => st.expectFocus);
   const plan = useStore((st) => st.previewPlan);
+  const compare = useStore((st) => st.compare);
   if (!ix) return { cls: "", badge: null };
   const steps = plan ? planMarks(plan, (n) => ix.fns.has(n) || ix.files.has(n)).get(id) : undefined;
   const expect = expectMarks(focus).get(id);
@@ -84,9 +86,11 @@ function useMarks(id: string) {
   const health = healthOf(ix, id);
   const issues = health ? issuesOf(ix, id) : [];
   const fails = offendersOf(ix.g.integrity).get(id) ?? [];
-  const change =
+  const proposed =
     proposal?.functions.find((f) => f.id === id)?.status ??
     (proposal?.files.some((f) => f.fileId === id) ? "changed" : undefined);
+  const gitChange = statusOf(compare?.diff, id);
+  const change = proposed ?? gitChange;
   const cls = `${surface ? `ak-surf-${surface}` : ""} ${health ? `ak-health-${health}` : ""} ${
     fails.length ? "ak-integ" : ""
   } ${change ? `ak-prop-${change}` : ""} ${steps ? `ak-plan-${steps[0].kind}` : ""} ${expect ? `ak-expect-${expect}` : ""}`;
@@ -98,7 +102,11 @@ function useMarks(id: string) {
             {expect === "pass" ? "expected path" : "breaks expectation"}
           </span>
         )}
-        {change && <span className={`ak-mark ak-mark-prop-${change}`}>proposal: {change}</span>}
+        {change && (
+          <span className={`ak-mark ak-mark-prop-${change}`}>
+            {proposed ? "proposal" : "git"}: {change}
+          </span>
+        )}
         {steps && (
           <span className={`ak-mark ak-mark-plan-${steps[0].kind}`} title={plan?.title}>
             plan step {steps.map((x) => x.n).join(", ")}: {steps[0].kind}
@@ -139,8 +147,13 @@ export function TierNodeView({ data, selected }: NodeProps) {
     roles: string[];
   };
   const c = TIER_COLOR[d.tier];
+  const ix = useStore((st) => st.ix);
+  const compare = useStore((st) => st.compare);
+  const inTier = (id: string) =>
+    (ix?.files.get(id) ?? compare?.before.files.get(id))?.tier === d.tier;
   return (
     <Shell color={c} data={d} selected={selected} className="ak-tier">
+      <GitRollup match={inTier} />
       <div className="ak-tier-glow" />
       <div className="flex items-center justify-between">
         <span className="ak-tier-title">{d.tier}</span>
@@ -197,8 +210,14 @@ export function ClusterNodeView({ data, selected }: NodeProps) {
   const d = data as Common & { cluster: SubsystemCluster; tier: TierLabel };
   const c = TIER_COLOR[d.tier];
   const files = d.cluster.files;
+  const compare = useStore((st) => st.compare);
+  const mine = new Set([
+    ...files.map((f) => f.id),
+    ...(compare?.before.clusters.get(d.cluster.id)?.cluster.files.map((f) => f.id) ?? []),
+  ]);
   return (
     <Shell color={c} data={d} selected={selected} className="ak-cluster">
+      <GitRollup match={(id) => mine.has(id)} />
       <div className="flex items-center justify-between">
         <span className="ak-title">{d.cluster.name}</span>
         <span className="ak-pill">{files.length} files</span>
@@ -393,7 +412,38 @@ export function ProposedNodeView({ data, selected }: NodeProps) {
   );
 }
 
+/** A box for something the compared version no longer has: red, dashed, struck through. */
+export function GoneNodeView({ data, selected }: NodeProps) {
+  const d = data as Common & { name: string; what: string };
+  return (
+    <Shell color="var(--prop-del)" data={d} selected={selected} className="ak-prop-removed">
+      <div className="ak-marks">
+        <span className="ak-mark ak-mark-prop-removed">git: removed</span>
+      </div>
+      <div className="ak-title ak-mono truncate text-[13px]">{d.name}</div>
+      <div className="ak-muted mt-1 text-[11px]">This {d.what} is gone in this version.</div>
+    </Shell>
+  );
+}
+
+/** "+2 ~3 -1" for the files a Git compare touched inside a tier or subsystem. */
+function GitRollup({ match }: { match: (fileId: string) => boolean }) {
+  const compare = useStore((st) => st.compare);
+  if (!compare) return null;
+  const t = { added: 0, changed: 0, removed: 0 };
+  for (const f of compare.diff.files) if (match(f.id)) t[f.status] += 1;
+  if (!t.added && !t.changed && !t.removed) return null;
+  return (
+    <div className="ak-rollup" title="Files changed in this version">
+      {t.added > 0 && <span className="ak-roll added">+{t.added}</span>}
+      {t.changed > 0 && <span className="ak-roll changed">~{t.changed}</span>}
+      {t.removed > 0 && <span className="ak-roll removed">-{t.removed}</span>}
+    </div>
+  );
+}
+
 export const nodeTypes = {
+  gone: GoneNodeView,
   proposed: ProposedNodeView,
   tier: TierNodeView,
   cluster: ClusterNodeView,
