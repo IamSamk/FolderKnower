@@ -6455,3 +6455,27 @@ button.ak-sys-row:hover {
     grid-template-columns: repeat(2, 1fr);
   }
 }
+
+.ak-connect-status {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 12px;
+  padding: 9px 11px;
+  font-size: 13px;
+  line-height: 1.45;
+  border-radius: calc(var(--r-lg) - 14px);
+  border: var(--b) solid color-mix(in srgb, var(--line) 35%, transparent);
+}
+.ak-connect-status i {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--line) 45%, transparent);
+  transition: background 0.4s ease;
+}
+.ak-connect-status.on i {
+  background: oklch(68% 0.16 150);
+}

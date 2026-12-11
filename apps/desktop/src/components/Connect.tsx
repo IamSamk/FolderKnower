@@ -8,11 +8,14 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
 import { checkIsTauri } from "../lib/backend";
 import {
+  ago,
+  type ClientSeen,
   CONNECT_TOOLS,
   type ConnectPlan,
   connectApply,
   connectOpenLink,
   connectPlan,
+  connectStatus,
 } from "../lib/connect";
 import { useStore } from "../store";
 
@@ -25,6 +28,8 @@ export function Connect() {
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [seen, setSeen] = useState<ClientSeen[]>([]);
+  const [tick, setTick] = useState(0);
   const desktop = checkIsTauri();
   const info = CONNECT_TOOLS.find((t) => t.id === tool) ?? CONNECT_TOOLS[0];
   const user = global && info.canGlobal;
@@ -51,12 +56,28 @@ export function Connect() {
     };
   }, [open, root, tool, user, desktop]);
 
+  // Which AI tools have actually used this project's server: poll while the dialog is open.
+  useEffect(() => {
+    if (!open || !root || !desktop) return;
+    let live = true;
+    const load = () =>
+      connectStatus(root)
+        .then((c) => live && (setSeen(c), setTick((t) => t + 1)))
+        .catch(() => {});
+    void load();
+    const id = setInterval(load, 3000);
+    return () => {
+      live = false;
+      clearInterval(id);
+    };
+  }, [open, root, desktop]);
+
   const write = async () => {
     if (!root) return;
     setErr(null);
     try {
       const f = await connectApply(tool, root, user);
-      setDone(f ?? "");
+      setDone(f.join(", "));
     } catch (e) {
       setErr(String(e));
     }
@@ -114,6 +135,7 @@ export function Connect() {
                 </button>
               ))}
             </div>
+            {desktop && <ConnectStatus label={info.label} seen={seen} tick={tick} />}
             {!desktop && (
               <p className="ak-connect-note">
                 Open the desktop app, or run <code>fknow connect {tool}</code> in a terminal.
@@ -137,6 +159,11 @@ export function Connect() {
                     <>
                       <span className="ak-muted">Will write</span> <code>{plan.file}</code>
                       {plan.existing && <span className="ak-muted"> (old copy kept as .bak)</span>}
+                      {plan.extra.map((x) => (
+                        <div key={x.file}>
+                          <span className="ak-muted">and</span> <code>{x.file}</code>
+                        </div>
+                      ))}
                     </>
                   ) : (
                     <span className="ak-muted">Paste this into {plan.label}'s settings</span>
@@ -174,5 +201,38 @@ export function Connect() {
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+/** "Connected: Cursor, last seen 2m ago", from the heartbeat `fknow mcp` leaves in the project. */
+function ConnectStatus({ label, seen, tick }: { label: string; seen: ClientSeen[]; tick: number }) {
+  void tick;
+  const mine = seen.find((c) => c.label === label);
+  const live = mine ? Date.now() / 1000 - mine.lastSeen < 600 : false;
+  const others = seen.filter((c) => c.label !== label);
+  return (
+    <div className={`ak-connect-status ${live ? "on" : ""}`} aria-live="polite">
+      <i aria-hidden="true" />
+      <span>
+        {mine ? (
+          <>
+            <b>{live ? "Connected" : "Seen before"}:</b> {mine.label}, last seen{" "}
+            {ago(mine.lastSeen)}
+          </>
+        ) : (
+          <>
+            <b>Not connected yet.</b> {label} has not talked to FolderKnower for this project. It
+            starts the server itself, so this turns green after you restart {label} and ask it
+            something about the project.
+          </>
+        )}
+        {others.length > 0 && (
+          <span className="ak-muted">
+            {" "}
+            Also: {others.map((c) => `${c.label} (${ago(c.lastSeen)})`).join(", ")}.
+          </span>
+        )}
+      </span>
+    </div>
   );
 }
