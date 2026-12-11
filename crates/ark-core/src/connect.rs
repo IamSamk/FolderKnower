@@ -612,6 +612,108 @@ pub fn apply(plan: &Plan) -> Result<Vec<PathBuf>, String> {
     Ok(written)
 }
 
+/// Where `fknow mcp` notes which AI tools have talked to it, relative to the repository.
+pub const CLIENTS_FILE: &str = ".fknow/clients.json";
+
+/// An AI tool that has used this repository's MCP server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ClientSeen {
+    /// The name the tool announced (`cursor-vscode`, `claude-ai`, ...).
+    pub name: String,
+    /// A readable name: Cursor, Claude Desktop, VS Code, ...
+    #[serde(default)]
+    pub label: String,
+    #[serde(default)]
+    pub version: String,
+    /// Unix seconds of the last request from this tool.
+    pub last_seen: u64,
+    pub first_seen: u64,
+}
+
+/// A readable name for what an MCP client calls itself.
+pub fn client_label(name: &str) -> String {
+    let n = name.to_ascii_lowercase();
+    let label = if n.contains("cursor") {
+        "Cursor"
+    } else if n.contains("windsurf") || n.contains("codeium") {
+        "Windsurf"
+    } else if n.contains("claude-code") || n.contains("claude code") {
+        "Claude Code"
+    } else if n.contains("claude") {
+        "Claude Desktop"
+    } else if n.contains("zed") {
+        "Zed"
+    } else if n.contains("vscode") || n.contains("visual studio code") || n == "code" {
+        "VS Code"
+    } else {
+        return name.to_string();
+    };
+    label.to_string()
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+fn read_clients(root: &Path) -> Vec<ClientSeen> {
+    fs::read_to_string(root.join(CLIENTS_FILE))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default()
+}
+
+/// Note that `name` just used the MCP server for `root`. Kept in `.fknow/clients.json`
+/// (git-ignored) so the app can show "Connected: Cursor, last seen 2m ago".
+pub fn record_client(root: &Path, name: &str, version: &str) -> std::io::Result<()> {
+    let dir = crate::proposal::fknow_dir(root, ".fknow")?;
+    let ignore = dir.join(".gitignore");
+    let text = fs::read_to_string(&ignore).unwrap_or_default();
+    if !text.lines().any(|l| l.trim() == "clients.json") {
+        let mut t = text;
+        if !t.is_empty() && !t.ends_with('\n') {
+            t.push('\n');
+        }
+        t.push_str("clients.json\n");
+        fs::write(&ignore, t)?;
+    }
+    let now = now_secs();
+    let mut all = read_clients(root);
+    match all.iter_mut().find(|c| c.name == name) {
+        Some(c) => {
+            c.last_seen = now;
+            if !version.is_empty() {
+                c.version = version.to_string();
+            }
+        }
+        None => all.push(ClientSeen {
+            name: name.to_string(),
+            label: client_label(name),
+            version: version.to_string(),
+            last_seen: now,
+            first_seen: now,
+        }),
+    }
+    let body = serde_json::to_string_pretty(&all).map_err(std::io::Error::other)?;
+    let tmp = dir.join("clients.json.tmp");
+    fs::write(&tmp, body)?;
+    fs::rename(&tmp, root.join(CLIENTS_FILE))
+}
+
+/// The AI tools that have used this repository's MCP server, most recent first.
+pub fn clients(root: &Path) -> Vec<ClientSeen> {
+    let mut all = read_clients(root);
+    for c in &mut all {
+        if c.label.is_empty() {
+            c.label = client_label(&c.name);
+        }
+    }
+    all.sort_by(|a, b| b.last_seen.cmp(&a.last_seen));
+    all
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -752,5 +854,29 @@ mod tests {
         let both = claude_desktop_candidates(&roaming, Some(&local));
         assert_eq!(both.len(), 2);
         assert_eq!(both[0], store.join("claude_desktop_config.json"));
+    }
+
+    #[test]
+    fn heartbeat_records_and_lists_clients() {
+        let dir = env::temp_dir().join("fk-heartbeat");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        assert!(clients(&dir).is_empty());
+        record_client(&dir, "cursor-vscode", "1.2").unwrap();
+        record_client(&dir, "cursor-vscode", "1.3").unwrap();
+        record_client(&dir, "claude-ai", "0.9").unwrap();
+        let all = clients(&dir);
+        assert_eq!(all.len(), 2);
+        let cur = all.iter().find(|c| c.name == "cursor-vscode").unwrap();
+        assert_eq!(
+            (cur.label.as_str(), cur.version.as_str()),
+            ("Cursor", "1.3")
+        );
+        assert_eq!(client_label("claude-ai"), "Claude Desktop");
+        assert_eq!(client_label("claude-code"), "Claude Code");
+        assert_eq!(client_label("Visual Studio Code"), "VS Code");
+        assert_eq!(client_label("weird"), "weird");
+        let ignore = fs::read_to_string(dir.join(".fknow/.gitignore")).unwrap();
+        assert_eq!(ignore.matches("clients.json").count(), 1);
     }
 }
