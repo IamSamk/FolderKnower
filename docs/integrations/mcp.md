@@ -45,8 +45,23 @@ Claude Desktop and Windsurf have no project folder, so they get the absolute pat
 repository: run the command once per project you want them to read. Cursor, VS Code and
 Claude Code use their workspace variable and the file can be committed.
 
-If a config file has comments or is not plain JSON, `fknow connect` refuses to touch it and
-shows the entry to paste instead.
+Config files may have a byte-order mark, comments or trailing commas (VS Code and Cursor
+allow them); `fknow connect` reads them and writes plain JSON back, with the old file kept as
+`.bak`. Only a file that is not JSON at all is refused, and then the entry is shown to paste.
+
+Claude Desktop from the Microsoft Store keeps its config under
+`%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`, not `%APPDATA%\Claude`.
+`fknow connect` finds every copy in use and writes to each. Quit Claude Desktop from the tray
+icon (closing the window is not enough) and open it again; fknow then appears under the **+**
+button, Connectors.
+
+### How to tell it is connected
+
+There is no sign-in: the AI tool starts `fknow mcp` itself on your computer and talks to it over
+stdin and stdout, so nothing leaves your machine. When a tool starts the server and says hello,
+`fknow mcp` notes the tool's name and the time in `.fknow/clients.json` (git-ignored). The
+Connect dialog reads that and shows **Connected: Cursor, last seen 2 min ago**, or **Not
+connected yet** until the tool has used the server for this project.
 
 ## Tools
 
