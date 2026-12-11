@@ -333,4 +333,3 @@ jobs:
     uses: ./.github/workflows/npm-publish.yml
     with:
       tag: ${{ github.event.inputs.tag || github.ref_name }}
-    secrets: inherit

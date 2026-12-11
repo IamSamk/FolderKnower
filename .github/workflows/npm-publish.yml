@@ -4,8 +4,10 @@ name: Publish npm package
 # that downloads the release's prebuilt binary, so this runs after the release is public.
 # Called by release.yml; run it by hand to retry a publish for an existing release.
 #
-# Secret: NPM_TOKEN (npmjs.com -> Access Tokens -> Granular, read and write on `fknow`,
-# bypass 2FA). Without it this job only runs the smoke test and skips the publish.
+# Publishes with npm Trusted Publishing (OIDC): no token is stored. On npmjs.com, package
+# `fknow` -> Settings -> Trusted Publisher -> GitHub Actions: organization/user `IamSamk`,
+# repository `FolderKnower`, workflow filename `npm-publish.yml`. The trusted workflow is
+# this file, which release.yml calls.
 
 on:
   workflow_call:
@@ -13,9 +15,6 @@ on:
       tag:
         required: true
         type: string
-    secrets:
-      NPM_TOKEN:
-        required: false
   workflow_dispatch:
     inputs:
       tag:
@@ -31,7 +30,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TAG: ${{ inputs.tag }}
-      NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -40,6 +38,8 @@ jobs:
         with:
           node-version: 22
           registry-url: https://registry.npmjs.org
+      - name: Trusted publishing needs npm 11.5.1 or newer
+        run: npm install -g npm@latest && npm --version
       - name: Set the package version from the tag
         working-directory: npm/fknow
         run: npm version "${TAG#v}" --no-git-tag-version
@@ -55,10 +55,6 @@ jobs:
       - name: Publish
         working-directory: npm/fknow
         run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo "NPM_TOKEN is not set: skipping the publish (smoke test passed)."
-            exit 0
-          fi
           if npm view "fknow@${TAG#v}" version >/dev/null 2>&1; then
             echo "fknow@${TAG#v} is already on npm."
             exit 0
