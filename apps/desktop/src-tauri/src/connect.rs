@@ -21,12 +21,15 @@ pub fn connect_plan(tool: String, root: String, global: bool) -> Result<Plan, St
     connect::plan(t, &root, scope, None)
 }
 
-/// Write the config entry; returns the file written (none for Zed: paste the snippet).
+/// Write the config entry; returns every file written (none for Zed: paste the snippet).
 #[tauri::command]
-pub fn connect_apply(tool: String, root: String, global: bool) -> Result<Option<String>, String> {
+pub fn connect_apply(tool: String, root: String, global: bool) -> Result<Vec<String>, String> {
     let (t, scope, root) = parse(&tool, global, &root)?;
     let plan = connect::plan(t, &root, scope, None)?;
-    Ok(connect::apply(&plan)?.map(|p| p.display().to_string()))
+    Ok(connect::apply(&plan)?
+        .into_iter()
+        .map(|p| p.display().to_string())
+        .collect())
 }
 
 /// Open a tool's one-click MCP install link. Only the two known install links are allowed.

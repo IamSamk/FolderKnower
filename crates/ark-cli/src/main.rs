@@ -784,22 +784,25 @@ fn connect_cmd(
         }
     };
     match (&p.file, dry) {
-        (Some(f), true) => println!(
-            "Would write {}:\n{}",
-            f.display(),
-            p.contents.as_deref().unwrap_or_default()
-        ),
-        (Some(_), false) => match apply(&p) {
-            Ok(Some(f)) => println!(
-                "Added fknow to {}{}",
+        (Some(f), true) => {
+            println!(
+                "Would write {}:\n{}",
                 f.display(),
-                if p.existing {
-                    " (old copy kept as .bak)"
-                } else {
-                    ""
+                p.contents.as_deref().unwrap_or_default()
+            );
+            for x in &p.extra {
+                println!("Would also write {}", x.file.display());
+            }
+        }
+        (Some(_), false) => match apply(&p) {
+            Ok(files) => {
+                for f in &files {
+                    println!("Added fknow to {}", f.display());
                 }
-            ),
-            Ok(None) => {}
+                if p.existing || p.extra.iter().any(|x| x.existing) {
+                    println!("(an existing file was kept next to it as .bak)");
+                }
+            }
             Err(e) => {
                 eprintln!("fknow: {e}");
                 return ExitCode::FAILURE;
