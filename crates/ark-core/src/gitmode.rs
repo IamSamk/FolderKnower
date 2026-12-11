@@ -376,7 +376,18 @@ pub fn pick_apply(root: &Path, sha: &str, confirmed: bool) -> Result<Picked, Str
             let _ = git(root, &["branch", "-D", &branch]);
         }
     };
-    match git(&dir, &["cherry-pick", "-x", &full]) {
+    // A commit needs a committer. Use the person's own setting; only when none is set
+    // (a fresh machine), fall back to a neutral name so the pick can still be made.
+    let has = |key: &str| git(root, &["config", "--get", key]).is_ok_and(|v| !v.trim().is_empty());
+    let mut args: Vec<&str> = Vec::new();
+    if !has("user.name") {
+        args.extend(["-c", "user.name=FolderKnower"]);
+    }
+    if !has("user.email") {
+        args.extend(["-c", "user.email=folderknower@localhost"]);
+    }
+    args.extend(["cherry-pick", "-x", &full]);
+    match git(&dir, &args) {
         Ok(_) => {
             let new = git(&dir, &["rev-parse", "HEAD"]).map(|s| s.trim().to_owned());
             cleanup(false);
