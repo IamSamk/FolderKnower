@@ -252,16 +252,13 @@ fn noun(h: &Hints, subject: &str) -> &'static str {
             "range" => "slider",
             "file" => "file picker",
             "submit" | "button" | "reset" => "button",
-            "password" | "email" | "number" | "tel" | "url" | "date" | "text" | "search" => {
+            "password" | "email" | "number" | "tel" | "url" | "date" | "text" | "search"
                 if h.input_type.as_deref() == Some("search")
                     || sw
                         .iter()
-                        .any(|w| matches!(*w, "search" | "find" | "query" | "filter"))
-                {
-                    "box"
-                } else {
-                    "field"
-                }
+                        .any(|w| matches!(*w, "search" | "find" | "query" | "filter")) =>
+            {
+                "box"
             }
             _ => "field",
         },
