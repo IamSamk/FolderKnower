@@ -1,0 +1,20 @@
+{
+  "name": "fknow",
+  "version": "0.0.0",
+  "description": "FolderKnower command line and MCP server: understand a codebase's architecture offline, and let Claude Desktop, Cursor, VS Code and other AI tools read it.",
+  "keywords": ["mcp", "model-context-protocol", "architecture", "codebase", "claude", "cursor", "vscode", "visualization"],
+  "homepage": "https://folderknower.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IamSamk/FolderKnower.git",
+    "directory": "npm/fknow"
+  },
+  "license": "MIT OR Apache-2.0",
+  "bin": { "fknow": "bin/fknow.js" },
+  "files": ["bin", "lib", "README.md"],
+  "scripts": {
+    "postinstall": "node lib/postinstall.js",
+    "test": "node --test"
+  },
+  "engines": { "node": ">=18" }
+}
