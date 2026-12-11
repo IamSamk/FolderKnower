@@ -6445,6 +6445,7 @@ button.ak-sys-row:hover {
   border-radius: 999px;
   color: oklch(24.6% 0.047 286);
   font: 600 11.5px / 1.5 var(--font);
+}
 /* ---- Agent plans on the Code map: dotted rims, same colours as proposals ---- */
 .ak-node.ak-plan-add,
 .ak-node.ak-plan-change,
