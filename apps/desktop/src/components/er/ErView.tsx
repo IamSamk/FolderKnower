@@ -10,7 +10,7 @@ import {
   useNodesState,
   useReactFlow,
 } from "@xyflow/react";
-import { ChevronsDownUp, ChevronsUpDown, Focus, Info, LayoutGrid, Search, X } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Focus, LayoutGrid, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ZoomBar } from "../../canvas/Canvas";
 import { useTheme } from "../../lib/themeMode";
@@ -99,7 +99,6 @@ function Inner() {
   const [focus, setFocus] = useState<{ id: string; hops: number } | null>(null);
   const [sel, setSel] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [legend, setLegend] = useState(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
   const [boxes, setBoxes] = useState<Rect[]>([]);
@@ -647,12 +646,6 @@ function Inner() {
                 </div>
               )}
             </Panel>
-            <Panel position="bottom-right" className="er-legend-wrap" style={{ marginBottom: 56 }}>
-              <button type="button" className="er-pill" onClick={() => setLegend((v) => !v)}>
-                <Info size={13} strokeWidth={2.4} /> Legend
-              </button>
-              {legend && <Legend />}
-            </Panel>
             {empty && (
               <Panel position="top-center">
                 <div className="er-empty">Nothing to draw with these filters.</div>
@@ -709,7 +702,8 @@ function Hint({ model, grouping }: { model: ErModel; grouping: boolean }) {
   );
 }
 
-function Legend() {
+/** Relationship ends and line styles; shown by the shared Legend on the Data tab. */
+export function ErLegend() {
   const ends: { k: string; t: string }[] = [
     { k: "one", t: "exactly one" },
     { k: "zeroOne", t: "zero or one" },

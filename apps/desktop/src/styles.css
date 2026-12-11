@@ -6380,3 +6380,69 @@ button.ak-sys-row:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Legend ---- */
+.ak-legend {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 40;
+  width: 320px;
+  max-height: min(70dvh, 560px);
+  overflow: auto;
+  padding: 12px 14px;
+  display: grid;
+  gap: 12px;
+  border: var(--b) solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  box-shadow: var(--sh);
+  font-size: 12.5px;
+}
+.ak-legend h4 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+.ak-lg-row {
+  display: grid;
+  grid-template-columns: 18px auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+}
+.ak-lg-row > span {
+  color: var(--ink-2);
+  font-size: 12px;
+}
+.ak-lg-sw {
+  width: 16px;
+  height: 12px;
+  border-radius: 4px;
+  border: 1.5px solid color-mix(in oklch, var(--line) 35%, transparent);
+}
+.ak-lg-line {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+}
+.ak-lg-grades,
+.ak-lg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+.ak-lg-grades span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.ak-lg-chips span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: oklch(24.6% 0.047 286);
+  font: 600 11.5px / 1.5 var(--font);
+}
