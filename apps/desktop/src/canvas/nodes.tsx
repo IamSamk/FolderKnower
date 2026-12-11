@@ -4,6 +4,7 @@ import type { DataModel, FunctionNode, SourceFileNode, SubsystemCluster, TierLab
 import { CONCEPT_BY_ID } from "../lib/backend";
 import { expectMarks } from "../lib/expectations";
 import { DIM_WORD, offenderIndex } from "../lib/integrity";
+import { planMarks } from "../lib/plans";
 import { healthOf, issuesOf, SURFACE_TEXT, surfaceOf } from "../lib/surface";
 import { BIGO_COLOR, LAYER_COLOR, ROLE_ICON, TIER_BLURB, TIER_COLOR } from "../lib/theme";
 import { useStore } from "../store";
@@ -74,7 +75,9 @@ function useMarks(id: string) {
   const ix = useStore((st) => st.ix);
   const proposal = useStore((st) => st.previewProposal);
   const focus = useStore((st) => st.expectFocus);
+  const plan = useStore((st) => st.previewPlan);
   if (!ix) return { cls: "", badge: null };
+  const steps = plan ? planMarks(plan, (n) => ix.fns.has(n) || ix.files.has(n)).get(id) : undefined;
   const expect = expectMarks(focus).get(id);
   const surface = surfaceOf(ix, id);
   const health = healthOf(ix, id);
@@ -85,9 +88,9 @@ function useMarks(id: string) {
     (proposal?.files.some((f) => f.fileId === id) ? "changed" : undefined);
   const cls = `${surface ? `ak-surf-${surface}` : ""} ${health ? `ak-health-${health}` : ""} ${
     fails.length ? "ak-integ" : ""
-  } ${change ? `ak-prop-${change}` : ""} ${expect ? `ak-expect-${expect}` : ""}`;
+  } ${change ? `ak-prop-${change}` : ""} ${steps ? `ak-plan-${steps[0].kind}` : ""} ${expect ? `ak-expect-${expect}` : ""}`;
   const badge =
-    surface || health || fails.length || change || expect ? (
+    surface || health || fails.length || change || expect || steps ? (
       <div className="ak-marks">
         {expect && (
           <span className={`ak-mark ak-mark-expect-${expect}`} title={focus?.reason}>
@@ -95,6 +98,11 @@ function useMarks(id: string) {
           </span>
         )}
         {change && <span className={`ak-mark ak-mark-prop-${change}`}>proposal: {change}</span>}
+        {steps && (
+          <span className={`ak-mark ak-mark-plan-${steps[0].kind}`} title={plan?.title}>
+            plan step {steps.map((x) => x.n).join(", ")}: {steps[0].kind}
+          </span>
+        )}
         {surface && <span className={`ak-mark ak-mark-${surface}`}>{SURFACE_TEXT[surface]}</span>}
         {health && (
           <span
