@@ -45,6 +45,33 @@ pub fn grammar_versions() -> Vec<(&'static str, &'static str)> {
     ]
 }
 
+/// Deepest syntax nesting the recursive extractors are allowed to see.
+const MAX_TREE_DEPTH: usize = 300;
+
+/// True when the tree is deeper than `limit`. Iterative, so it is safe on any input.
+pub fn too_deep(root: tree_sitter::Node, limit: usize) -> bool {
+    let mut cur = root.walk();
+    let mut depth = 0usize;
+    loop {
+        if depth > limit {
+            return true;
+        }
+        if cur.goto_first_child() {
+            depth += 1;
+            continue;
+        }
+        loop {
+            if cur.goto_next_sibling() {
+                break;
+            }
+            if !cur.goto_parent() {
+                return false;
+            }
+            depth -= 1;
+        }
+    }
+}
+
 /// Parse one file's source into facts.
 pub fn parse_file(lang: Language, path: &str, src: &str) -> FileFacts {
     let mut facts = FileFacts {
@@ -63,6 +90,15 @@ pub fn parse_file(lang: Language, path: &str, src: &str) -> FileFacts {
         return facts;
     };
     let root = tree.root_node();
+    if too_deep(root, MAX_TREE_DEPTH) {
+        // The extractors recurse; a pathological file (minified bundles, generated data,
+        // fuzz input) would overflow the stack and abort the whole app.
+        facts
+            .diagnostics
+            .push("nesting too deep to analyse; file skipped".to_owned());
+        facts.finish();
+        return facts;
+    }
     if root.has_error() {
         facts
             .diagnostics

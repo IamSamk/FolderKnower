@@ -571,3 +571,16 @@ export function Page() {
     assert_eq!(save_btn.event.as_deref(), Some("onSubmit"));
     assert_eq!(by("button", "Nothing").action, None);
 }
+
+#[test]
+fn pathological_nesting_does_not_overflow() {
+    use ark_scan::Language;
+    let deep_py = format!("x={}{}\n", "(".repeat(5000), ")".repeat(5000));
+    let f = crate::parse_file(Language::Python, "deep.py", &deep_py);
+    assert!(f.diagnostics.iter().any(|d| d.contains("too deep")));
+    let long_js = format!("a={}1;\n", "1+".repeat(200_000));
+    let f = crate::parse_file(Language::JavaScript, "long.js", &long_js);
+    assert!(f.diagnostics.iter().any(|d| d.contains("too deep")));
+    let arr = format!("x={}{}", "[".repeat(20000), "]".repeat(20000));
+    crate::parse_file(Language::JavaScript, "huge.js", &arr);
+}
