@@ -47,7 +47,7 @@ function TokenStrip({ window, sinks }: { window: number | null; sinks: boolean }
   );
 }
 
-export function KvCalculator({ ramBytes }: { ramBytes?: number }) {
+export function KvCalculator({ ramBytes, freeBytes }: { ramBytes?: number; freeBytes?: number }) {
   const [mi, setMi] = useState(1);
   const [ctxI, setCtxI] = useState(4);
   const [dtype, setDtype] = useState("fp16 / bf16");
@@ -88,10 +88,30 @@ export function KvCalculator({ ramBytes }: { ramBytes?: number }) {
   }, [m, bpv, win, sinks, ctx, fill, prefix, prefixTok, seqs, paged, wq]);
 
   const max = Math.max(r.total, ramBytes ?? 0, r.naive + r.weights);
+  // Verdict against memory free right now (falls back to total RAM). 15% headroom for the OS and runtime.
+  const budget = freeBytes ?? ramBytes;
+  const verdict = budget
+    ? r.total <= budget * 0.85
+      ? "fits"
+      : r.total <= budget
+        ? "tight"
+        : "no"
+    : null;
   const pct = (b: number) => `${Math.max(0.5, (b / max) * 100)}%`;
 
   return (
     <div className="ak-kvcalc">
+      {verdict && budget ? (
+        <div className={`ak-kv-verdict ${verdict}`} role="status">
+          <b>{verdict === "fits" ? "Fits" : verdict === "tight" ? "Tight" : "Will not fit"}</b>
+          <span>
+            Needs {fmtBytes(r.total)} of {fmtBytes(budget)} {freeBytes ? "free memory" : "memory"} (
+            {Math.round((r.total / budget) * 100)}%).
+            {verdict === "tight" ? " Close other programs first, or use a smaller model." : ""}
+            {verdict === "no" ? " Try a smaller model, 4-bit weights, or a shorter window." : ""}
+          </span>
+        </div>
+      ) : null}
       <div className="ak-kv-formula ak-mono">
         KV bytes = 2 (K and V) × {m.layers} layers × {m.kvHeads} KV heads × {m.headDim} head dim ×
         tokens × {bpv} bytes
@@ -193,8 +213,11 @@ export function KvCalculator({ ramBytes }: { ramBytes?: number }) {
           <span className="ak-kv-seg k" style={{ width: pct(r.kv) }} title="KV cache" />
         </div>
         {ramBytes ? (
-          <div className="ak-kv-ram" style={{ left: pct(ramBytes) }}>
-            <span>this computer's RAM {fmtBytes(ramBytes)}</span>
+          <div
+            className={`ak-kv-ram ${ramBytes / max > 0.6 ? "flip" : ""}`}
+            style={{ left: pct(ramBytes) }}
+          >
+            <span>RAM {fmtBytes(ramBytes)}</span>
           </div>
         ) : null}
         <div className="ak-kv-legend">
