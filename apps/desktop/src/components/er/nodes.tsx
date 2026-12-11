@@ -274,9 +274,8 @@ export function GroupCard({ data }: NodeProps) {
   return (
     <button
       type="button"
-      className={`er-card nodrag ${d.dim ? "er-dim" : ""}`}
+      className={`er-card ${d.dim ? "er-dim" : ""}`}
       style={{ width: CARD.w, height: CARD.h }}
-      onClick={() => d.onToggle(d.g.id)}
       aria-label={`Expand ${d.g.name}`}
     >
       <Pair id="h" />

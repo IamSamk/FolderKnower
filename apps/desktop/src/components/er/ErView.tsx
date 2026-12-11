@@ -7,15 +7,16 @@ import {
   Panel,
   ReactFlow,
   ReactFlowProvider,
+  useNodesState,
   useReactFlow,
 } from "@xyflow/react";
-import { ChevronsDownUp, ChevronsUpDown, Focus, Info, Search, X } from "lucide-react";
+import { ChevronsDownUp, ChevronsUpDown, Focus, Info, LayoutGrid, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ZoomBar } from "../../canvas/Canvas";
 import { useTheme } from "../../lib/themeMode";
 import { useStore } from "../../store";
 import { Detail } from "./Detail";
-import { type ErEdgeData, erEdgeTypes } from "./edges";
+import { BoxesCtx, type ErEdgeData, erEdgeTypes } from "./edges";
 import { type LItem, layoutEr } from "./layout";
 import {
   buildErModel,
@@ -34,8 +35,35 @@ import {
   KIND_COLOR,
   W,
 } from "./nodes";
+import type { Rect } from "./route";
 
 type ColumnMode = "keys" | "columns";
+
+type Saved = Record<string, { x: number; y: number }>;
+const posKey = (root: string | null) => `fk.er.pos:${root ?? "-"}`;
+function loadPos(root: string | null): Saved {
+  try {
+    return JSON.parse(localStorage.getItem(posKey(root)) ?? "{}") as Saved;
+  } catch {
+    return {};
+  }
+}
+
+/** Absolute boxes of everything that is not a group container. */
+function boxesOf(ns: Node[]): Rect[] {
+  const byId = new Map(ns.map((n) => [n.id, n]));
+  return ns
+    .filter((n) => n.type !== "group")
+    .map((n) => {
+      const p = n.parentId ? byId.get(n.parentId) : undefined;
+      return {
+        x: n.position.x + (p?.position.x ?? 0),
+        y: n.position.y + (p?.position.y ?? 0),
+        w: Number(n.style?.width ?? W),
+        h: Number(n.style?.height ?? 80),
+      };
+    });
+}
 
 function rowsOf(e: ErEntity, detail: ColumnMode): { rows: ErField[]; more: number } {
   const keys = e.fields.filter((f) => f.pk || f.fk);
@@ -72,8 +100,11 @@ function Inner() {
   const [sel, setSel] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [legend, setLegend] = useState(false);
-  const [nodes, setNodes] = useState<Node[]>([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState<Node>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [boxes, setBoxes] = useState<Rect[]>([]);
+  const [reflow, setReflow] = useState(0);
+  const root = useStore((s) => s.root);
   const fit = useRef<string[] | null>(null);
   const seq = useRef(0);
   const search = useRef<HTMLInputElement>(null);
@@ -264,11 +295,14 @@ function Inner() {
     ).then(({ pos, size }) => {
       if (my !== seq.current) return;
       const abs = (id: string) => {
-        const p = pos.get(id) ?? { x: 0, y: 0 };
-        const g = items.find((i) => i.id === id)?.group;
-        const gp = g ? pos.get(g) : undefined;
-        return { x: p.x + (gp?.x ?? 0), y: p.y + (gp?.y ?? 0) };
+        const n = rfNodes.find((q) => q.id === id);
+        const g = n?.parentId ? rfNodes.find((q) => q.id === n.parentId) : undefined;
+        return {
+          x: (n?.position.x ?? 0) + (g?.position.x ?? 0),
+          y: (n?.position.y ?? 0) + (g?.position.y ?? 0),
+        };
       };
+      const saved = focus ? {} : loadPos(root);
       const rfNodes: Node[] = [];
       for (const g of groupsOpen) {
         const p = pos.get(g) ?? { x: 0, y: 0 };
@@ -276,10 +310,9 @@ function Inner() {
         rfNodes.push({
           id: g,
           type: "group",
-          position: p,
+          position: saved[g] ?? p,
           data: dataOf.get(g) ?? {},
           style: { width: s.w, height: s.h },
-          draggable: false,
           selectable: false,
           zIndex: 0,
         });
@@ -289,7 +322,7 @@ function Inner() {
         rfNodes.push({
           id: it.id,
           type: typeOf.get(it.id),
-          position: pos.get(it.id) ?? { x: 0, y: 0 },
+          position: saved[it.id] ?? pos.get(it.id) ?? { x: 0, y: 0 },
           data: dataOf.get(it.id) ?? {},
           ...(it.group ? { parentId: it.group } : {}),
           style: { width: it.w, height: it.h },
@@ -315,6 +348,7 @@ function Inner() {
         };
       });
       setNodes(rfNodes);
+      setBoxes(boxesOf(rfNodes));
       setEdges(rfEdges);
       const ids = fit.current;
       fit.current = null;
@@ -330,7 +364,30 @@ function Inner() {
         });
       });
     });
-  }, [model, focus, grouped, effCollapsed, detail, toggle, rf]);
+  }, [model, focus, grouped, effCollapsed, detail, toggle, rf, root, reflow]);
+
+  const onDragStop = useCallback(() => {
+    if (focus) return;
+    setNodes((ns) => {
+      const out: Saved = {};
+      for (const n of ns) out[n.id] = { x: Math.round(n.position.x), y: Math.round(n.position.y) };
+      try {
+        localStorage.setItem(posKey(root), JSON.stringify({ ...loadPos(root), ...out }));
+      } catch {
+        /* storage full or blocked: positions just won't persist */
+      }
+      setBoxes(boxesOf(ns));
+      return ns;
+    });
+  }, [focus, root]);
+  const resetLayout = useCallback(() => {
+    try {
+      localStorage.removeItem(posKey(root));
+    } catch {
+      /* ignore */
+    }
+    setReflow((n) => n + 1);
+  }, [root]);
 
   // ---- selection and search styling (no relayout)
   const view = useMemo(() => {
@@ -415,174 +472,194 @@ function Inner() {
   return (
     <div className="er-wrap">
       <div className="er-canvas">
-        <ReactFlow
-          nodes={view.nodes}
-          edges={view.edges}
-          nodeTypes={erNodeTypes}
-          edgeTypes={erEdgeTypes}
-          nodesConnectable={false}
-          minZoom={0.04}
-          maxZoom={2.2}
-          zoomOnDoubleClick={false}
-          proOptions={{ hideAttribution: true }}
-          onNodeClick={(_, n) => {
-            if (n.type === "card" || n.type === "group") return;
-            setSel(n.id);
-          }}
-          onNodeDoubleClick={(_, n) => {
-            if (n.type !== "card" && n.type !== "group") setFocus({ id: n.id, hops: 1 });
-          }}
-          onPaneClick={() => setSel(null)}
-        >
-          <Background
-            variant={BackgroundVariant.Dots}
-            gap={24}
-            size={1.2}
-            color={dark ? "oklch(36.0% 0.070 286)" : "oklch(83.0% 0.027 279)"}
-          />
-          <MiniMap
-            pannable
-            zoomable
-            position="bottom-left"
-            className="ak-minimap"
-            bgColor={dark ? "oklch(28.4% 0.068 284)" : "oklch(100.0% 0.000 0)"}
-            maskColor={dark ? "rgba(20,19,38,0.7)" : "rgba(238,240,247,0.7)"}
-            nodeColor={(n) =>
-              n.type === "group"
-                ? "transparent"
-                : n.type === "card"
-                  ? "oklch(79.8% 0.023 277)"
-                  : KIND_COLOR[(n.data as { e?: ErEntity }).e?.kind ?? "table"]
-            }
-            nodeStrokeWidth={0}
-          />
-          <ZoomBar />
-          <Panel position="top-left" className="er-bar">
-            <div className="er-bar-row">
-              <label className="er-search">
-                <Search size={14} strokeWidth={2.4} />
-                <input
-                  ref={search}
-                  value={query}
-                  placeholder="Find a table or column  ( / )"
-                  onChange={(e) => setQuery(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && matches?.size) jump([...matches][0]);
-                  }}
-                />
-                {query && (
-                  <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
-                    <X size={13} strokeWidth={2.6} />
-                  </button>
-                )}
-              </label>
-              <span className="er-count">
-                {c.tables} tables
-                {c.schemas ? ` · ${c.schemas} app schemas` : ""}
-                {c.views ? ` · ${c.views} views` : ""}
-                {c.triggers ? ` · ${c.triggers} triggers` : ""}
-                {c.routines ? ` · ${c.routines} routines` : ""}
-                {` · ${c.fks} keys`}
-              </span>
-            </div>
-            <div className="er-bar-row">
-              <div className="ak-seg" role="group" aria-label="Columns shown">
-                <button
-                  type="button"
-                  className={detail === "keys" ? "on" : ""}
-                  onClick={() => setDetail("keys")}
-                >
-                  Keys only
-                </button>
-                <button
-                  type="button"
-                  className={detail === "columns" ? "on" : ""}
-                  onClick={() => setDetail("columns")}
-                >
-                  All columns
-                </button>
-              </div>
-              {hasObj && (
-                <>
-                  <Toggle
-                    on={opts.triggers}
-                    onClick={() => setOpts((o) => ({ ...o, triggers: !o.triggers }))}
-                    label="Triggers and routines"
+        <BoxesCtx.Provider value={boxes}>
+          <ReactFlow
+            nodes={view.nodes}
+            edges={view.edges}
+            nodeTypes={erNodeTypes}
+            edgeTypes={erEdgeTypes}
+            nodesConnectable={false}
+            onNodesChange={onNodesChange}
+            onNodeDragStop={onDragStop}
+            nodeDragThreshold={3}
+            minZoom={0.04}
+            maxZoom={2.2}
+            zoomOnDoubleClick={false}
+            proOptions={{ hideAttribution: true }}
+            onNodeClick={(_, n) => {
+              if (n.type === "card") {
+                toggle(n.id);
+                return;
+              }
+              if (n.type === "group") return;
+              setSel(n.id);
+            }}
+            onNodeDoubleClick={(_, n) => {
+              if (n.type !== "card" && n.type !== "group") setFocus({ id: n.id, hops: 1 });
+            }}
+            onPaneClick={() => setSel(null)}
+          >
+            <Background
+              variant={BackgroundVariant.Dots}
+              gap={24}
+              size={1.2}
+              color={dark ? "oklch(36.0% 0.070 286)" : "oklch(83.0% 0.027 279)"}
+            />
+            <MiniMap
+              pannable
+              zoomable
+              position="bottom-left"
+              className="ak-minimap"
+              bgColor={dark ? "oklch(28.4% 0.068 284)" : "oklch(100.0% 0.000 0)"}
+              maskColor={dark ? "rgba(20,19,38,0.7)" : "rgba(238,240,247,0.7)"}
+              nodeColor={(n) =>
+                n.type === "group"
+                  ? "transparent"
+                  : n.type === "card"
+                    ? "oklch(79.8% 0.023 277)"
+                    : KIND_COLOR[(n.data as { e?: ErEntity }).e?.kind ?? "table"]
+              }
+              nodeStrokeWidth={0}
+            />
+            <ZoomBar />
+            <Panel position="top-left" className="er-bar">
+              <div className="er-bar-row">
+                <label className="er-search">
+                  <Search size={14} strokeWidth={2.4} />
+                  <input
+                    ref={search}
+                    value={query}
+                    placeholder="Find a table or column  ( / )"
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && matches?.size) jump([...matches][0]);
+                    }}
                   />
-                  <Toggle
-                    on={opts.views}
-                    onClick={() => setOpts((o) => ({ ...o, views: !o.views }))}
-                    label="Views"
-                  />
-                </>
-              )}
-              {schemasN > 0 && tablesN > 0 && (
-                <Toggle
-                  on={opts.schemas}
-                  onClick={() => setOpts((o) => ({ ...o, schemas: !o.schemas }))}
-                  label="App schemas"
-                />
-              )}
-              {model.groups.length > 1 && !focus && (
-                <>
-                  <Toggle on={grouped} onClick={() => setGrouped((v) => !v)} label="Groups" />
-                  {grouped && (
-                    <button
-                      type="button"
-                      className="er-pill"
-                      onClick={() => {
-                        const all = effCollapsed.size < model.groups.length;
-                        setCollapsed(new Set(all ? model.groups.map((g) => g.id) : []));
-                        fit.current = null;
-                      }}
-                    >
-                      {effCollapsed.size < model.groups.length ? (
-                        <ChevronsDownUp size={13} strokeWidth={2.4} />
-                      ) : (
-                        <ChevronsUpDown size={13} strokeWidth={2.4} />
-                      )}
-                      {effCollapsed.size < model.groups.length ? "Collapse all" : "Expand all"}
+                  {query && (
+                    <button type="button" aria-label="Clear search" onClick={() => setQuery("")}>
+                      <X size={13} strokeWidth={2.6} />
                     </button>
                   )}
-                </>
-              )}
-            </div>
-            {focus && (
-              <div className="er-bar-row er-focus">
-                <Focus size={14} strokeWidth={2.4} />
-                <span>
-                  Focus on <b>{model.entities.get(focus.id)?.name}</b>
+                </label>
+                <span className="er-count">
+                  {c.tables} tables
+                  {c.schemas ? ` · ${c.schemas} app schemas` : ""}
+                  {c.views ? ` · ${c.views} views` : ""}
+                  {c.triggers ? ` · ${c.triggers} triggers` : ""}
+                  {c.routines ? ` · ${c.routines} routines` : ""}
+                  {` · ${c.fks} keys`}
                 </span>
-                <div className="ak-seg" role="group" aria-label="Hops">
-                  {[1, 2, 3].map((h) => (
-                    <button
-                      key={h}
-                      type="button"
-                      className={focus.hops === h ? "on" : ""}
-                      onClick={() => setFocus({ ...focus, hops: h })}
-                    >
-                      {h} hop{h > 1 ? "s" : ""}
-                    </button>
-                  ))}
-                </div>
-                <button type="button" className="er-pill" onClick={() => setFocus(null)}>
-                  <X size={13} strokeWidth={2.6} /> Show all (Esc)
-                </button>
               </div>
-            )}
-          </Panel>
-          <Panel position="bottom-right" className="er-legend-wrap" style={{ marginBottom: 56 }}>
-            <button type="button" className="er-pill" onClick={() => setLegend((v) => !v)}>
-              <Info size={13} strokeWidth={2.4} /> Legend
-            </button>
-            {legend && <Legend />}
-          </Panel>
-          {empty && (
-            <Panel position="top-center">
-              <div className="er-empty">Nothing to draw with these filters.</div>
+              <div className="er-bar-row">
+                <div className="ak-seg" role="group" aria-label="Columns shown">
+                  <button
+                    type="button"
+                    className={detail === "keys" ? "on" : ""}
+                    onClick={() => setDetail("keys")}
+                  >
+                    Keys only
+                  </button>
+                  <button
+                    type="button"
+                    className={detail === "columns" ? "on" : ""}
+                    onClick={() => setDetail("columns")}
+                  >
+                    All columns
+                  </button>
+                </div>
+                {hasObj && (
+                  <>
+                    <Toggle
+                      on={opts.triggers}
+                      onClick={() => setOpts((o) => ({ ...o, triggers: !o.triggers }))}
+                      label="Triggers and routines"
+                    />
+                    <Toggle
+                      on={opts.views}
+                      onClick={() => setOpts((o) => ({ ...o, views: !o.views }))}
+                      label="Views"
+                    />
+                  </>
+                )}
+                {schemasN > 0 && tablesN > 0 && (
+                  <Toggle
+                    on={opts.schemas}
+                    onClick={() => setOpts((o) => ({ ...o, schemas: !o.schemas }))}
+                    label="App schemas"
+                  />
+                )}
+                {model.groups.length > 1 && !focus && (
+                  <>
+                    <Toggle on={grouped} onClick={() => setGrouped((v) => !v)} label="Groups" />
+                    {grouped && (
+                      <button
+                        type="button"
+                        className="er-pill"
+                        onClick={() => {
+                          const all = effCollapsed.size < model.groups.length;
+                          setCollapsed(new Set(all ? model.groups.map((g) => g.id) : []));
+                          fit.current = null;
+                        }}
+                      >
+                        {effCollapsed.size < model.groups.length ? (
+                          <ChevronsDownUp size={13} strokeWidth={2.4} />
+                        ) : (
+                          <ChevronsUpDown size={13} strokeWidth={2.4} />
+                        )}
+                        {effCollapsed.size < model.groups.length ? "Collapse all" : "Expand all"}
+                      </button>
+                    )}
+                  </>
+                )}
+                {!focus && (
+                  <button
+                    type="button"
+                    className="er-pill"
+                    title="Tidy: forget dragged positions and lay everything out again"
+                    onClick={resetLayout}
+                  >
+                    <LayoutGrid size={13} strokeWidth={2.4} />
+                    Tidy up
+                  </button>
+                )}
+              </div>
+              {focus && (
+                <div className="er-bar-row er-focus">
+                  <Focus size={14} strokeWidth={2.4} />
+                  <span>
+                    Focus on <b>{model.entities.get(focus.id)?.name}</b>
+                  </span>
+                  <div className="ak-seg" role="group" aria-label="Hops">
+                    {[1, 2, 3].map((h) => (
+                      <button
+                        key={h}
+                        type="button"
+                        className={focus.hops === h ? "on" : ""}
+                        onClick={() => setFocus({ ...focus, hops: h })}
+                      >
+                        {h} hop{h > 1 ? "s" : ""}
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" className="er-pill" onClick={() => setFocus(null)}>
+                    <X size={13} strokeWidth={2.6} /> Show all (Esc)
+                  </button>
+                </div>
+              )}
             </Panel>
-          )}
-        </ReactFlow>
+            <Panel position="bottom-right" className="er-legend-wrap" style={{ marginBottom: 56 }}>
+              <button type="button" className="er-pill" onClick={() => setLegend((v) => !v)}>
+                <Info size={13} strokeWidth={2.4} /> Legend
+              </button>
+              {legend && <Legend />}
+            </Panel>
+            {empty && (
+              <Panel position="top-center">
+                <div className="er-empty">Nothing to draw with these filters.</div>
+              </Panel>
+            )}
+          </ReactFlow>
+        </BoxesCtx.Provider>
       </div>
       <aside className="er-detail">
         {selEntity ? (
