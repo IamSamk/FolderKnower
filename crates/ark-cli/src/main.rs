@@ -167,6 +167,24 @@ enum Cmd {
     /// Live UI: find the viewable frontend, or, with `--url`, open its pages in a headless
     /// Chrome/Edge, crop each button, field and link, and link each crop to its source line.
     /// Start the dev server yourself first; only localhost pages are opened.
+    /// Git mode: branches and tags, the remote address, or what changed between two
+    /// commits (default: a commit against its parent).
+    Git {
+        /// Repository root (a Git checkout).
+        path: PathBuf,
+        /// Compare this commit, branch or tag (default HEAD) against its parent or --base.
+        #[arg(long)]
+        head: Option<String>,
+        /// Compare against this commit, branch or tag instead of the parent.
+        #[arg(long)]
+        base: Option<String>,
+        /// List branches, tags and the remote address instead of comparing.
+        #[arg(long)]
+        refs: bool,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
     Preview {
         /// Repository root.
         path: PathBuf,
@@ -315,6 +333,13 @@ fn main() -> ExitCode {
             limit,
             json,
         } => history_cmd(&path, at.as_deref(), limit, json),
+        Cmd::Git {
+            path,
+            head,
+            base,
+            refs,
+            json,
+        } => git_cmd(&path, head.as_deref(), base.as_deref(), refs, json),
         Cmd::Preview {
             path,
             url,
@@ -632,6 +657,70 @@ fn history_cmd(path: &std::path::Path, at: Option<&str>, limit: usize, json: boo
         d.files.len(),
         d.functions.len()
     );
+    for f in &d.files {
+        println!("  {} {}", sign(f.status), f.name);
+    }
+    for f in d.functions.iter().take(200) {
+        println!("  {} {}", sign(f.status), f.id.trim_start_matches("fn:"));
+    }
+    ExitCode::SUCCESS
+}
+
+fn git_cmd(
+    path: &std::path::Path,
+    head: Option<&str>,
+    base: Option<&str>,
+    list: bool,
+    json: bool,
+) -> ExitCode {
+    use ark_core::{gitmode, history};
+    let fail = |e: String| {
+        eprintln!("error: {e}");
+        ExitCode::FAILURE
+    };
+    if list {
+        let refs = match gitmode::refs(path) {
+            Ok(r) => r,
+            Err(e) => return fail(e),
+        };
+        let remote = gitmode::remote(path);
+        if json {
+            let v = serde_json::json!({ "refs": refs, "remote": remote });
+            println!("{}", serde_json::to_string_pretty(&v).expect("json"));
+            return ExitCode::SUCCESS;
+        }
+        println!("remote: {}", remote.as_deref().unwrap_or("none"));
+        for b in &refs.branches {
+            let mark = if refs.current.as_deref() == Some(&b.name) {
+                "*"
+            } else {
+                " "
+            };
+            println!("{mark} branch {}  {}", b.name, &b.sha[..10]);
+        }
+        for t in &refs.tags {
+            println!("  tag    {}  {}", t.name, &t.sha[..10]);
+        }
+        return ExitCode::SUCCESS;
+    }
+    let c = match gitmode::compare(path, base, head.unwrap_or("HEAD")) {
+        Ok((_, _, c)) => c,
+        Err(e) => return fail(e),
+    };
+    let d = c.diff;
+    if json {
+        println!("{}", serde_json::to_string_pretty(&d).expect("json"));
+        return ExitCode::SUCCESS;
+    }
+    println!(
+        "integrity {} {} -> {} {}",
+        d.grade_before, d.integrity_before, d.grade_after, d.integrity_after
+    );
+    let sign = |c: history::Change| match c {
+        history::Change::Added => '+',
+        history::Change::Removed => '-',
+        history::Change::Changed => '~',
+    };
     for f in &d.files {
         println!("  {} {}", sign(f.status), f.name);
     }
